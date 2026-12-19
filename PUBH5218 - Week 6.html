@@ -1,0 +1,3082 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Week 6: Prediction Modelling</title>
+<meta name="description" content="Interactive Week 6 learning tool exploring epidemiological versus predictive modelling, stepwise and best subset variable selection, and cross-validation." />
+<meta property="og:title" content="Week 6: Prediction Modelling" />
+<meta property="og:description" content="Interactive Week 6 learning tool exploring epidemiological versus predictive modelling, stepwise and best subset variable selection, and cross-validation." />
+<meta property="og:type" content="website" />
+<style>
+  :root {
+    --bg: #F5F7FA;
+    --surface: #FFFFFF;
+    --surface-subtle: #F0F4F8;
+    --border: #D9E1EC;
+    --border-strong: #B8C4D4;
+    --text: #0F172A;
+    --text-muted: #475569;
+    --text-subtle: #64748B;
+    --accent: #0F6E6E;
+    --accent-hover: #0B5656;
+    --accent-soft: #E6F3F3;
+    --accent-border: #99CECE;
+    --indigo: #3B5BDB;
+    --indigo-soft: #EDF2FF;
+    --amber: #B45309;
+    --amber-soft: #FEF3C7;
+    --amber-border: #F59E0B;
+    --crimson: #B91C1C;
+    --crimson-soft: #FEE2E2;
+    --emerald: #15803D;
+    --emerald-soft: #DCFCE7;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.09);
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-serif: Georgia, "Cambria Math", "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    background: var(--accent);
+    color: #FFFFFF;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    z-index: 200;
+  }
+  .skip-link:focus { left: 8px; }
+
+  .num, .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .math {
+    font-family: var(--font-serif);
+    font-style: italic;
+  }
+
+  /* Header — clean three-zone layout */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 20px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .brand {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    white-space: nowrap;
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    padding: 4px 0;
+    cursor: pointer;
+    font-family: var(--font-sans);
+  }
+  .stage-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  .nav-tab:hover { background: var(--surface-subtle); color: var(--text); }
+  .nav-tab[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .nav-tab .done-mark {
+    width: 14px;
+    height: 14px;
+    color: var(--emerald);
+    flex-shrink: 0;
+  }
+  .support-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .btn-ghost {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+  }
+  .btn-ghost:hover { background: var(--surface-subtle); color: var(--text); }
+
+  /* Inline reset confirm strip */
+  .reset-bar {
+    display: none;
+    background: var(--amber-soft);
+    border-bottom: 1px solid var(--amber-border);
+    padding: 10px 20px;
+  }
+  .reset-bar.open { display: block; }
+  .reset-bar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.875rem;
+    color: #78350F;
+  }
+  .reset-bar-actions { display: flex; gap: 8px; }
+
+  /* Buttons */
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+    transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease), transform 120ms var(--ease);
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-subtle); border-color: #94A3B8; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+  .btn-sm {
+    font-size: 0.82rem;
+    padding: 6px 12px;
+    min-height: 36px;
+  }
+  .btn-danger {
+    background: var(--crimson);
+    border-color: var(--crimson);
+    color: #FFFFFF;
+  }
+  .btn-danger:hover:not(:disabled) { background: #991B1B; }
+
+  /* Main Container */
+  main {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 20px 56px;
+  }
+
+  .screen { display: none; animation: fadeIn 260ms var(--ease); }
+  .screen.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Typography helpers */
+  .kicker {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-subtle);
+    margin: 0 0 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .h-display {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    margin: 0 0 14px;
+    text-wrap: balance;
+  }
+  .h-stage {
+    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 0 0 6px;
+    text-wrap: balance;
+  }
+  .h-card {
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+    color: var(--text);
+  }
+  .lead {
+    font-size: 1.08rem;
+    color: var(--text-muted);
+    max-width: 62ch;
+    margin: 0 0 24px;
+    line-height: 1.6;
+  }
+  .muted { color: var(--text-muted); font-size: 0.9rem; }
+  .subtle { color: var(--text-subtle); font-size: 0.82rem; }
+
+  /* Surfaces */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 22px;
+  }
+  .panel-tight { padding: 18px; }
+
+  /* Start Screen */
+  .start-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 36px;
+    align-items: center;
+    padding: 28px 0 12px;
+  }
+  .start-outcomes {
+    margin: 26px 0 0;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .outcome-item strong {
+    display: block;
+    font-size: 0.9rem;
+    margin-bottom: 3px;
+    color: var(--text);
+  }
+  .outcome-item span {
+    font-size: 0.83rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+  .hero-visual {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 20px;
+  }
+
+  /* Stage Header & Layout */
+  .stage-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .visual-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Segmented Control (functional buttons) */
+  .segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 3px;
+    background: var(--surface-subtle);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    min-height: 36px;
+    white-space: nowrap;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease);
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+  .seg-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+  .toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  /* Quiz / Commit Panel */
+  .q-block {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  .q-block:first-of-type { border-top: none; padding-top: 4px; }
+  .q-prompt {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 0 0 10px;
+    line-height: 1.45;
+  }
+  .choice-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .choice-btn {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.855rem;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    min-height: 42px;
+    line-height: 1.38;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .choice-btn:hover:not(:disabled) {
+    background: var(--surface-subtle);
+    border-color: var(--border-strong);
+  }
+  .choice-btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: #094D4D;
+    font-weight: 600;
+  }
+  .choice-btn.is-correct {
+    border-color: var(--emerald);
+    background: var(--emerald-soft);
+    color: #14532D;
+    font-weight: 600;
+  }
+  .choice-btn.is-wrong {
+    border-color: var(--crimson);
+    background: var(--crimson-soft);
+    color: #7F1D1D;
+  }
+  .choice-tag {
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Toggle chips for predictor subset selection (interactive buttons) */
+  .var-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .var-toggle {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 500;
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    text-align: left;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .var-toggle:hover { background: var(--surface-subtle); }
+  .var-toggle[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: #094D4D;
+    font-weight: 600;
+  }
+  .var-toggle .state-mark {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  /* Feedback Box — clean hairline surface, no thick left bar */
+  .feedback {
+    margin-top: 12px;
+    padding: 13px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+  .feedback.ok {
+    border-color: #86EFAC;
+    background: var(--emerald-soft);
+    color: #14532D;
+  }
+  .feedback.warn {
+    border-color: #FCD34D;
+    background: var(--amber-soft);
+    color: #78350F;
+  }
+  .feedback.err {
+    border-color: #FCA5A5;
+    background: var(--crimson-soft);
+    color: #7F1D1D;
+  }
+  .feedback strong { font-weight: 700; }
+
+  .locked-note {
+    background: var(--surface-subtle);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 22px 18px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+  .locked-note strong { color: var(--text); display: block; margin-bottom: 4px; }
+
+  /* Readout metrics strip */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    margin-top: 14px;
+  }
+  .metric-cell .metric-label {
+    font-size: 0.78rem;
+    color: var(--text-subtle);
+    margin-bottom: 3px;
+  }
+  .metric-cell .metric-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .metric-cell .metric-sub {
+    font-size: 0.77rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Tables */
+  .data-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.clean-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+  table.clean-table th, table.clean-table td {
+    padding: 8px 9px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  table.clean-table th {
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    background: var(--surface-subtle);
+    white-space: nowrap;
+  }
+  table.clean-table td.num, table.clean-table th.num { text-align: right; }
+  table.clean-table tr.highlight-row td {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  /* Formula box */
+  .formula-line {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  /* Preset list */
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  /* Stage footer navigation */
+  .stage-footer {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  /* SVG styling & transitions */
+  svg.viz {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .svg-node {
+    cursor: pointer;
+    transition: opacity 200ms var(--ease);
+  }
+  .svg-node rect, .svg-node circle {
+    transition: fill 200ms var(--ease), stroke 200ms var(--ease), stroke-width 200ms var(--ease);
+  }
+  .svg-edge {
+    transition: stroke 220ms var(--ease), stroke-opacity 220ms var(--ease), stroke-width 220ms var(--ease);
+  }
+  .anim-x {
+    transition: transform 360ms var(--ease), opacity 220ms var(--ease);
+  }
+  .dot-btn {
+    cursor: pointer;
+    transition: r 150ms var(--ease), fill 200ms var(--ease), stroke 200ms var(--ease), opacity 200ms var(--ease);
+  }
+  .fold-cell {
+    cursor: pointer;
+    transition: fill 180ms var(--ease), stroke 180ms var(--ease), transform 220ms var(--ease);
+  }
+
+  /* Step log */
+  .step-log {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.81rem;
+  }
+  .step-log li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: var(--surface-subtle);
+    cursor: pointer;
+  }
+  .step-log li:hover { border-color: var(--border-strong); }
+  .step-log li.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: #094D4D;
+    font-weight: 600;
+  }
+
+  /* Legend row */
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch-line {
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .swatch-dash {
+    width: 18px;
+    height: 0;
+    border-top: 2.5px dashed;
+    display: inline-block;
+  }
+  .swatch-box {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* Summary Screen */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 22px 0;
+  }
+  .summary-col {
+    border-top: 2px solid var(--border-strong);
+    padding-top: 14px;
+  }
+  .summary-col.done { border-top-color: var(--accent); }
+  .summary-col h3 { font-size: 0.98rem; margin: 0 0 8px; }
+  .summary-col p { font-size: 0.88rem; color: var(--text-muted); margin: 0; line-height: 1.55; }
+  .summary-status {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-top: 10px;
+    display: block;
+  }
+
+  /* Accessible Modal Dialog */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+    z-index: 120;
+    padding: 24px 16px;
+    overflow-y: auto;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-panel {
+    width: 100%;
+    max-width: 720px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35);
+    padding: 24px;
+    margin: auto 0;
+    animation: fadeIn 180ms var(--ease);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .modal-head h2 { margin: 0; font-size: 1.2rem; letter-spacing: -0.01em; }
+  .modal-body { font-size: 0.9rem; color: var(--text); max-height: 70vh; overflow-y: auto; padding-right: 4px; }
+  .glossary-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 0;
+  }
+  .glossary-item {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .glossary-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .glossary-item dt { font-weight: 700; color: var(--text); font-size: 0.92rem; margin-bottom: 2px; }
+  .glossary-item dd { margin: 0; color: var(--text-muted); font-size: 0.86rem; line-height: 1.5; }
+  .help-steps {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+  .help-steps strong { color: var(--text); }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .stage-grid { grid-template-columns: 1fr; }
+    .start-grid { grid-template-columns: 1fr; gap: 24px; }
+    .summary-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .topbar-inner {
+      flex-wrap: wrap;
+      height: auto;
+      padding: 8px 14px;
+      gap: 6px 10px;
+    }
+    .stage-nav { order: 3; width: 100%; overflow-x: auto; padding-bottom: 2px; }
+    .nav-tab { padding: 7px 10px; font-size: 0.82rem; min-height: 40px; }
+    .btn-ghost { padding: 6px 8px; font-size: 0.8rem; min-height: 40px; }
+    .start-outcomes { grid-template-columns: 1fr; gap: 12px; }
+    .metrics-row { grid-template-columns: 1fr; gap: 10px; }
+    .var-grid { grid-template-columns: 1fr; }
+    main { padding: 18px 14px 44px; }
+    .panel { padding: 16px; }
+  }
+
+  /* Subtle hero SVG motion */
+  @keyframes pulseFade {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+  }
+  .hero-fold-anim { animation: pulseFade 3.4s ease-in-out infinite; }
+  .hero-fold-anim:nth-child(2) { animation-delay: 0.6s; }
+  .hero-fold-anim:nth-child(3) { animation-delay: 1.2s; }
+  .hero-fold-anim:nth-child(4) { animation-delay: 1.8s; }
+  .hero-fold-anim:nth-child(5) { animation-delay: 2.4s; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <button type="button" class="brand" id="btn-home" aria-label="Return to start screen">Week 6: Prediction Modelling</button>
+
+    <nav class="stage-nav" aria-label="Module stages">
+      <button type="button" class="nav-tab" data-nav="stage1" id="nav-stage1">1. Goals</button>
+      <button type="button" class="nav-tab" data-nav="stage2" id="nav-stage2">2. Selection</button>
+      <button type="button" class="nav-tab" data-nav="stage3" id="nav-stage3">3. Validation</button>
+      <button type="button" class="nav-tab" data-nav="summary" id="nav-summary">Summary</button>
+    </nav>
+
+    <div class="support-actions">
+      <button type="button" class="btn-ghost" id="btn-data" aria-haspopup="dialog">Data</button>
+      <button type="button" class="btn-ghost" id="btn-help" aria-haspopup="dialog">Help</button>
+      <button type="button" class="btn-ghost" id="btn-glossary" aria-haspopup="dialog">Glossary</button>
+      <button type="button" class="btn-ghost" id="btn-reset">Reset</button>
+    </div>
+  </div>
+</header>
+
+<div class="reset-bar" id="reset-bar" role="region" aria-label="Confirm reset">
+  <div class="reset-bar-inner">
+    <span><strong>Reset activity?</strong> This clears all your predictions, toggles and stage progress and returns to the start screen.</span>
+    <div class="reset-bar-actions">
+      <button type="button" class="btn btn-sm" id="btn-reset-cancel">Cancel</button>
+      <button type="button" class="btn btn-sm btn-danger" id="btn-reset-confirm">Yes, reset</button>
+    </div>
+  </div>
+</div>
+
+<main id="main-content" tabindex="-1">
+
+  <!-- ==================== START SCREEN ==================== -->
+  <section class="screen active" id="screen-start" aria-labelledby="start-title">
+    <div class="start-grid">
+      <div>
+        <p class="kicker">
+          <span>Week 6</span>
+        </p>
+        <h1 class="h-display" id="start-title">Prediction Modelling</h1>
+        <p class="lead">
+          Explore how predictive models differ from epidemiological models, compare stepwise and best subset variable selection, and assess out-of-sample performance using cross-validation.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <button type="button" class="btn btn-primary" id="btn-start">
+            Start module
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button type="button" class="btn" id="btn-start-data">Inspect dataset</button>
+        </div>
+        <div class="start-outcomes">
+          <div class="outcome-item">
+            <strong>1. Modelling goals</strong>
+            <span>Compare causal effect estimation with accurate prediction on a live causal diagram.</span>
+          </div>
+          <div class="outcome-item">
+            <strong>2. Variable selection</strong>
+            <span>Run forward stepwise, backward stepwise and exhaustive best subset search across 64 models.</span>
+          </div>
+          <div class="outcome-item">
+            <strong>3. Cross-validation</strong>
+            <span>Watch training error diverge from out-of-sample error across 5-fold, 10-fold and LOOCV.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="Preview illustration of training and cross-validation error curves">
+        <svg class="viz" viewBox="0 0 460 320" role="img" aria-label="Abstract schematic showing a model complexity curve alongside five cross-validation folds">
+          <rect x="0" y="0" width="460" height="320" rx="10" fill="#FAFBFD"/>
+          <!-- Axes -->
+          <line x1="56" y1="226" x2="424" y2="226" stroke="#CBD5E1" stroke-width="1.5"/>
+          <line x1="56" y1="36" x2="56" y2="226" stroke="#CBD5E1" stroke-width="1.5"/>
+          <!-- Grid -->
+          <line x1="56" y1="84" x2="424" y2="84" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="56" y1="132" x2="424" y2="132" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="56" y1="180" x2="424" y2="180" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 4"/>
+          <!-- Optimism gap shade -->
+          <path d="M 88 74 Q 190 164 260 176 Q 332 184 396 196 L 396 122 Q 332 152 260 148 Q 190 142 88 68 Z" fill="#0F6E6E" fill-opacity="0.09"/>
+          <!-- Training curve -->
+          <path d="M 88 74 Q 190 164 260 176 Q 332 184 396 196" fill="none" stroke="#3B5BDB" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round"/>
+          <!-- Validation curve -->
+          <path d="M 88 68 Q 190 142 260 148 Q 332 152 396 122" fill="none" stroke="#0F6E6E" stroke-width="3" stroke-linecap="round"/>
+          <!-- Highlight optimal point -->
+          <circle cx="256" cy="148" r="8" fill="#0F6E6E" fill-opacity="0.18"/>
+          <circle cx="256" cy="148" r="4.5" fill="#0F6E6E"/>
+          <!-- Points -->
+          <circle cx="88" cy="68" r="3.5" fill="#0F6E6E"/>
+          <circle cx="172" cy="134" r="3.5" fill="#0F6E6E"/>
+          <circle cx="332" cy="146" r="3.5" fill="#0F6E6E"/>
+          <circle cx="396" cy="122" r="3.5" fill="#B91C1C"/>
+          <!-- Labels -->
+          <text x="240" y="248" text-anchor="middle" font-size="11" fill="#64748B" font-family="system-ui, sans-serif">Model complexity</text>
+          <text x="22" y="132" text-anchor="middle" font-size="11" fill="#64748B" font-family="system-ui, sans-serif" transform="rotate(-90 22 132)">Prediction error</text>
+          <text x="256" y="133" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F6E6E" font-family="system-ui, sans-serif">Sweet spot</text>
+          <!-- Fold strip schematic -->
+          <text x="56" y="274" font-size="10.5" fill="#64748B" font-family="system-ui, sans-serif">5-fold split (n = 80 simulated adults)</text>
+          <g transform="translate(56, 284)">
+            <rect class="hero-fold-anim" x="0" y="0" width="69" height="16" rx="4" fill="#B45309"/>
+            <rect class="hero-fold-anim" x="75" y="0" width="69" height="16" rx="4" fill="#0F6E6E" fill-opacity="0.32"/>
+            <rect class="hero-fold-anim" x="150" y="0" width="69" height="16" rx="4" fill="#0F6E6E" fill-opacity="0.32"/>
+            <rect class="hero-fold-anim" x="225" y="0" width="69" height="16" rx="4" fill="#0F6E6E" fill-opacity="0.32"/>
+            <rect class="hero-fold-anim" x="300" y="0" width="69" height="16" rx="4" fill="#0F6E6E" fill-opacity="0.32"/>
+          </g>
+        </svg>
+        <p class="subtle" style="margin:10px 0 0;">All calculations run live in your browser on a simulated community health screening cohort (n = 80 adults, outcome: systolic blood pressure).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 1 ==================== -->
+  <section class="screen" id="screen-stage1" aria-labelledby="s1-title">
+    <div class="stage-header">
+      <div>
+        <p class="kicker"><span>Stage 1 of 3</span><span aria-hidden="true">&middot;</span><span>Causal inference vs prediction</span></p>
+        <h2 class="h-stage" id="s1-title">Epidemiological vs Predictive Models</h2>
+        <p class="muted" style="margin:0; max-width:68ch;">A community health team measured systolic blood pressure (SBP, mmHg) in 80 adults. Commit to how you would treat key variables before viewing the live regression outputs.</p>
+      </div>
+      <div class="segmented" role="group" aria-label="Focus mode for Stage 1 diagram">
+        <button type="button" class="seg-btn" id="s1-mode-epi" aria-pressed="true">Epidemiological view</button>
+        <button type="button" class="seg-btn" id="s1-mode-pred" aria-pressed="false">Predictive view</button>
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <!-- Left: Interactive DAG & Live Readouts -->
+      <div class="visual-stack">
+        <div class="panel panel-tight">
+          <div class="toolbar-row" style="margin-bottom:8px;">
+            <strong style="font-size:0.92rem;">Causal diagram (DAG) &amp; covariate toggles</strong>
+            <span class="subtle" id="s1-dag-hint">Structure of relationships between variables</span>
+          </div>
+          <svg class="viz" id="svg-dag" viewBox="0 0 680 315" role="img" aria-label="Interactive causal diagram relating age, physical activity, BMI, waist circumference, dietary sodium, sleep duration and systolic blood pressure"></svg>
+          <div class="legend-row" id="s1-legend">
+            <span class="legend-item"><span class="swatch-line" style="background:#64748B;"></span>Causal path</span>
+            <span class="legend-item"><span class="swatch-dash" style="border-color:#64748B;"></span>Strongly correlated (r = 0.90)</span>
+            <span class="legend-item"><span class="swatch-box" style="background:#E6F3F3; border:1.5px solid #0F6E6E;"></span>In model</span>
+            <span class="legend-item"><span class="swatch-box" style="background:#FFFFFF; border:1.5px solid #CBD5E1;"></span>Excluded</span>
+          </div>
+          <div class="preset-row" id="s1-presets" style="display:none;">
+            <span class="subtle" style="align-self:center; margin-right:2px;">Try experiments:</span>
+            <button type="button" class="btn btn-sm" data-s1-preset="naive">Naive (Activity only)</button>
+            <button type="button" class="btn btn-sm" data-s1-preset="epi">Adjust confounder (+Age)</button>
+            <button type="button" class="btn btn-sm" data-s1-preset="precision">+Age +Sodium</button>
+            <button type="button" class="btn btn-sm" data-s1-preset="mediator">Add mediator (+BMI)</button>
+            <button type="button" class="btn btn-sm" data-s1-preset="collinear">Add collinear (+Waist)</button>
+          </div>
+        </div>
+
+        <div class="panel panel-tight" id="s1-results-panel">
+          <div id="s1-locked" class="locked-note">
+            <strong>Live regression output locked</strong>
+            Answer the three prediction questions on the right and select <em>Check answers</em> to unlock live effect estimates, confidence intervals and cross-validated error.
+          </div>
+          <div id="s1-unlocked" style="display:none;">
+            <div class="toolbar-row" style="margin-bottom:6px;">
+              <strong style="font-size:0.92rem;">Live comparison: Causal estimate vs Prediction error</strong>
+              <span class="subtle" id="s1-status-label"></span>
+            </div>
+            <svg class="viz" id="svg-s1-gauges" viewBox="0 0 680 182" role="img" aria-label="Forest plot showing the estimated effect of physical activity on systolic blood pressure next to the 5-fold cross-validated prediction error"></svg>
+            <div class="metrics-row">
+              <div class="metric-cell">
+                <div class="metric-label">Activity slope (<span class="math">&beta;&#770;</span>, 95% CI)</div>
+                <div class="metric-val" id="s1-m-beta">—</div>
+                <div class="metric-sub" id="s1-m-beta-sub">True total effect: &minus;1.72 mmHg/hr</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label">5-fold CV RMSE</div>
+                <div class="metric-val" id="s1-m-cv">—</div>
+                <div class="metric-sub" id="s1-m-r2">Training R&sup2;: —</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label">Collinearity check (BMI)</div>
+                <div class="metric-val" id="s1-m-vif">—</div>
+                <div class="metric-sub" id="s1-m-se">SE(<span class="math">&beta;&#770;</span><sub>BMI</sub>): —</div>
+              </div>
+            </div>
+            <div class="formula-line" style="margin-top:12px;" id="s1-formula">lm(sbp ~ activity)</div>
+          </div>
+        </div>
+
+        <div class="panel panel-tight" id="s1-compare-panel" style="display:none;">
+          <h3 class="h-card">Key differences at a glance</h3>
+          <div class="data-table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Aspect</th>
+                  <th>Epidemiological (explanatory)</th>
+                  <th>Predictive</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Primary goal</strong></td>
+                  <td>Unbiased causal effect (<span class="math">&beta;</span>) of an exposure</td>
+                  <td>Accurate out-of-sample prediction (<span class="math">y&#770;</span>)</td>
+                </tr>
+                <tr>
+                  <td><strong>Variable selection</strong></td>
+                  <td>Driven by causal diagram (DAG) &amp; domain theory</td>
+                  <td>Driven by cross-validated error / AIC / BIC</td>
+                </tr>
+                <tr>
+                  <td><strong>Mediator (e.g. BMI)</strong></td>
+                  <td>Exclude when estimating the <em>total</em> effect</td>
+                  <td>Include whenever it lowers prediction error</td>
+                </tr>
+                <tr>
+                  <td><strong>Multicollinearity</strong></td>
+                  <td>Major issue: inflates SEs and blurs individual <span class="math">&beta;&#770;</span></td>
+                  <td>Often minor for overall prediction accuracy</td>
+                </tr>
+                <tr>
+                  <td><strong>Evaluation</strong></td>
+                  <td>Bias, standard error, 95% CI, causal assumptions</td>
+                  <td>Cross-validated RMSE, calibration, discrimination</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Commit-first Questions -->
+      <aside class="panel" aria-label="Stage 1 prediction questions">
+        <h3 class="h-card">Predict before you run</h3>
+        <p class="subtle" style="margin:0 0 12px;">Commit to all three choices using the diagram. No hints are shown until you check.</p>
+
+        <div class="q-block" data-q="s1q1">
+          <p class="q-prompt">1. To estimate the <em>total causal effect</em> of Physical Activity on SBP (epidemiological model), how should you handle <strong>BMI</strong>?</p>
+          <div class="choice-group">
+            <button type="button" class="choice-btn" data-group="s1q1" data-val="include" aria-pressed="false"><span>Include BMI to adjust for body size</span></button>
+            <button type="button" class="choice-btn" data-group="s1q1" data-val="exclude" aria-pressed="false"><span>Exclude BMI from the adjustment set</span></button>
+            <button type="button" class="choice-btn" data-group="s1q1" data-val="pval" aria-pressed="false"><span>Include BMI only if its p-value is &lt; 0.05</span></button>
+          </div>
+          <div id="fb-s1q1"></div>
+        </div>
+
+        <div class="q-block" data-q="s1q2">
+          <p class="q-prompt">2. Now your goal switches to <em>predicting SBP</em> for new clinic patients. How should you handle <strong>BMI</strong>?</p>
+          <div class="choice-group">
+            <button type="button" class="choice-btn" data-group="s1q2" data-val="exclude" aria-pressed="false"><span>Exclude BMI because it is a mediator</span></button>
+            <button type="button" class="choice-btn" data-group="s1q2" data-val="include" aria-pressed="false"><span>Include BMI if it improves prediction error</span></button>
+            <button type="button" class="choice-btn" data-group="s1q2" data-val="confound" aria-pressed="false"><span>Include BMI only if it causes Physical Activity</span></button>
+          </div>
+          <div id="fb-s1q2"></div>
+        </div>
+
+        <div class="q-block" data-q="s1q3">
+          <p class="q-prompt">3. Both <strong>BMI</strong> and <strong>Waist Circumference</strong> (<span class="math">r</span> = 0.90) are placed in the model together. Which task suffers more?</p>
+          <div class="choice-group">
+            <button type="button" class="choice-btn" data-group="s1q3" data-val="epi" aria-pressed="false"><span>Epidemiological: unstable slopes &amp; wide CIs</span></button>
+            <button type="button" class="choice-btn" data-group="s1q3" data-val="pred" aria-pressed="false"><span>Predictive: predictions always fail on new data</span></button>
+            <button type="button" class="choice-btn" data-group="s1q3" data-val="equal" aria-pressed="false"><span>Both suffer equally in every respect</span></button>
+          </div>
+          <div id="fb-s1q3"></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-primary" id="btn-s1-check">Check answers</button>
+          <button type="button" class="btn" id="btn-s1-retry" style="display:none;">Try again</button>
+        </div>
+        <div id="s1-overall-fb"></div>
+      </aside>
+    </div>
+
+    <div class="stage-footer">
+      <button type="button" class="btn" data-nav="start">&larr; Back to start</button>
+      <button type="button" class="btn btn-primary" data-nav="stage2">Next: Variable selection &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 2 ==================== -->
+  <section class="screen" id="screen-stage2" aria-labelledby="s2-title">
+    <div class="stage-header">
+      <div>
+        <p class="kicker"><span>Stage 2 of 3</span><span aria-hidden="true">&middot;</span><span>Stepwise &amp; best subset selection</span></p>
+        <h2 class="h-stage" id="s2-title">Selecting Predictors: Stepwise vs Best Subset</h2>
+        <p class="muted" style="margin:0; max-width:68ch;">With 6 candidate predictors there are <span class="num">2<sup>6</sup> = 64</span> possible linear models. Inspect the univariate summary table, commit to a subset and selection rules, then compare search paths live.</p>
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <!-- Left: Interactive Subset Plot & Matrix -->
+      <div class="visual-stack">
+        <div class="panel panel-tight" id="s2-viz-panel">
+          <div id="s2-locked" class="locked-note">
+            <strong>64-model selection explorer locked</strong>
+            Complete the three commitments on the right (including picking your own candidate predictors), then click <em>Check &amp; run comparison</em> to visualise best subset and stepwise paths.
+          </div>
+
+          <div id="s2-unlocked" style="display:none;">
+            <div class="toolbar-row">
+              <div class="segmented" role="group" aria-label="Selection criterion">
+                <button type="button" class="seg-btn" data-crit="bic" aria-pressed="true">BIC</button>
+                <button type="button" class="seg-btn" data-crit="aic" aria-pressed="false">AIC</button>
+                <button type="button" class="seg-btn" data-crit="adjR2" aria-pressed="false">Adj R&sup2;</button>
+                <button type="button" class="seg-btn" data-crit="cp" aria-pressed="false">Mallows&rsquo; C<sub>p</sub></button>
+                <button type="button" class="seg-btn" data-crit="r2" aria-pressed="false">Training R&sup2;</button>
+              </div>
+              <div class="segmented" role="group" aria-label="Search method overlay">
+                <button type="button" class="seg-btn" data-method="best" aria-pressed="true">Best subset</button>
+                <button type="button" class="seg-btn" data-method="fwd" aria-pressed="false">Forward</button>
+                <button type="button" class="seg-btn" data-method="bwd" aria-pressed="false">Backward</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row" id="s2-step-controls" style="display:none; margin-bottom:10px;">
+              <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                <button type="button" class="btn btn-sm" id="btn-s2-prev">&larr; Prev step</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-s2-play">Play steps</button>
+                <button type="button" class="btn btn-sm" id="btn-s2-next">Next step &rarr;</button>
+                <span class="subtle num" id="s2-step-counter">Step 1 of 4</span>
+              </div>
+              <span class="subtle" id="s2-step-note">Uses AIC/BIC greedy search</span>
+            </div>
+
+            <svg class="viz" id="svg-s2-scatter" viewBox="0 0 680 250" role="img" aria-label="Plot of all 64 regression subsets by number of predictors and selected criterion"></svg>
+
+            <div class="legend-row" style="margin-bottom:14px;">
+              <span class="legend-item"><span class="swatch-box" style="background:#94A3B8; border-radius:50%;"></span>All 64 subsets</span>
+              <span class="legend-item"><span class="swatch-line" style="background:#0F6E6E;"></span>Best per size (p)</span>
+              <span class="legend-item"><span class="swatch-box" style="background:#15803D; border-radius:50%;"></span>Overall best by criterion</span>
+              <span class="legend-item"><span class="swatch-box" style="background:#3B5BDB; border-radius:50%;"></span>Your committed subset</span>
+              <span class="legend-item" id="s2-legend-path" style="display:none;"><span class="swatch-dash" style="border-color:#B45309;"></span>Stepwise path</span>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:14px;">
+              <div class="toolbar-row" style="margin-bottom:8px;">
+                <strong style="font-size:0.9rem;" id="s2-matrix-title">Best model of each size (regsubsets matrix)</strong>
+                <span class="subtle">Click any row or dot to inspect</span>
+              </div>
+              <svg class="viz" id="svg-s2-matrix" viewBox="0 0 680 205" role="img" aria-label="Matrix heatmap showing which predictors are included in each selected model"></svg>
+            </div>
+
+            <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+              <div class="toolbar-row" style="margin-bottom:8px;">
+                <strong style="font-size:0.9rem;">Inspected model</strong>
+                <span class="subtle" id="s2-inspected-tag">—</span>
+              </div>
+              <div class="formula-line" id="s2-inspected-formula">lm(sbp ~ age + bmi + sodium)</div>
+              <div class="metrics-row" style="grid-template-columns:repeat(4, minmax(0, 1fr));">
+                <div class="metric-cell">
+                  <div class="metric-label">BIC</div>
+                  <div class="metric-val" id="s2-m-bic">—</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="metric-label">AIC</div>
+                  <div class="metric-val" id="s2-m-aic">—</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="metric-label">Adj R&sup2; / R&sup2;</div>
+                  <div class="metric-val" id="s2-m-r2">—</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="metric-label">Mallows&rsquo; C<sub>p</sub></div>
+                  <div class="metric-val" id="s2-m-cp">—</div>
+                </div>
+              </div>
+              <p class="subtle" id="s2-r-note" style="margin:10px 0 0;"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-tight" id="s2-summary-table-panel" style="display:none;">
+          <h3 class="h-card">Criterion winners vs your subset</h3>
+          <div class="data-table-wrap">
+            <table class="clean-table" id="s2-winners-table"></table>
+          </div>
+          <p class="subtle" style="margin:10px 0 0;"><strong>Why complexity matters:</strong> Here <span class="math">p</span> = 6 gives <span class="num">2<sup>6</sup> = 64</span> subsets, which is instant to search exhaustively. With <span class="math">p</span> = 25 predictors, best subset must consider <span class="num">33,554,432</span> models, so analysts often rely on stepwise search or penalised regression.</p>
+          <div id="s2-step-log-wrap" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <!-- Right: Predictor summary + Commit-first quiz -->
+      <aside class="panel" aria-label="Stage 2 predictor summary and commitments">
+        <h3 class="h-card">Candidate predictors (n = 80)</h3>
+        <div class="data-table-wrap" style="margin-bottom:14px;">
+          <table class="clean-table" id="s2-univar-table"></table>
+        </div>
+
+        <div class="q-block" data-q="s2q1">
+          <p class="q-prompt">1. Which criterion <em>never gets worse</em> when you add another variable (even noise)?</p>
+          <div class="choice-group">
+            <button type="button" class="choice-btn" data-group="s2q1" data-val="bic" aria-pressed="false"><span>BIC (Bayesian Information Criterion)</span></button>
+            <button type="button" class="choice-btn" data-group="s2q1" data-val="aic" aria-pressed="false"><span>AIC (Akaike Information Criterion)</span></button>
+            <button type="button" class="choice-btn" data-group="s2q1" data-val="adjR2" aria-pressed="false"><span>Adjusted R&sup2;</span></button>
+            <button type="button" class="choice-btn" data-group="s2q1" data-val="r2" aria-pressed="false"><span>Training R&sup2;</span></button>
+          </div>
+          <div id="fb-s2q1"></div>
+        </div>
+
+        <div class="q-block" data-q="s2q2">
+          <p class="q-prompt">2. Select your own candidate subset for predicting SBP:</p>
+          <div class="var-grid" id="s2-user-vars"></div>
+          <div class="subtle" id="s2-user-count" style="margin-top:6px;">0 predictors selected</div>
+          <div id="fb-s2q2"></div>
+        </div>
+
+        <div class="q-block" data-q="s2q3">
+          <p class="q-prompt">3. Which method evaluates <em>every possible combination</em> of the 6 predictors (64 models)?</p>
+          <div class="choice-group">
+            <button type="button" class="choice-btn" data-group="s2q3" data-val="fwd" aria-pressed="false"><span>Forward stepwise (step forward)</span></button>
+            <button type="button" class="choice-btn" data-group="s2q3" data-val="bwd" aria-pressed="false"><span>Backward stepwise (step backward)</span></button>
+            <button type="button" class="choice-btn" data-group="s2q3" data-val="best" aria-pressed="false"><span>Best subset selection (regsubsets)</span></button>
+          </div>
+          <div id="fb-s2q3"></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-primary" id="btn-s2-check">Check &amp; run comparison</button>
+          <button type="button" class="btn" id="btn-s2-retry" style="display:none;">Try again</button>
+        </div>
+        <div id="s2-overall-fb"></div>
+      </aside>
+    </div>
+
+    <div class="stage-footer">
+      <button type="button" class="btn" data-nav="stage1">&larr; Back: Modelling goals</button>
+      <button type="button" class="btn btn-primary" data-nav="stage3">Next: Cross-validation &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 3 ==================== -->
+  <section class="screen" id="screen-stage3" aria-labelledby="s3-title">
+    <div class="stage-header">
+      <div>
+        <p class="kicker"><span>Stage 3 of 3</span><span aria-hidden="true">&middot;</span><span>Out-of-sample validation</span></p>
+        <h2 class="h-stage" id="s3-title">Assessing Performance with Cross-Validation</h2>
+        <p class="muted" style="margin:0; max-width:68ch;">Compare six models ranging from intercept-only (<span class="num">p = 0</span>) to a heavily expanded polynomial and interaction model (<span class="num">p = 24</span>) on the same 80 adults.</p>
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <!-- Left: Interactive CV Fold Strip + Complexity Curve -->
+      <div class="visual-stack">
+        <div class="panel panel-tight">
+          <div id="s3-locked" class="locked-note">
+            <strong>Cross-validation simulator locked</strong>
+            Commit to your three predictions on the right and click <em>Check &amp; run CV</em> to animate the folds and inspect the bias&ndash;variance trade-off curve.
+          </div>
+
+          <div id="s3-unlocked" style="display:none;">
+            <div class="toolbar-row">
+              <div class="segmented" role="group" aria-label="Number of cross-validation folds">
+                <button type="button" class="seg-btn" data-k="2" aria-pressed="false">2-fold</button>
+                <button type="button" class="seg-btn" data-k="5" aria-pressed="true">5-fold</button>
+                <button type="button" class="seg-btn" data-k="10" aria-pressed="false">10-fold</button>
+                <button type="button" class="seg-btn" data-k="80" aria-pressed="false">LOOCV (n=80)</button>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-s3-anim">Animate folds</button>
+                <button type="button" class="btn btn-sm" id="btn-s3-shuffle">Shuffle split</button>
+                <span class="subtle num" id="s3-seed-label">Split #1</span>
+              </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <div class="toolbar-row" style="margin-bottom:6px;">
+                <strong style="font-size:0.88rem;" id="s3-fold-heading">Fold partition (click any fold to hold it out)</strong>
+                <span class="subtle num" id="s3-fold-stats">64 training &middot; 16 validation</span>
+              </div>
+              <svg class="viz" id="svg-s3-folds" viewBox="0 0 680 112" role="img" aria-label="Interactive partition of 80 adults into training and validation folds"></svg>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:14px;">
+              <div class="toolbar-row" style="margin-bottom:6px;">
+                <strong style="font-size:0.9rem;">Training RMSE vs Cross-Validation RMSE</strong>
+                <span class="subtle">Click a model point to inspect</span>
+              </div>
+              <svg class="viz" id="svg-s3-curve" viewBox="0 0 680 270" role="img" aria-label="Curve comparing training RMSE and cross-validation RMSE across six models of increasing complexity"></svg>
+              <div class="legend-row">
+                <span class="legend-item"><span class="swatch-line" style="background:#0F6E6E;"></span>Cross-validation RMSE (out-of-sample)</span>
+                <span class="legend-item"><span class="swatch-dash" style="border-color:#3B5BDB;"></span>Training RMSE (in-sample)</span>
+                <span class="legend-item"><span class="swatch-box" style="background:rgba(185, 28, 28, 0.14); border:1px solid #FCA5A5;"></span>Optimism gap (CV &minus; Train)</span>
+              </div>
+            </div>
+
+            <div class="metrics-row" style="grid-template-columns:repeat(4, minmax(0, 1fr));">
+              <div class="metric-cell">
+                <div class="metric-label">Selected model</div>
+                <div class="metric-val" id="s3-m-name" style="font-size:1.05rem;">—</div>
+                <div class="metric-sub" id="s3-m-p">—</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label">Training RMSE</div>
+                <div class="metric-val" id="s3-m-train">—</div>
+                <div class="metric-sub" id="s3-m-r2">R&sup2;: —</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label">CV RMSE</div>
+                <div class="metric-val" id="s3-m-cv">—</div>
+                <div class="metric-sub" id="s3-m-adj">Adj R&sup2;: —</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label">Optimism gap</div>
+                <div class="metric-val" id="s3-m-gap">—</div>
+                <div class="metric-sub" id="s3-m-gap-sub">CV &minus; Train</div>
+              </div>
+            </div>
+            <div class="formula-line" style="margin-top:12px;" id="s3-model-desc">—</div>
+            <p class="subtle" id="s3-one-se" style="margin:10px 0 0;"></p>
+          </div>
+        </div>
+
+        <div class="panel panel-tight" id="s3-table-panel" style="display:none;">
+          <h3 class="h-card">All six models compared</h3>
+          <div class="data-table-wrap">
+            <table class="clean-table" id="s3-models-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Candidate models overview + Commit-first quiz -->
+      <aside class="panel" aria-label="Stage 3 cross-validation predictions">
+        <h3 class="h-card">Six candidate models</h3>
+        <div class="data-table-wrap" style="margin-bottom:12px;">
+          <table class="clean-table">
+            <thead>
+              <tr><th>Model</th><th>Predictors</th><th class="num">p</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>M1</strong></td><td>Intercept only</td><td class="num">0</td></tr>
+              <tr><td><strong>M2</strong></td><td>age</td><td class="num">1</td></tr>
+              <tr><td><strong>M3</strong></td><td>age + bmi + sodium</td><td class="num">3</td></tr>
+              <tr><td><strong>M4</strong></td><td>age + bmi + sodium + activity</td><td class="num">4</td></tr>
+              <tr><td><strong>M5</strong></td><td>All 6 linear predictors</td><td class="num">6</td></tr>
+              <tr><td><strong>M6</strong></td><td>6 linear + quadratics + interactions</td><td class="num">24</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="q-block" data-q="s3q1">
+          <p class="q-prompt">1. Which model do you predict will have the <em>lowest Training RMSE</em> (error on the data used to fit it)?</p>
+          <div class="choice-group">
+            <button type="button" class="choice-btn" data-group="s3q1" data-val="M1" aria-pressed="false"><span>M1: Intercept only (p = 0)</span></button>
+            <button type="button" class="choice-btn" data-group="s3q1" data-val="M4" aria-pressed="false"><span>M4: age + bmi + sodium + activity (p = 4)</span></button>
+            <button type="button" class="choice-btn" data-group="s3q1" data-val="M5" aria-pressed="false"><span>M5: All 6 linear predictors (p = 6)</span></button>
+            <button type="button" class="choice-btn" data-group="s3q1" data-val="M6" aria-pressed="false"><span>M6: Polynomial &amp; interaction model (p = 24)</span></button>
+          </div>
+          <div id="fb-s3q1"></div>
+        </div>
+
+        <div class="q-block" data-q="s3q2">
+          <p class="q-prompt">2. Which model do you predict will have the <em>lowest 5-fold Cross-Validation RMSE</em> (best out-of-sample error)?</p>
+          <div class="choice-group">
+            <button type="button" class="choice-btn" data-group="s3q2" data-val="M1" aria-pressed="false"><span>M1: Intercept only (p = 0)</span></button>
+            <button type="button" class="choice-btn" data-group="s3q2" data-val="M4" aria-pressed="false"><span>M4: age + bmi + sodium + activity (p = 4)</span></button>
+            <button type="button" class="choice-btn" data-group="s3q2" data-val="M5" aria-pressed="false"><span>M5: All 6 linear predictors (p = 6)</span></button>
+            <button type="button" class="choice-btn" data-group="s3q2" data-val="M6" aria-pressed="false"><span>M6: Polynomial &amp; interaction model (p = 24)</span></button>
+          </div>
+          <div id="fb-s3q2"></div>
+        </div>
+
+        <div class="q-block" data-q="s3q3">
+          <p class="q-prompt">3. In 5-fold CV with <em>n = 80</em> adults, each fold fits on how many training rows and tests on how many validation rows?</p>
+          <div class="choice-group">
+            <button type="button" class="choice-btn" data-group="s3q3" data-val="40-40" aria-pressed="false"><span>40 training, 40 validation</span></button>
+            <button type="button" class="choice-btn" data-group="s3q3" data-val="64-16" aria-pressed="false"><span>64 training, 16 validation</span></button>
+            <button type="button" class="choice-btn" data-group="s3q3" data-val="16-64" aria-pressed="false"><span>16 training, 64 validation</span></button>
+            <button type="button" class="choice-btn" data-group="s3q3" data-val="79-1" aria-pressed="false"><span>79 training, 1 validation</span></button>
+          </div>
+          <div id="fb-s3q3"></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-primary" id="btn-s3-check">Check &amp; run CV</button>
+          <button type="button" class="btn" id="btn-s3-retry" style="display:none;">Try again</button>
+        </div>
+        <div id="s3-overall-fb"></div>
+      </aside>
+    </div>
+
+    <div class="stage-footer">
+      <button type="button" class="btn" data-nav="stage2">&larr; Back: Variable selection</button>
+      <button type="button" class="btn btn-primary" data-nav="summary">View summary &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== SUMMARY SCREEN ==================== -->
+  <section class="screen" id="screen-summary" aria-labelledby="sum-title">
+    <div class="panel" style="max-width:960px; margin:0 auto;">
+      <p class="kicker"><span>Module summary</span><span aria-hidden="true">&middot;</span><span>Week 6: Prediction Modelling</span></p>
+      <h2 class="h-display" id="sum-title" style="font-size:clamp(1.7rem, 3vw, 2.3rem);">The core idea</h2>
+      <p class="lead" style="max-width:70ch; margin-bottom:16px;">
+        Epidemiological models seek unbiased causal effect estimates guided by subject-matter diagrams, whereas predictive models aim to minimise out-of-sample error using parsimonious variable selection and validation. Because training error always rewards added complexity, cross-validation is essential to reveal how accurately a model will generalise to new patients.
+      </p>
+
+      <div class="summary-grid">
+        <div class="summary-col" id="sum-c1">
+          <h3>1. Epidemiological vs Predictive</h3>
+          <p>In the simulated cohort, adjusting for mediator <strong>BMI</strong> biased the total physical activity effect from <span class="num">&minus;1.55</span> to <span class="num">&minus;0.53</span> mmHg/hr, yet lowered 5-fold CV RMSE sharply. Adding collinear <strong>waist circumference</strong> inflated the BMI VIF from <span class="num">1.54</span> to <span class="num">5.76</span> with little change in prediction error.</p>
+          <span class="summary-status" id="sum-s1">Not yet completed</span>
+        </div>
+        <div class="summary-col" id="sum-c2">
+          <h3>2. Stepwise vs Best Subset</h3>
+          <p>Greedy forward and backward stepwise paths test one change at a time, while best subset checks all <span class="num">2<sup>p</sup></span> combinations. Stronger penalties favour sparser models: <strong>BIC</strong> selected 3 predictors, <strong>AIC</strong> and <strong>Mallows&rsquo; C<sub>p</sub></strong> selected 4, <strong>Adjusted R&sup2;</strong> selected 5, and unpenalised <strong>R&sup2;</strong> selected all 6.</p>
+          <span class="summary-status" id="sum-s2">Not yet completed</span>
+        </div>
+        <div class="summary-col" id="sum-c3">
+          <h3>3. Cross-Validation</h3>
+          <p>Training RMSE fell monotonically to <span class="num">4.80</span> mmHg on the complex polynomial model (<strong>M6</strong>), and even Adjusted R&sup2; rose slightly, yet 5-fold CV RMSE jumped to <span class="num">8.58</span> mmHg. Core linear models (<strong>M4</strong>: <span class="num">5.98</span> mmHg) generalised far better to unseen adults.</p>
+          <span class="summary-status" id="sum-s3">Not yet completed</span>
+        </div>
+      </div>
+
+      <div style="padding-top:16px; border-top:1px solid var(--border); display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn" data-nav="stage1">Revisit Stage 1</button>
+          <button type="button" class="btn" data-nav="stage2">Revisit Stage 2</button>
+          <button type="button" class="btn" data-nav="stage3">Revisit Stage 3</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-sum-restart">Start again</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== MODALS ==================== -->
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2 id="modal-title">Dialog</h2>
+      <button type="button" class="btn btn-sm" id="modal-close" aria-label="Close dialog">Close</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     1. DETERMINISTIC SIMULATED PUBLIC HEALTH COHORT (n = 80 adults)
+     Generated from exact clinical relationships using mulberry32(101).
+     Clearly labelled in Data Description as a simulated teaching dataset.
+     ===================================================================== */
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randn(rng) {
+    let u = 0, v = 0;
+    while (u === 0) u = rng();
+    while (v === 0) v = rng();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  const N = 80;
+  const PREDICTORS = [
+    { id: 'age', label: 'Age', unit: 'years', desc: 'Participant age at screening (years).' },
+    { id: 'bmi', label: 'BMI', unit: 'kg/m²', desc: 'Body Mass Index derived from measured height and weight (kg/m²).' },
+    { id: 'waist', label: 'Waist circ.', unit: 'cm', desc: 'Waist circumference measured at the iliac crest (cm). Strongly correlated with BMI.' },
+    { id: 'sodium', label: 'Sodium', unit: 'g/day', desc: 'Estimated daily dietary sodium intake from food frequency questionnaire (g/day).' },
+    { id: 'activity', label: 'Activity', unit: 'hrs/wk', desc: 'Self-reported moderate physical activity (hours/week).' },
+    { id: 'sleep', label: 'Sleep', unit: 'hrs/night', desc: 'Average weekday night-time sleep duration (hours/night).' }
+  ];
+  const PRED_IDS = PREDICTORS.map(p => p.id);
+  const PRED_MAP = Object.fromEntries(PREDICTORS.map(p => [p.id, p]));
+
+  const DATA = (() => {
+    const rng = mulberry32(101);
+    const rows = [];
+    for (let i = 0; i < N; i++) {
+      const age = Math.round(Math.min(78, Math.max(24, 50 + randn(rng) * 13)));
+      const activity = +Math.min(10, Math.max(0.2, 6.2 - 0.065 * (age - 50) + randn(rng) * 1.9)).toFixed(1);
+      const bmi = +Math.min(39, Math.max(18.5, 27.2 - 0.72 * (activity - 4.5) + 0.06 * (age - 50) + randn(rng) * 2.9)).toFixed(1);
+      const waist = +Math.min(128, Math.max(66, 30 + 2.32 * bmi + randn(rng) * 4.0)).toFixed(1);
+      const sodium = +Math.min(6.4, Math.max(1.4, 3.6 + randn(rng) * 1.05)).toFixed(2);
+      const sleep = +Math.min(9.5, Math.max(4.5, 7.0 + randn(rng) * 1.0)).toFixed(1);
+      // True data-generating process:
+      // SBP = 75 + 0.45*age + 1.35*bmi + 3.4*sodium - 0.75*activity + eps, eps ~ N(0, 6^2)
+      // Total causal effect of activity on SBP = -0.75 + (-0.72)*1.35 = -1.722 mmHg per hr/week
+      const sbp = Math.round(75 + 0.45 * age + 1.35 * bmi + 3.4 * sodium - 0.75 * activity + randn(rng) * 6.0);
+      rows.push({ id: i + 1, age, activity, bmi, waist, sodium, sleep, sbp });
+    }
+    return rows;
+  })();
+
+  const Y = DATA.map(d => d.sbp);
+  const TRUE_TOTAL_ACTIVITY_EFFECT = -1.722;
+
+  /* =====================================================================
+     2. EXACT OLS LINEAR ALGEBRA & STATISTICS ENGINE
+     ===================================================================== */
+  const T_CRIT_95 = {
+    70: 1.9944, 71: 1.9939, 72: 1.9935, 73: 1.9930, 74: 1.9925,
+    75: 1.9921, 76: 1.9917, 77: 1.9913, 78: 1.9908, 79: 1.9905, 80: 1.9901
+  };
+  function tCrit95(df) {
+    return T_CRIT_95[df] || (df > 80 ? 1.96 : 2.0);
+  }
+
+  function mean(arr) { return arr.reduce((a, b) => a + b, 0) / arr.length; }
+  function sd(arr) {
+    const m = mean(arr);
+    return Math.sqrt(arr.reduce((s, x) => s + (x - m) ** 2, 0) / (arr.length - 1));
+  }
+  function corr(a, b) {
+    const ma = mean(a), mb = mean(b);
+    let num = 0, da = 0, db = 0;
+    for (let i = 0; i < a.length; i++) {
+      num += (a[i] - ma) * (b[i] - mb);
+      da += (a[i] - ma) ** 2;
+      db += (b[i] - mb) ** 2;
+    }
+    return num / Math.sqrt(da * db);
+  }
+
+  function solveLinear(A, b) {
+    const n = A.length;
+    const M = A.map((r, i) => [...r, b[i]]);
+    for (let i = 0; i < n; i++) {
+      let mr = i;
+      for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[mr][i])) mr = k;
+      [M[i], M[mr]] = [M[mr], M[i]];
+      if (Math.abs(M[i][i]) < 1e-12) return null;
+      for (let k = i + 1; k < n; k++) {
+        const f = M[k][i] / M[i][i];
+        for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) {
+      let s = M[i][n];
+      for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+      x[i] = s / M[i][i];
+    }
+    return x;
+  }
+
+  function invertMatrix(A) {
+    const n = A.length;
+    const M = A.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+    for (let i = 0; i < n; i++) {
+      let mr = i;
+      for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[mr][i])) mr = k;
+      [M[i], M[mr]] = [M[mr], M[i]];
+      const d = M[i][i];
+      if (Math.abs(d) < 1e-12) return null;
+      for (let j = 0; j < 2 * n; j++) M[i][j] /= d;
+      for (let k = 0; k < n; k++) if (k !== i) {
+        const f = M[k][i];
+        for (let j = 0; j < 2 * n; j++) M[k][j] -= f * M[i][j];
+      }
+    }
+    return M.map(r => r.slice(n));
+  }
+
+  function Xof(names) {
+    return DATA.map(d => [1, ...names.map(c => d[c])]);
+  }
+
+  function fitOLS(X, y) {
+    const n = X.length, k = X[0].length;
+    const XtX = Array.from({ length: k }, () => new Array(k).fill(0));
+    const Xty = new Array(k).fill(0);
+    for (let i = 0; i < n; i++) {
+      for (let a = 0; a < k; a++) {
+        Xty[a] += X[i][a] * y[i];
+        for (let b = 0; b < k; b++) XtX[a][b] += X[i][a] * X[i][b];
+      }
+    }
+    const beta = solveLinear(XtX, Xty);
+    if (!beta) return null;
+    const ym = mean(y);
+    let rss = 0, tss = 0;
+    for (let i = 0; i < n; i++) {
+      let pr = 0;
+      for (let a = 0; a < k; a++) pr += X[i][a] * beta[a];
+      rss += (y[i] - pr) ** 2;
+      tss += (y[i] - ym) ** 2;
+    }
+    const p = k - 1;
+    const df = n - k;
+    const s2 = rss / df;
+    const inv = invertMatrix(XtX);
+    const se = inv ? inv.map((r, i) => Math.sqrt(Math.max(0, r[i] * s2))) : new Array(k).fill(NaN);
+    const r2 = Math.max(0, 1 - rss / tss);
+    const adjR2 = 1 - (rss / df) / (tss / (n - 1));
+    // Matches R's AIC(lm(...)) and BIC(lm(...)) Gaussian MLE including intercept and sigma^2
+    const aic = n * Math.log(2 * Math.PI * (rss / n)) + n + 2 * (k + 1);
+    const bic = n * Math.log(2 * Math.PI * (rss / n)) + n + Math.log(n) * (k + 1);
+    return { beta, se, rss, tss, s2, k, p, df, rmse: Math.sqrt(rss / n), r2, adjR2, aic, bic };
+  }
+
+  function makeFolds(n, K, seed) {
+    const rng = mulberry32(seed);
+    const idx = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
+    }
+    const folds = Array.from({ length: K }, () => []);
+    idx.forEach((id, pos) => folds[pos % K].push(id));
+    return folds;
+  }
+
+  function evaluateCV(X, y, folds) {
+    const n = X.length, K = folds.length;
+    let totalSSE = 0;
+    const foldRMSE = [];
+    const foldOfObs = new Array(n).fill(0);
+    for (let f = 0; f < K; f++) {
+      const vs = new Set(folds[f]);
+      const Xtr = [], ytr = [], Xva = [], yva = [];
+      for (let i = 0; i < n; i++) {
+        if (vs.has(i)) { Xva.push(X[i]); yva.push(y[i]); foldOfObs[i] = f; }
+        else { Xtr.push(X[i]); ytr.push(y[i]); }
+      }
+      const m = fitOLS(Xtr, ytr);
+      if (!m) return { rmse: NaN, foldRMSE: folds.map(() => NaN), foldOfObs };
+      let sse = 0;
+      for (let i = 0; i < Xva.length; i++) {
+        let pr = 0;
+        for (let a = 0; a < Xva[i].length; a++) pr += Xva[i][a] * m.beta[a];
+        sse += (yva[i] - pr) ** 2;
+      }
+      totalSSE += sse;
+      foldRMSE.push(Math.sqrt(sse / Xva.length));
+    }
+    return { rmse: Math.sqrt(totalSSE / n), foldRMSE, foldOfObs };
+  }
+
+  function calcVIF(target, names) {
+    const others = names.filter(c => c !== target);
+    if (others.length === 0) return 1.0;
+    const m = fitOLS(Xof(others), DATA.map(d => d[target]));
+    return m ? 1 / Math.max(1e-6, 1 - m.r2) : NaN;
+  }
+
+  // Precompute all 64 subsets for Stage 2
+  const FULL_FIT = fitOLS(Xof(PRED_IDS), Y);
+  const FULL_SIGMA2 = FULL_FIT.s2;
+  const ALL_SUBSETS = [];
+  for (let mask = 0; mask < (1 << PRED_IDS.length); mask++) {
+    const names = PRED_IDS.filter((_, j) => (mask & (1 << j)) !== 0);
+    const fit = fitOLS(Xof(names), Y);
+    const cp = fit.rss / FULL_SIGMA2 - N + 2 * fit.k;
+    ALL_SUBSETS.push({ mask, names, key: names.join('+') || 'intercept', cp, ...fit });
+  }
+  const SUBSET_BY_KEY = Object.fromEntries(ALL_SUBSETS.map(s => [s.key, s]));
+
+  function bestSubsetBySize() {
+    const out = Array.from({ length: 7 }, () => null);
+    for (const s of ALL_SUBSETS) {
+      if (!out[s.p] || s.rss < out[s.p].rss) out[s.p] = s;
+    }
+    return out;
+  }
+  const BEST_BY_SIZE = bestSubsetBySize();
+
+  function isBetter(crit, a, b) {
+    if (crit === 'adjR2' || crit === 'r2') return a[crit] > b[crit];
+    return a[crit] < b[crit];
+  }
+  function getOverallBest(crit) {
+    let best = ALL_SUBSETS[0];
+    for (const s of ALL_SUBSETS) if (isBetter(crit, s, best)) best = s;
+    return best;
+  }
+
+  function stepForward(crit) {
+    const useCrit = (crit === 'bic') ? 'bic' : 'aic';
+    let cur = [];
+    const path = [{ action: 'Start (intercept)', names: [...cur], model: SUBSET_BY_KEY['intercept'] }];
+    while (cur.length < PRED_IDS.length) {
+      let bestC = null, bestM = null;
+      const curM = SUBSET_BY_KEY[cur.join('+') || 'intercept'];
+      for (const c of PRED_IDS) {
+        if (cur.includes(c)) continue;
+        const cand = PRED_IDS.filter(id => cur.includes(id) || id === c);
+        const m = SUBSET_BY_KEY[cand.join('+')];
+        if (!bestM || m[useCrit] < bestM[useCrit]) { bestM = m; bestC = c; }
+      }
+      if (bestM[useCrit] < curM[useCrit]) {
+        cur = [...bestM.names];
+        path.push({ action: `+ ${PRED_MAP[bestC].label}`, names: [...cur], model: bestM });
+      } else break;
+    }
+    return { crit: useCrit, path };
+  }
+
+  function stepBackward(crit) {
+    const useCrit = (crit === 'bic') ? 'bic' : 'aic';
+    let cur = [...PRED_IDS];
+    const path = [{ action: 'Start (all 6)', names: [...cur], model: SUBSET_BY_KEY[cur.join('+')] }];
+    while (cur.length > 0) {
+      let bestC = null, bestM = null;
+      const curM = SUBSET_BY_KEY[cur.join('+')];
+      for (const c of cur) {
+        const cand = cur.filter(id => id !== c);
+        const m = SUBSET_BY_KEY[cand.join('+') || 'intercept'];
+        if (!bestM || m[useCrit] < bestM[useCrit]) { bestM = m; bestC = c; }
+      }
+      if (bestM[useCrit] < curM[useCrit]) {
+        cur = [...bestM.names];
+        path.push({ action: `− ${PRED_MAP[bestC].label}`, names: [...cur], model: bestM });
+      } else break;
+    }
+    return { crit: useCrit, path };
+  }
+
+  // Precompute Stage 3 design matrices (M1..M6)
+  const MEANS = {}, SDS = {};
+  for (const c of PRED_IDS) {
+    const vs = DATA.map(d => d[c]);
+    MEANS[c] = mean(vs);
+    SDS[c] = sd(vs);
+  }
+  const zScore = (d, c) => (d[c] - MEANS[c]) / SDS[c];
+  const X_POLY = DATA.map(d => {
+    const zs = PRED_IDS.map(c => zScore(d, c));
+    return [
+      1, ...zs,
+      ...zs.map(v => v * v),
+      zs[0] * zs[1], zs[0] * zs[2], zs[0] * zs[3], zs[0] * zs[4],
+      zs[1] * zs[3], zs[1] * zs[4], zs[2] * zs[5], zs[3] * zs[5],
+      zs[4] * zs[5], zs[0] * zs[5],
+      zs[0] ** 3, zs[3] ** 3
+    ];
+  });
+
+  const S3_MODELS = [
+    { id: 'M1', short: 'M1 (p=0)', p: 0, label: 'Intercept only', formula: 'lm(sbp ~ 1)', X: Xof([]) },
+    { id: 'M2', short: 'M2 (p=1)', p: 1, label: 'age', formula: 'lm(sbp ~ age)', X: Xof(['age']) },
+    { id: 'M3', short: 'M3 (p=3)', p: 3, label: 'age + bmi + sodium', formula: 'lm(sbp ~ age + bmi + sodium)', X: Xof(['age', 'bmi', 'sodium']) },
+    { id: 'M4', short: 'M4 (p=4)', p: 4, label: 'age + bmi + sodium + activity', formula: 'lm(sbp ~ age + bmi + sodium + activity)', X: Xof(['age', 'bmi', 'sodium', 'activity']) },
+    { id: 'M5', short: 'M5 (p=6)', p: 6, label: 'All 6 linear predictors', formula: 'lm(sbp ~ age + bmi + waist + sodium + activity + sleep)', X: Xof(PRED_IDS) },
+    { id: 'M6', short: 'M6 (p=24)', p: 24, label: '6 linear + quadratics + interactions', formula: 'lm(sbp ~ linear + quad + 10 interactions + age³ + sodium³)', X: X_POLY }
+  ].map(m => ({ ...m, fit: fitOLS(m.X, Y) }));
+
+  // Default CV seed 42 (Split #1) matches exact verified numbers
+  const CV_SEEDS = [42, 117, 256, 389, 512, 673, 791, 904];
+
+  /* =====================================================================
+     3. APPLICATION STATE (Purely in-memory — zero storage or network!)
+     ===================================================================== */
+  function createInitialState() {
+    return {
+      screen: 'start',
+      // Stage 1
+      s1Mode: 'epi',
+      s1Answers: { s1q1: null, s1q2: null, s1q3: null },
+      s1Revealed: false,
+      s1Completed: false,
+      s1Vars: new Set(['age', 'sodium']), // activity is always exposure
+      // Stage 2
+      s2Answers: { s2q1: null, s2q3: null },
+      s2UserVars: new Set(),
+      s2Revealed: false,
+      s2Completed: false,
+      s2Crit: 'bic',
+      s2Method: 'best',
+      s2StepIdx: 0,
+      s2InspectedKey: null,
+      s2PlayTimer: null,
+      // Stage 3
+      s3Answers: { s3q1: null, s3q2: null, s3q3: null },
+      s3Revealed: false,
+      s3Completed: false,
+      s3K: 5,
+      s3SeedIdx: 0,
+      s3ActiveFold: 0,
+      s3SelectedModelIdx: 3, // M4
+      s3AnimTimer: null
+    };
+  }
+  let state = createInitialState();
+
+  function stopTimers() {
+    if (state.s2PlayTimer) { clearInterval(state.s2PlayTimer); state.s2PlayTimer = null; }
+    if (state.s3AnimTimer) { clearInterval(state.s3AnimTimer); state.s3AnimTimer = null; }
+    const playBtn = document.getElementById('btn-s2-play');
+    if (playBtn) playBtn.textContent = 'Play steps';
+    const animBtn = document.getElementById('btn-s3-anim');
+    if (animBtn) animBtn.textContent = 'Animate folds';
+  }
+
+  /* =====================================================================
+     4. SVG HELPERS
+     ===================================================================== */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs = {}, parent = null, text = null) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    if (text !== null) node.textContent = text;
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  /* =====================================================================
+     5. NAVIGATION & HEADER
+     ===================================================================== */
+  function goTo(screenId) {
+    stopTimers();
+    state.screen = screenId;
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === `screen-${screenId}`));
+    document.querySelectorAll('.nav-tab').forEach(t => {
+      if (t.dataset.nav === screenId) t.setAttribute('aria-current', 'page');
+      else t.removeAttribute('aria-current');
+    });
+    if (screenId === 'stage1') renderStage1();
+    if (screenId === 'stage2') renderStage2();
+    if (screenId === 'stage3') renderStage3();
+    if (screenId === 'summary') renderSummary();
+    document.getElementById('main-content').focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function updateNavMarks() {
+    const checkSvg = '<svg class="done-mark" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    document.getElementById('nav-stage1').innerHTML = `1. Goals${state.s1Completed ? checkSvg : ''}`;
+    document.getElementById('nav-stage2').innerHTML = `2. Selection${state.s2Completed ? checkSvg : ''}`;
+    document.getElementById('nav-stage3').innerHTML = `3. Validation${state.s3Completed ? checkSvg : ''}`;
+  }
+
+  /* =====================================================================
+     6. STAGE 1: EPIDEMIOLOGICAL VS PREDICTIVE (LIVE DAG + FOREST PLOT)
+     ===================================================================== */
+  const DAG_NODES = [
+    { id: 'age', label: 'Age', sub: 'Confounder', x: 245, y: 54, w: 120, h: 48, toggleable: true },
+    { id: 'activity', label: 'Physical Activity', sub: 'Exposure', x: 96, y: 170, w: 138, h: 52, toggleable: false },
+    { id: 'bmi', label: 'BMI', sub: 'Mediator', x: 332, y: 170, w: 112, h: 50, toggleable: true },
+    { id: 'sbp', label: 'Systolic BP', sub: 'Outcome (mmHg)', x: 568, y: 170, w: 132, h: 52, toggleable: false },
+    { id: 'waist', label: 'Waist Circ.', sub: 'Proxy of BMI', x: 332, y: 270, w: 126, h: 46, toggleable: true },
+    { id: 'sodium', label: 'Dietary Sodium', sub: 'Risk factor', x: 520, y: 54, w: 132, h: 48, toggleable: true },
+    { id: 'sleep', label: 'Sleep Duration', sub: 'Other covariate', x: 100, y: 270, w: 128, h: 46, toggleable: true }
+  ];
+  const DAG_EDGES = [
+    { id: 'age-act', from: 'age', to: 'activity', kind: 'confound' },
+    { id: 'age-sbp', from: 'age', to: 'sbp', kind: 'confound' },
+    { id: 'age-bmi', from: 'age', to: 'bmi', kind: 'normal' },
+    { id: 'act-bmi', from: 'activity', to: 'bmi', kind: 'med' },
+    { id: 'bmi-sbp', from: 'bmi', to: 'sbp', kind: 'med' },
+    { id: 'act-sbp', from: 'activity', to: 'sbp', kind: 'direct', curve: -40 },
+    { id: 'sod-sbp', from: 'sodium', to: 'sbp', kind: 'normal' },
+    { id: 'bmi-waist', from: 'bmi', to: 'waist', kind: 'collinear' }
+  ];
+
+  function getEdgeCoords(e) {
+    const a = DAG_NODES.find(n => n.id === e.from);
+    const b = DAG_NODES.find(n => n.id === e.to);
+    if (e.id === 'age-act') return { x1: a.x - 36, y1: a.y + 24, x2: b.x + 6, y2: b.y - 26 };
+    if (e.id === 'age-sbp') return { x1: a.x + 48, y1: a.y + 18, x2: b.x - 28, y2: b.y - 26 };
+    if (e.id === 'age-bmi') return { x1: a.x + 18, y1: a.y + 24, x2: b.x - 16, y2: b.y - 25 };
+    if (e.id === 'act-bmi') return { x1: a.x + 69, y1: a.y, x2: b.x - 56, y2: b.y };
+    if (e.id === 'bmi-sbp') return { x1: a.x + 56, y1: a.y, x2: b.x - 66, y2: b.y };
+    if (e.id === 'act-sbp') return { x1: a.x + 62, y1: a.y - 22, x2: b.x - 60, y2: b.y - 22, cx: 332, cy: 84 };
+    if (e.id === 'sod-sbp') return { x1: a.x + 16, y1: a.y + 24, x2: b.x - 6, y2: b.y - 26 };
+    if (e.id === 'bmi-waist') return { x1: a.x, y1: a.y + 25, x2: b.x, y2: b.y - 23 };
+    return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+  }
+
+  function renderDAG() {
+    const svg = document.getElementById('svg-dag');
+    svg.innerHTML = '';
+    const defs = el('defs', {}, svg);
+    [['arrow-slate', '#64748B'], ['arrow-teal', '#0F6E6E'], ['arrow-amber', '#B45309'], ['arrow-crimson', '#B91C1C']].forEach(([id, color]) => {
+      const m = el('marker', { id, viewBox: '0 0 10 10', refX: '8.5', refY: '5', markerWidth: '6.5', markerHeight: '6.5', orient: 'auto-start-reverse' }, defs);
+      el('path', { d: 'M 0 1.5 L 8.5 5 L 0 8.5 z', fill: color }, m);
+    });
+
+    const hasAge = state.s1Vars.has('age');
+    const hasBmi = state.s1Vars.has('bmi');
+    const hasWaist = state.s1Vars.has('waist');
+    const isEpi = state.s1Mode === 'epi';
+    const rev = state.s1Revealed;
+
+    // Edges
+    for (const e of DAG_EDGES) {
+      const c = getEdgeCoords(e);
+      let stroke = '#64748B', sw = 1.8, dash = '', marker = 'url(#arrow-slate)', opacity = 0.88;
+
+      if (e.kind === 'collinear') {
+        dash = '5 4';
+        marker = '';
+        if (rev && hasBmi && hasWaist) { stroke = '#B45309'; sw = 2.8; }
+      } else if (rev && isEpi) {
+        if (e.kind === 'confound' && !hasAge) { stroke = '#B91C1C'; sw = 2.7; marker = 'url(#arrow-crimson)'; }
+        if (e.kind === 'confound' && hasAge) { stroke = '#0F6E6E'; sw = 2; marker = 'url(#arrow-teal)'; opacity = 0.55; }
+        if (e.kind === 'med' && (hasBmi || hasWaist)) { stroke = '#B45309'; sw = 2.4; dash = '4 4'; marker = 'url(#arrow-amber)'; }
+        if (e.kind === 'direct') { stroke = '#0F6E6E'; sw = 2.5; marker = 'url(#arrow-teal)'; }
+      } else if (rev && !isEpi) {
+        if ((e.from === 'age' && hasAge && e.to === 'sbp') ||
+            (e.from === 'bmi' && hasBmi && e.to === 'sbp') ||
+            (e.from === 'sodium' && state.s1Vars.has('sodium') && e.to === 'sbp') ||
+            (e.id === 'act-sbp')) {
+          stroke = '#0F6E6E'; sw = 2.6; marker = 'url(#arrow-teal)';
+        }
+      }
+
+      const attrs = {
+        class: 'svg-edge',
+        stroke,
+        'stroke-width': sw,
+        'stroke-opacity': opacity,
+        fill: 'none'
+      };
+      if (dash) attrs['stroke-dasharray'] = dash;
+      if (marker) attrs['marker-end'] = marker;
+
+      if (e.cx !== undefined) {
+        el('path', { ...attrs, d: `M ${c.x1} ${c.y1} Q ${c.cx} ${c.cy} ${c.x2} ${c.y2}` }, svg);
+      } else {
+        el('line', { ...attrs, x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2 }, svg);
+      }
+    }
+
+    // Contextual diagram annotations (only AFTER reveal so we never give answers away!)
+    if (rev) {
+      if (isEpi && !hasAge) {
+        el('rect', { x: 112, y: 80, width: 110, height: 22, rx: 4, fill: '#FEE2E2', stroke: '#FCA5A5' }, svg);
+        el('text', { x: 167, y: 95, 'text-anchor': 'middle', 'font-size': '10.5', 'font-weight': '600', fill: '#991B1B', 'font-family': 'system-ui, sans-serif' }, svg, 'Open backdoor');
+      }
+      if (isEpi && hasBmi) {
+        el('rect', { x: 266, y: 120, width: 132, height: 22, rx: 4, fill: '#FEF3C7', stroke: '#FCD34D' }, svg);
+        el('text', { x: 332, y: 135, 'text-anchor': 'middle', 'font-size': '10.5', 'font-weight': '600', fill: '#92400E', 'font-family': 'system-ui, sans-serif' }, svg, 'Path blocked by BMI');
+      }
+      if (hasBmi && hasWaist) {
+        el('text', { x: 342, y: 238, 'font-size': '10.5', 'font-weight': '600', fill: '#B45309', 'font-family': 'system-ui, sans-serif' }, svg, 'r = 0.90 (collinear)');
+      } else {
+        el('text', { x: 342, y: 238, 'font-size': '10', fill: '#64748B', 'font-family': 'system-ui, sans-serif' }, svg, 'r = 0.90');
+      }
+    } else {
+      el('text', { x: 342, y: 238, 'font-size': '10', fill: '#64748B', 'font-family': 'system-ui, sans-serif' }, svg, 'r = 0.90');
+    }
+
+    // Direct label for curved arrow
+    el('text', { x: 332, y: 112, 'text-anchor': 'middle', 'font-size': '9.8', fill: '#64748B', 'font-family': 'system-ui, sans-serif' }, svg, 'Direct path');
+
+    // Nodes
+    for (const n of DAG_NODES) {
+      const active = n.id === 'activity' || n.id === 'sbp' || state.s1Vars.has(n.id);
+      let fill = '#FFFFFF', stroke = '#CBD5E1', sw = 1.5, textFill = '#0F172A', subFill = '#64748B';
+      if (n.id === 'activity') { fill = '#EDF2FF'; stroke = '#3B5BDB'; sw = 2; subFill = '#3B5BDB'; }
+      else if (n.id === 'sbp') { fill = '#E6F3F3'; stroke = '#0F6E6E'; sw = 2.2; subFill = '#0F6E6E'; }
+      else if (rev && active) { fill = '#E6F3F3'; stroke = '#0F6E6E'; sw = 2; subFill = '#0B5656'; }
+
+      // Neutral subtitle before reveal so we never hint "Confounder" or "Mediator"!
+      let subText = n.sub;
+      if (!rev) {
+        if (n.id === 'activity') subText = 'Exposure';
+        else if (n.id === 'sbp') subText = 'Outcome (mmHg)';
+        else if (n.id === 'bmi') subText = 'Body size';
+        else if (n.id === 'waist') subText = 'Body size';
+        else subText = 'Covariate';
+      }
+
+      const g = el('g', {
+        class: n.toggleable && rev ? 'svg-node' : '',
+        transform: `translate(${n.x - n.w / 2}, ${n.y - n.h / 2})`
+      }, svg);
+      if (n.toggleable && rev) {
+        g.setAttribute('role', 'button');
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('aria-pressed', String(state.s1Vars.has(n.id)));
+        g.setAttribute('aria-label', `${n.label}: ${active ? 'included in model. Click to remove.' : 'excluded from model. Click to include.'}`);
+        const toggle = () => {
+          if (state.s1Vars.has(n.id)) state.s1Vars.delete(n.id);
+          else state.s1Vars.add(n.id);
+          renderStage1();
+        };
+        g.addEventListener('click', toggle);
+        g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
+      }
+      el('rect', { x: 0, y: 0, width: n.w, height: n.h, rx: 10, fill, stroke, 'stroke-width': sw }, g);
+      el('text', { x: n.w / 2, y: n.h / 2 - 4, 'text-anchor': 'middle', 'font-size': '12.5', 'font-weight': '650', fill: textFill, 'font-family': 'system-ui, sans-serif' }, g, n.label);
+      el('text', { x: n.w / 2, y: n.h / 2 + 12, 'text-anchor': 'middle', 'font-size': '10', fill: subFill, 'font-family': 'system-ui, sans-serif' }, g, rev && n.toggleable ? `${active ? 'In model' : 'Excluded'} · ${subText}` : subText);
+    }
+
+    document.getElementById('s1-dag-hint').textContent = rev
+      ? 'Click any covariate node to toggle it in or out of the model'
+      : 'Commit to your answers to unlock interactive node toggles';
+  }
+
+  function renderStage1Gauges() {
+    if (!state.s1Revealed) return;
+    const names = ['activity', ...PRED_IDS.filter(id => id !== 'activity' && state.s1Vars.has(id))];
+    const fit = fitOLS(Xof(names), Y);
+    const folds = makeFolds(N, 5, 42);
+    const cv = evaluateCV(Xof(names), Y, folds);
+    const t = tCrit95(fit.df);
+    const bAct = fit.beta[1];
+    const seAct = fit.se[1];
+    const lo = bAct - t * seAct;
+    const hi = bAct + t * seAct;
+
+    const bmiIdx = names.indexOf('bmi');
+    const vifBmi = bmiIdx >= 0 ? calcVIF('bmi', names) : null;
+    const seBmi = bmiIdx >= 0 ? fit.se[bmiIdx + 1] : null;
+
+    // Text metrics
+    document.getElementById('s1-m-beta').textContent = `${bAct.toFixed(2)}`;
+    document.getElementById('s1-m-beta-sub').textContent = `95% CI [${lo.toFixed(2)}, ${hi.toFixed(2)}] · True total: −1.72`;
+    document.getElementById('s1-m-cv').textContent = `${cv.rmse.toFixed(2)} mmHg`;
+    document.getElementById('s1-m-r2').textContent = `Training R²: ${fit.r2.toFixed(3)} · Adj R²: ${fit.adjR2.toFixed(3)}`;
+    document.getElementById('s1-m-vif').textContent = vifBmi !== null ? `VIF ${vifBmi.toFixed(2)}` : 'BMI excluded';
+    document.getElementById('s1-m-se').textContent = seBmi !== null ? `SE(β̂_BMI): ${seBmi.toFixed(2)}` : 'Toggle BMI + Waist to see inflation';
+    document.getElementById('s1-formula').textContent = `lm(sbp ~ ${names.join(' + ')})`;
+
+    // Status message
+    const hasAge = state.s1Vars.has('age');
+    const hasBmi = state.s1Vars.has('bmi');
+    const hasWaist = state.s1Vars.has('waist');
+    let status = '';
+    if (!hasAge) status = 'Warning: Age confounding active (backdoor open)';
+    else if (hasBmi && hasWaist) status = 'Mediator included + collinear Waist & BMI';
+    else if (hasBmi) status = 'Mediator BMI included: lower error, biased total effect';
+    else status = 'Confounder adjusted: unbiased total effect estimate';
+    document.getElementById('s1-status-label').textContent = status;
+
+    // SVG Forest Plot + Error Bar
+    const svg = document.getElementById('svg-s1-gauges');
+    svg.innerHTML = '';
+
+    // Left panel: Activity effect forest track (-4.5 to +1.0)
+    const fx0 = 40, fx1 = 365;
+    const fScale = v => fx0 + ((v - (-4.5)) / (1.0 - (-4.5))) * (fx1 - fx0);
+    el('text', { x: fx0, y: 22, 'font-size': '11.5', 'font-weight': '650', fill: '#0F172A', 'font-family': 'system-ui, sans-serif' }, svg, 'Activity total effect estimate (mmHg per hr/wk)');
+    // Track axis
+    el('line', { x1: fx0, y1: 112, x2: fx1, y2: 112, stroke: '#CBD5E1', 'stroke-width': 1.5 }, svg);
+    [-4, -3, -2, -1, 0, 1].forEach(tick => {
+      const tx = fScale(tick);
+      el('line', { x1: tx, y1: 108, x2: tx, y2: 117, stroke: '#94A3B8', 'stroke-width': 1.2 }, svg);
+      el('text', { x: tx, y: 132, 'text-anchor': 'middle', 'font-size': '10', fill: '#64748B', 'font-family': 'ui-monospace, monospace' }, svg, tick);
+    });
+    // Zero line
+    el('line', { x1: fScale(0), y1: 42, x2: fScale(0), y2: 112, stroke: '#94A3B8', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, svg);
+    el('text', { x: fScale(0), y: 150, 'text-anchor': 'middle', 'font-size': '9.5', fill: '#64748B', 'font-family': 'system-ui, sans-serif' }, svg, 'Null (0)');
+    // True total effect line
+    const trueX = fScale(TRUE_TOTAL_ACTIVITY_EFFECT);
+    el('line', { x1: trueX, y1: 36, x2: trueX, y2: 112, stroke: '#15803D', 'stroke-width': 2, 'stroke-dasharray': '5 4' }, svg);
+    el('text', { x: trueX, y: 165, 'text-anchor': 'middle', 'font-size': '9.8', 'font-weight': '600', fill: '#15803D', 'font-family': 'system-ui, sans-serif' }, svg, 'True total (−1.72)');
+
+    // Estimate whisker colour
+    let estColor = '#0F6E6E';
+    if (!hasAge) estColor = '#B91C1C';
+    else if (hasBmi) estColor = '#B45309';
+
+    const clampF = v => Math.max(fx0, Math.min(fx1, fScale(v)));
+    const ciLo = clampF(lo), ciHi = clampF(hi), estX = clampF(bAct);
+    el('line', { x1: ciLo, y1: 74, x2: ciHi, y2: 74, stroke: estColor, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, svg);
+    el('line', { x1: ciLo, y1: 65, x2: ciLo, y2: 83, stroke: estColor, 'stroke-width': 2 }, svg);
+    el('line', { x1: ciHi, y1: 65, x2: ciHi, y2: 83, stroke: estColor, 'stroke-width': 2 }, svg);
+    el('circle', { cx: estX, cy: 74, r: 7, fill: estColor, stroke: '#FFFFFF', 'stroke-width': 2 }, svg);
+    el('text', { x: estX, y: 55, 'text-anchor': 'middle', 'font-size': '11.5', 'font-weight': '700', fill: estColor, 'font-family': 'ui-monospace, monospace' }, svg, `${bAct.toFixed(2)}`);
+
+    // Right panel: 5-fold CV RMSE horizontal gauge (4.5 to 12.5 mmHg)
+    const gx0 = 415, gx1 = 655;
+    const gScale = v => gx0 + ((v - 4.5) / (12.5 - 4.5)) * (gx1 - gx0);
+    el('text', { x: gx0, y: 22, 'font-size': '11.5', 'font-weight': '650', fill: '#0F172A', 'font-family': 'system-ui, sans-serif' }, svg, '5-fold CV RMSE (lower is better)');
+    el('rect', { x: gx0, y: 62, width: gx1 - gx0, height: 24, rx: 6, fill: '#F0F4F8', stroke: '#D9E1EC' }, svg);
+    const barW = Math.max(8, gScale(Math.min(12.5, cv.rmse)) - gx0);
+    const barColor = cv.rmse <= 6.2 ? '#0F6E6E' : (cv.rmse <= 8.0 ? '#3B5BDB' : '#B91C1C');
+    el('rect', { x: gx0, y: 62, width: barW, height: 24, rx: 6, fill: barColor }, svg);
+    el('text', { x: gx0 + barW - 6, y: 78, 'text-anchor': barW > 52 ? 'end' : 'start', dx: barW > 52 ? 0 : 12, 'font-size': '11', 'font-weight': '700', fill: barW > 52 ? '#FFFFFF' : '#0F172A', 'font-family': 'ui-monospace, monospace' }, svg, `${cv.rmse.toFixed(2)}`);
+
+    // Benchmark line: M4 best linear CV RMSE = 5.98
+    const optX = gScale(5.98);
+    el('line', { x1: optX, y1: 54, x2: optX, y2: 96, stroke: '#15803D', 'stroke-width': 2, 'stroke-dasharray': '4 3' }, svg);
+    el('text', { x: optX, y: 150, 'text-anchor': 'middle', 'font-size': '9.5', 'font-weight': '600', fill: '#15803D', 'font-family': 'system-ui, sans-serif' }, svg, 'Best (5.98)');
+
+    el('line', { x1: gx0, y1: 112, x2: gx1, y2: 112, stroke: '#CBD5E1', 'stroke-width': 1.5 }, svg);
+    [5, 7, 9, 11, 12.5].forEach(tick => {
+      const tx = gScale(tick);
+      el('line', { x1: tx, y1: 108, x2: tx, y2: 117, stroke: '#94A3B8', 'stroke-width': 1.2 }, svg);
+      el('text', { x: tx, y: 132, 'text-anchor': 'middle', 'font-size': '10', fill: '#64748B', 'font-family': 'ui-monospace, monospace' }, svg, tick);
+    });
+    el('text', { x: (gx0 + gx1) / 2, y: 165, 'text-anchor': 'middle', 'font-size': '9.8', fill: '#64748B', 'font-family': 'system-ui, sans-serif' }, svg, 'mmHg out-of-sample error');
+  }
+
+  function renderStage1() {
+    document.getElementById('s1-mode-epi').setAttribute('aria-pressed', String(state.s1Mode === 'epi'));
+    document.getElementById('s1-mode-pred').setAttribute('aria-pressed', String(state.s1Mode === 'pred'));
+    document.getElementById('s1-locked').style.display = state.s1Revealed ? 'none' : 'block';
+    document.getElementById('s1-unlocked').style.display = state.s1Revealed ? 'block' : 'none';
+    document.getElementById('s1-presets').style.display = state.s1Revealed ? 'flex' : 'none';
+    document.getElementById('s1-compare-panel').style.display = state.s1Revealed ? 'block' : 'none';
+    renderDAG();
+    renderStage1Gauges();
+  }
+
+  function checkStage1() {
+    const a = state.s1Answers;
+    if (!a.s1q1 || !a.s1q2 || !a.s1q3) {
+      document.getElementById('s1-overall-fb').innerHTML = '<div class="feedback warn">Select an answer for all three questions first so you commit before seeing the results.</div>';
+      return;
+    }
+    const correct = { s1q1: 'exclude', s1q2: 'include', s1q3: 'epi' };
+    const msgs = {
+      s1q1: {
+        ok: '<strong>Correct.</strong> BMI lies on the causal pathway (Activity &rarr; BMI &rarr; SBP). Adjusting for a mediator blocks the indirect effect and causes <em>over-adjustment bias</em> when estimating the total effect.',
+        include: '<strong>Over-adjustment bias.</strong> Including a mediator (BMI) blocks part of how physical activity lowers blood pressure. Watch &beta;&#770;<sub>activity</sub> shrink from &minus;1.55 to &minus;0.53 mmHg/hr in the live plot.',
+        pval: '<strong>Error: p-value screening ignores causal structure.</strong> BMI is strongly associated with SBP (p &lt; 0.001), yet adjusting for it biases the total causal effect because it is a mediator, not a confounder.'
+      },
+      s1q2: {
+        ok: '<strong>Correct.</strong> For prediction, causal pathways do not restrict inclusion. BMI strongly predicts SBP and cuts 5-fold CV RMSE sharply.',
+        exclude: '<strong>Missing a strong predictor.</strong> Excluding a mediator is right for total causal effect estimation, not for prediction. In the live plot, adding BMI lowers CV RMSE substantially.',
+        confound: '<strong>Error: confounding rule applied to prediction.</strong> A predictor does not need to cause the exposure to improve forecasts of the outcome.'
+      },
+      s1q3: {
+        ok: '<strong>Correct.</strong> Multicollinearity inflates standard errors and makes individual slopes unstable (BMI VIF jumps from 1.54 to 5.76). Predictions remain largely unaffected.',
+        pred: '<strong>Error: confusing coefficient instability with forecast failure.</strong> Two correlated predictors destabilise individual slope estimates, yet overall predicted SBP (<span class="math">y&#770;</span>) barely changes.',
+        equal: '<strong>Error: asymmetric impact.</strong> Epidemiological interpretation suffers much more than predictive accuracy when correlated proxies are included together.'
+      }
+    };
+
+    let score = 0;
+    ['s1q1', 's1q2', 's1q3'].forEach(q => {
+      const ok = a[q] === correct[q];
+      if (ok) score++;
+      document.querySelectorAll(`[data-group="${q}"]`).forEach(btn => {
+        btn.classList.remove('is-correct', 'is-wrong');
+        const old = btn.querySelector('.choice-tag');
+        if (old) old.remove();
+        if (btn.dataset.val === a[q]) {
+          btn.classList.add(ok ? 'is-correct' : 'is-wrong');
+          btn.insertAdjacentHTML('beforeend', `<span class="choice-tag">${ok ? '✓ Right' : '✕ Review'}</span>`);
+        }
+      });
+      document.getElementById(`fb-${q}`).innerHTML = `<div class="feedback ${ok ? 'ok' : 'err'}">${ok ? msgs[q].ok : msgs[q][a[q]]}</div>`;
+    });
+
+    state.s1Revealed = true;
+    state.s1Completed = true;
+    updateNavMarks();
+    document.getElementById('btn-s1-retry').style.display = 'inline-flex';
+    document.getElementById('s1-overall-fb').innerHTML = score === 3
+      ? '<div class="feedback ok"><strong>All 3 correct.</strong> Now click the nodes on the diagram or try the experiment presets to watch both bias and prediction error move together.</div>'
+      : `<div class="feedback warn"><strong>${score} of 3 correct.</strong> Review the highlighted error notes above. The live diagram is now unlocked &mdash; toggle <strong>BMI</strong> and <strong>Waist Circ.</strong> to see each effect for yourself, or press <em>Try again</em>.</div>`;
+    renderStage1();
+  }
+
+  /* =====================================================================
+     7. STAGE 2: VARIABLE SELECTION (STEPWISE VS BEST SUBSET)
+     ===================================================================== */
+  function initStage2UI() {
+    // Univariate table
+    const t = document.getElementById('s2-univar-table');
+    t.innerHTML = '<thead><tr><th>Predictor</th><th class="num">Mean (SD)</th><th class="num">Range</th><th class="num"><span class="math">r</span> (SBP)</th></tr></thead><tbody>' +
+      PREDICTORS.map(p => {
+        const vals = DATA.map(d => d[p.id]);
+        const r = corr(vals, Y);
+        return `<tr><td><strong>${p.label}</strong><br><span class="subtle">${p.unit}</span></td><td class="num">${mean(vals).toFixed(1)} (${sd(vals).toFixed(1)})</td><td class="num">${Math.min(...vals)}&ndash;${Math.max(...vals)}</td><td class="num">${r >= 0 ? '+' : ''}${r.toFixed(2)}</td></tr>`;
+      }).join('') + '</tbody>';
+
+    // User variable toggles
+    const wrap = document.getElementById('s2-user-vars');
+    wrap.innerHTML = PREDICTORS.map(p =>
+      `<button type="button" class="var-toggle" data-uvar="${p.id}" aria-pressed="false"><span>${p.label}</span><span class="state-mark">Off</span></button>`
+    ).join('');
+    wrap.querySelectorAll('.var-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.uvar;
+        if (state.s2UserVars.has(id)) state.s2UserVars.delete(id);
+        else state.s2UserVars.add(id);
+        updateUserVarButtons();
+        if (state.s2Revealed) renderStage2Viz();
+      });
+    });
+  }
+
+  function updateUserVarButtons() {
+    document.querySelectorAll('[data-uvar]').forEach(btn => {
+      const on = state.s2UserVars.has(btn.dataset.uvar);
+      btn.setAttribute('aria-pressed', String(on));
+      btn.querySelector('.state-mark').textContent = on ? 'On' : 'Off';
+    });
+    const c = state.s2UserVars.size;
+    document.getElementById('s2-user-count').textContent = `${c} predictor${c === 1 ? '' : 's'} selected`;
+  }
+
+  function getUserSubsetObj() {
+    const names = PRED_IDS.filter(id => state.s2UserVars.has(id));
+    return SUBSET_BY_KEY[names.join('+') || 'intercept'];
+  }
+
+  function getActiveCritValue(model, crit) {
+    return model[crit];
+  }
+
+  function renderStage2Viz() {
+    if (!state.s2Revealed) return;
+    const crit = state.s2Crit;
+    const method = state.s2Method;
+    const overallBest = getOverallBest(crit);
+    const userModel = getUserSubsetObj();
+    const stepObj = (method === 'fwd') ? stepForward(crit) : (method === 'bwd' ? stepBackward(crit) : null);
+
+    // Controls visibility
+    document.querySelectorAll('[data-crit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.crit === crit)));
+    document.querySelectorAll('[data-method]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.method === method)));
+    document.getElementById('s2-step-controls').style.display = stepObj ? 'flex' : 'none';
+    document.getElementById('s2-legend-path').style.display = stepObj ? 'inline-flex' : 'none';
+
+    if (stepObj) {
+      if (state.s2StepIdx >= stepObj.path.length) state.s2StepIdx = stepObj.path.length - 1;
+      document.getElementById('s2-step-counter').textContent = `Step ${state.s2StepIdx + 1} of ${stepObj.path.length}`;
+      document.getElementById('s2-step-note').textContent = `Stepwise uses ${stepObj.crit.toUpperCase()} penalty`;
+      document.getElementById('btn-s2-prev').disabled = state.s2StepIdx <= 0;
+      document.getElementById('btn-s2-next').disabled = state.s2StepIdx >= stepObj.path.length - 1;
+    }
+
+    const activeInspected = (state.s2InspectedKey && SUBSET_BY_KEY[state.s2InspectedKey])
+      ? SUBSET_BY_KEY[state.s2InspectedKey]
+      : (stepObj ? stepObj.path[state.s2StepIdx].model : overallBest);
+
+    // --- UPPER SCATTER SVG ---
+    const svg = document.getElementById('svg-s2-scatter');
+    svg.innerHTML = '';
+    const m = { l: 60, r: 24, t: 22, b: 40 };
+    const W = 680, H = 250;
+    const xScale = p => m.l + (p / 6) * (W - m.l - m.r);
+
+    let vals = ALL_SUBSETS.map(s => getActiveCritValue(s, crit));
+    // Clamp Mallows' Cp visual y-axis cleanly so p=0 (265) doesn't squash p=2..6!
+    const cpClamped = crit === 'cp';
+    let yMin = cpClamped ? 0 : Math.min(...vals);
+    let yMax = cpClamped ? 45 : Math.max(...vals);
+    const pad = (yMax - yMin) * 0.1 || 1;
+    if (!cpClamped) { yMin -= pad; yMax += pad; }
+    const yScale = v => {
+      const clamped = Math.max(yMin, Math.min(yMax, v));
+      return H - m.b - ((clamped - yMin) / (yMax - yMin)) * (H - m.t - m.b);
+    };
+
+    // Grid & axes
+    for (let i = 0; i <= 4; i++) {
+      const v = yMin + (i / 4) * (yMax - yMin);
+      const yy = yScale(v);
+      el('line', { x1: m.l, y1: yy, x2: W - m.r, y2: yy, stroke: '#E2E8F0', 'stroke-width': 1, 'stroke-dasharray': '3 4' }, svg);
+      el('text', { x: m.l - 8, y: yy + 3.5, 'text-anchor': 'end', 'font-size': '10', fill: '#64748B', 'font-family': 'ui-monospace, monospace' }, svg,
+        (crit === 'adjR2' || crit === 'r2') ? v.toFixed(2) : v.toFixed(0));
+    }
+    el('line', { x1: m.l, y1: H - m.b, x2: W - m.r, y2: H - m.b, stroke: '#CBD5E1', 'stroke-width': 1.5 }, svg);
+    el('line', { x1: m.l, y1: m.t, x2: m.l, y2: H - m.b, stroke: '#CBD5E1', 'stroke-width': 1.5 }, svg);
+    for (let p = 0; p <= 6; p++) {
+      el('text', { x: xScale(p), y: H - m.b + 17, 'text-anchor': 'middle', 'font-size': '10.5', fill: '#64748B', 'font-family': 'ui-monospace, monospace' }, svg, p);
+    }
+    el('text', { x: (m.l + W - m.r) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': '11', fill: '#475569', 'font-family': 'system-ui, sans-serif' }, svg, 'Number of predictors (p)');
+    const critLabels = { bic: 'BIC (lower is better)', aic: 'AIC (lower is better)', adjR2: 'Adjusted R² (higher is better)', cp: "Mallows' Cp (clipped at 45)", r2: 'Training R² (higher always)' };
+    el('text', { x: 16, y: (m.t + H - m.b) / 2, 'text-anchor': 'middle', 'font-size': '10.5', fill: '#475569', 'font-family': 'system-ui, sans-serif', transform: `rotate(-90 16 ${(m.t + H - m.b) / 2})` }, svg, critLabels[crit]);
+
+    // Mallows Cp = p + 1 reference line
+    if (cpClamped) {
+      el('line', { x1: xScale(0), y1: yScale(1), x2: xScale(6), y2: yScale(7), stroke: '#94A3B8', 'stroke-width': 1.4, 'stroke-dasharray': '4 3' }, svg);
+      el('text', { x: xScale(5.9), y: yScale(7) - 7, 'text-anchor': 'end', 'font-size': '9.5', fill: '#64748B', 'font-family': 'system-ui, sans-serif' }, svg, 'Cp = p + 1');
+    }
+
+    // Best per size polyline
+    const bestPts = BEST_BY_SIZE.map(s => `${xScale(s.p)},${yScale(getActiveCritValue(s, crit))}`).join(' ');
+    el('polyline', { points: bestPts, fill: 'none', stroke: '#0F6E6E', 'stroke-width': 2.2, opacity: '0.85' }, svg);
+
+    // Stepwise animated path polyline
+    if (stepObj) {
+      const visibleSteps = stepObj.path.slice(0, state.s2StepIdx + 1);
+      if (visibleSteps.length > 1) {
+        const sPts = visibleSteps.map(st => `${xScale(st.model.p)},${yScale(getActiveCritValue(st.model, crit))}`).join(' ');
+        el('polyline', { points: sPts, fill: 'none', stroke: '#B45309', 'stroke-width': 2.8, 'stroke-dasharray': '6 4' }, svg);
+      }
+    }
+
+    // Plot all 64 subsets as interactive circles (slight deterministic jitter on x for readability)
+    ALL_SUBSETS.forEach(s => {
+      const jitter = ((s.mask * 2654435761) % 100 / 100 - 0.5) * 0.24;
+      const cx = xScale(Math.max(0, Math.min(6, s.p + (s.p === 0 || s.p === 6 ? 0 : jitter))));
+      const cy = yScale(getActiveCritValue(s, crit));
+      const isOverall = s.key === overallBest.key;
+      const isUser = s.key === userModel.key;
+      const isInsp = s.key === activeInspected.key;
+      let fill = '#94A3B8', r = 4.2, opacity = 0.52, stroke = 'none', sw = 0;
+      if (BEST_BY_SIZE[s.p].key === s.key) { fill = '#0F6E6E'; r = 5.4; opacity = 0.92; }
+      if (isOverall) { fill = '#15803D'; r = 7; opacity = 1; stroke = '#FFFFFF'; sw = 2; }
+      if (isUser) { fill = '#3B5BDB'; r = 6.5; opacity = 1; stroke = '#FFFFFF'; sw = 2; }
+      if (isInsp) { stroke = '#0F172A'; sw = 2.4; r = Math.max(r, 7); opacity = 1; }
+
+      const dot = el('circle', { class: 'dot-btn', cx, cy, r, fill, 'fill-opacity': opacity, stroke, 'stroke-width': sw, tabindex: '0', role: 'button', 'aria-label': `Subset ${s.names.join(', ') || 'intercept only'}, ${crit} ${getActiveCritValue(s, crit).toFixed(2)}` }, svg);
+      el('title', {}, dot, `${s.names.join(' + ') || '(intercept)'} — ${crit.toUpperCase()}: ${getActiveCritValue(s, crit).toFixed(2)}`);
+      const pick = () => { state.s2InspectedKey = s.key; renderStage2Viz(); };
+      dot.addEventListener('click', pick);
+      dot.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+    });
+
+    // Label overall best
+    const bx = xScale(overallBest.p), by = yScale(getActiveCritValue(overallBest, crit));
+    el('text', { x: bx, y: Math.max(16, by - 12), 'text-anchor': bx > 580 ? 'end' : (bx < 110 ? 'start' : 'middle'), 'font-size': '10.2', 'font-weight': '700', fill: '#15803D', 'font-family': 'system-ui, sans-serif' }, svg, `Best (p=${overallBest.p})`);
+
+    // --- LOWER MATRIX HEATMAP SVG ---
+    const mat = document.getElementById('svg-s2-matrix');
+    mat.innerHTML = '';
+    const rows = stepObj
+      ? stepObj.path.slice(0, state.s2StepIdx + 1).map(st => ({ label: st.action, model: st.model }))
+      : BEST_BY_SIZE.slice(1).map(bm => ({ label: `Best p = ${bm.p}`, model: bm }));
+
+    document.getElementById('s2-matrix-title').textContent = stepObj
+      ? `${method === 'fwd' ? 'Forward' : 'Backward'} stepwise trace (${stepObj.crit.toUpperCase()})`
+      : `Best model of each size (ordered by RSS, scored by ${crit.toUpperCase()})`;
+
+    const colStart = 128, colW = 72, rowStart = 28, rowH = 27;
+    // Column headers
+    PREDICTORS.forEach((p, ci) => {
+      el('text', { x: colStart + ci * colW + colW / 2, y: 17, 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '650', fill: '#334155', 'font-family': 'system-ui, sans-serif' }, mat, p.label);
+    });
+    el('text', { x: colStart + 6 * colW + 42, y: 17, 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '650', fill: '#334155', 'font-family': 'system-ui, sans-serif' }, mat, crit === 'cp' ? 'Cp' : crit === 'adjR2' ? 'Adj R²' : crit === 'r2' ? 'R²' : crit.toUpperCase());
+
+    rows.forEach((row, ri) => {
+      const y = rowStart + ri * rowH;
+      const isBest = row.model.key === overallBest.key;
+      const isInsp = row.model.key === activeInspected.key;
+      const g = el('g', { style: 'cursor:pointer', role: 'button', tabindex: '0', 'aria-label': `${row.label}: ${row.model.names.join(', ') || 'intercept'}` }, mat);
+      const pick = () => {
+        state.s2InspectedKey = row.model.key;
+        if (stepObj) state.s2StepIdx = ri;
+        renderStage2Viz();
+      };
+      g.addEventListener('click', pick);
+      g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+
+      el('rect', { x: 2, y: y - 1, width: 676, height: rowH - 2, rx: 5, fill: isInsp ? '#E6F3F3' : (isBest ? '#DCFCE7' : '#FAFBFD'), stroke: isInsp ? '#0F6E6E' : 'none', 'stroke-width': isInsp ? 1.5 : 0 }, g);
+      el('text', { x: 10, y: y + 16, 'font-size': '11', 'font-weight': isBest || isInsp ? '700' : '500', fill: '#0F172A', 'font-family': 'system-ui, sans-serif' }, g, row.label);
+
+      PREDICTORS.forEach((p, ci) => {
+        const inc = row.model.names.includes(p.id);
+        el('rect', {
+          x: colStart + ci * colW + 8,
+          y: y + 4,
+          width: colW - 16,
+          height: rowH - 12,
+          rx: 4,
+          fill: inc ? (isBest ? '#15803D' : '#0F6E6E') : '#FFFFFF',
+          stroke: inc ? 'none' : '#D9E1EC',
+          'stroke-width': 1
+        }, g);
+        if (inc) {
+          el('text', { x: colStart + ci * colW + colW / 2, y: y + 16, 'text-anchor': 'middle', 'font-size': '9.5', 'font-weight': '700', fill: '#FFFFFF', 'font-family': 'system-ui, sans-serif' }, g, 'IN');
+        }
+      });
+
+      const val = getActiveCritValue(row.model, crit);
+      el('text', { x: colStart + 6 * colW + 42, y: y + 16, 'text-anchor': 'middle', 'font-size': '11', 'font-weight': isBest ? '700' : '500', fill: isBest ? '#15803D' : '#334155', 'font-family': 'ui-monospace, monospace' }, g,
+        (crit === 'adjR2' || crit === 'r2') ? val.toFixed(3) : val.toFixed(2));
+    });
+
+    // Inspected model readout
+    const isBestNow = activeInspected.key === overallBest.key;
+    const isUserNow = activeInspected.key === userModel.key;
+    document.getElementById('s2-inspected-tag').textContent = [
+      `p = ${activeInspected.p}`,
+      isBestNow ? `Optimal by ${crit.toUpperCase()}` : null,
+      isUserNow ? 'Your committed subset' : null
+    ].filter(Boolean).join(' · ');
+    document.getElementById('s2-inspected-formula').textContent = `lm(sbp ~ ${activeInspected.names.join(' + ') || '1'})`;
+    document.getElementById('s2-m-bic').textContent = activeInspected.bic.toFixed(2);
+    document.getElementById('s2-m-aic').textContent = activeInspected.aic.toFixed(2);
+    document.getElementById('s2-m-r2').textContent = `${activeInspected.adjR2.toFixed(3)} / ${activeInspected.r2.toFixed(3)}`;
+    document.getElementById('s2-m-cp').textContent = activeInspected.cp.toFixed(2);
+
+    const rNote = method === 'best'
+      ? `R equivalent: leaps::regsubsets(sbp ~ ., data = cohort, nvmax = 6)`
+      : `R equivalent: step(lm(sbp ~ ${method === 'fwd' ? '1' : '.'}), direction = "${method === 'fwd' ? 'forward' : 'backward'}", k = ${stepObj.crit === 'bic' ? 'log(80)' : '2'})`;
+    document.getElementById('s2-r-note').textContent = rNote;
+
+    // Winners summary table
+    const rowsComp = [
+      ['Your subset', userModel, userModel.key === getOverallBest('bic').key || userModel.key === getOverallBest('aic').key],
+      ['Best by BIC (penalty ln 80 = 4.38)', getOverallBest('bic'), crit === 'bic'],
+      ['Best by AIC (penalty 2)', getOverallBest('aic'), crit === 'aic'],
+      ['Best by Mallows’ Cp', getOverallBest('cp'), crit === 'cp'],
+      ['Best by Adjusted R²', getOverallBest('adjR2'), crit === 'adjR2'],
+      ['Best by Training R²', getOverallBest('r2'), crit === 'r2']
+    ];
+    document.getElementById('s2-winners-table').innerHTML =
+      '<thead><tr><th>Selection rule</th><th>Chosen predictors</th><th class="num">p</th><th class="num">BIC</th><th class="num">AIC</th><th class="num">Adj R²</th></tr></thead><tbody>' +
+      rowsComp.map(([lbl, mod, hi]) =>
+        `<tr class="${hi ? 'highlight-row' : ''}"><td>${lbl}</td><td class="mono" style="font-size:0.78rem;">${mod.names.join(' + ') || '(intercept)'}</td><td class="num">${mod.p}</td><td class="num">${mod.bic.toFixed(1)}</td><td class="num">${mod.aic.toFixed(1)}</td><td class="num">${mod.adjR2.toFixed(3)}</td></tr>`
+      ).join('') + '</tbody>';
+
+    // Step log list
+    const logWrap = document.getElementById('s2-step-log-wrap');
+    if (stepObj) {
+      logWrap.innerHTML = `<strong style="font-size:0.84rem;">${method === 'fwd' ? 'Forward' : 'Backward'} stepwise sequence (${stepObj.crit.toUpperCase()}):</strong><ul class="step-log" id="s2-step-ul"></ul>`;
+      const ul = document.getElementById('s2-step-ul');
+      stepObj.path.forEach((st, idx) => {
+        const li = document.createElement('li');
+        if (idx === state.s2StepIdx) li.classList.add('active');
+        li.innerHTML = `<span>${idx + 1}. ${st.action} <span class="subtle">(${st.names.join(', ') || 'intercept'})</span></span><span class="num">${st.model[stepObj.crit].toFixed(2)}</span>`;
+        li.addEventListener('click', () => {
+          state.s2StepIdx = idx;
+          state.s2InspectedKey = st.model.key;
+          renderStage2Viz();
+        });
+        ul.appendChild(li);
+      });
+    } else {
+      logWrap.innerHTML = '';
+    }
+  }
+
+  function renderStage2() {
+    document.getElementById('s2-locked').style.display = state.s2Revealed ? 'none' : 'block';
+    document.getElementById('s2-unlocked').style.display = state.s2Revealed ? 'block' : 'none';
+    document.getElementById('s2-summary-table-panel').style.display = state.s2Revealed ? 'block' : 'none';
+    renderStage2Viz();
+  }
+
+  function checkStage2() {
+    if (!state.s2Answers.s2q1 || !state.s2Answers.s2q3 || state.s2UserVars.size === 0) {
+      document.getElementById('s2-overall-fb').innerHTML = '<div class="feedback warn">Answer questions 1 and 3 and select at least one predictor for your candidate subset before running the comparison.</div>';
+      return;
+    }
+    // Check Q1
+    const q1Ok = state.s2Answers.s2q1 === 'r2';
+    const q1Msgs = {
+      ok: '<strong>Correct.</strong> Unpenalised training R&sup2; can only stay flat or rise when you add predictors, because RSS never increases.',
+      bic: '<strong>Error: BIC penalises model size.</strong> BIC adds <span class="math">k</span> ln(<span class="math">n</span>) = 4.38 per parameter, so adding noise raises BIC (makes it worse).',
+      aic: '<strong>Error: AIC penalises model size.</strong> AIC adds 2<span class="math">k</span>, so extra variables that reduce deviance by less than 2 make AIC worse.',
+      adjR2: '<strong>Error: Adjusted R&sup2; adjusts for degrees of freedom.</strong> Adding a weak predictor can cause Adjusted R&sup2; to drop (compare p = 5 vs p = 6 in the table).'
+    };
+    markQuestion('s2q1', state.s2Answers.s2q1, 'r2', q1Ok ? q1Msgs.ok : q1Msgs[state.s2Answers.s2q1]);
+
+    // Check Q2 (user subset commentary)
+    const userMod = getUserSubsetObj();
+    const bicWin = getOverallBest('bic');
+    const aicWin = getOverallBest('aic');
+    let q2Cls = 'ok', q2Msg = '';
+    if (userMod.key === aicWin.key) {
+      q2Msg = `<strong>Exact match with AIC and Mallows&rsquo; C<sub>p</sub>.</strong> Your 4-predictor subset (${userMod.names.join(' + ')}) matches the true underlying predictors.`;
+    } else if (userMod.key === bicWin.key) {
+      q2Msg = `<strong>Exact match with BIC.</strong> Because activity acts mainly through BMI, BIC prefers this sparser 3-predictor model (${userMod.names.join(' + ')}).`;
+    } else if (userMod.names.includes('waist') && userMod.names.includes('bmi')) {
+      q2Cls = 'warn';
+      q2Msg = `<strong>Collinear pair included.</strong> You picked both BMI and waist circumference (<span class="math">r</span> = 0.90). Watch how BIC and AIC drop waist right away because it adds redundancy with minimal error reduction.`;
+    } else if (userMod.names.includes('waist') && !userMod.names.includes('sodium')) {
+      q2Cls = 'warn';
+      q2Msg = `<strong>Classic univariate-screening trap.</strong> Waist looks stronger alone (<span class="math">r</span> = +0.63) than sodium (<span class="math">r</span> = +0.24), yet sodium is a far stronger multivariable predictor!`;
+    } else if (userMod.names.includes('sleep')) {
+      q2Cls = 'warn';
+      q2Msg = `<strong>Chance noise included.</strong> Sleep duration has no true effect in this dataset &mdash; notice Adjusted R&sup2; still includes it, while BIC and AIC penalise it out.`;
+    } else {
+      q2Cls = 'warn';
+      q2Msg = `<strong>Interesting candidate.</strong> Compare your subset (${userMod.names.join(' + ')}) with the BIC (p = 3) and AIC (p = 4) winners in the scatter plot and table.`;
+    }
+    document.getElementById('fb-s2q2').innerHTML = `<div class="feedback ${q2Cls}">${q2Msg}</div>`;
+
+    // Check Q3
+    const q3Ok = state.s2Answers.s2q3 === 'best';
+    const q3Msgs = {
+      ok: '<strong>Correct.</strong> Best subset selection evaluates all 2<sup>6</sup> = 64 combinations and guarantees the global best subset for each size <span class="math">p</span>.',
+      fwd: '<strong>Error: greedy search path.</strong> Forward stepwise adds one variable at a time and never reconsiders all combinations &mdash; it can miss the global best subset.',
+      bwd: '<strong>Error: greedy search path.</strong> Backward stepwise starts full and drops one variable at a time, testing only a small fraction of all 64 subsets.'
+    };
+    markQuestion('s2q3', state.s2Answers.s2q3, 'best', q3Ok ? q3Msgs.ok : q3Msgs[state.s2Answers.s2q3]);
+
+    state.s2Revealed = true;
+    state.s2Completed = true;
+    state.s2InspectedKey = null;
+    updateNavMarks();
+    document.getElementById('btn-s2-retry').style.display = 'inline-flex';
+    document.getElementById('s2-overall-fb').innerHTML = (q1Ok && q3Ok)
+      ? '<div class="feedback ok"><strong>Selection explorer unlocked.</strong> Switch between BIC, AIC, Adjusted R&sup2;, Mallows&rsquo; C<sub>p</sub> and Training R&sup2;, then switch to <em>Forward</em> or <em>Backward</em> to step through each path.</div>'
+      : '<div class="feedback warn"><strong>Explorer unlocked.</strong> Review the highlighted error notes above, then click through the criteria tabs to see how penalty strength shifts the optimal subset from 3 to 6 predictors.</div>';
+    renderStage2();
+  }
+
+  function markQuestion(q, chosen, rightVal, htmlMsg) {
+    const ok = chosen === rightVal;
+    document.querySelectorAll(`[data-group="${q}"]`).forEach(btn => {
+      btn.classList.remove('is-correct', 'is-wrong');
+      const old = btn.querySelector('.choice-tag');
+      if (old) old.remove();
+      if (btn.dataset.val === chosen) {
+        btn.classList.add(ok ? 'is-correct' : 'is-wrong');
+        btn.insertAdjacentHTML('beforeend', `<span class="choice-tag">${ok ? '✓ Right' : '✕ Review'}</span>`);
+      }
+    });
+    document.getElementById(`fb-${q}`).innerHTML = `<div class="feedback ${ok ? 'ok' : 'err'}">${htmlMsg}</div>`;
+  }
+
+  /* =====================================================================
+     8. STAGE 3: CROSS-VALIDATION & OVERFITTING CURVE
+     ===================================================================== */
+  function renderStage3Viz() {
+    if (!state.s3Revealed) return;
+    const K = state.s3K;
+    const seed = CV_SEEDS[state.s3SeedIdx % CV_SEEDS.length];
+    const folds = makeFolds(N, K, seed);
+    if (state.s3ActiveFold >= K) state.s3ActiveFold = 0;
+    const valSize = N / K;
+    const trainSize = N - valSize;
+
+    document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.k) === K)));
+    document.getElementById('s3-seed-label').textContent = `Split #${state.s3SeedIdx + 1}`;
+    document.getElementById('s3-fold-stats').textContent = `${trainSize} training · ${valSize} validation per fold`;
+    document.getElementById('s3-fold-heading').textContent = K === 80
+      ? `LOOCV (n = 80): holding out observation #${folds[state.s3ActiveFold][0] + 1}`
+      : `Fold partition: Fold ${state.s3ActiveFold + 1} of ${K} held out as validation`;
+
+    // Compute CV for all 6 models
+    const evals = S3_MODELS.map(m => {
+      const cv = evaluateCV(m.X, Y, folds);
+      return { ...m, cvRMSE: cv.rmse, foldRMSE: cv.foldRMSE, foldOfObs: cv.foldOfObs, gap: cv.rmse - m.fit.rmse };
+    });
+
+    // Best CV model
+    let bestIdx = 0;
+    evals.forEach((e, i) => { if (e.cvRMSE < evals[bestIdx].cvRMSE) bestIdx = i; });
+    const sel = evals[state.s3SelectedModelIdx];
+
+    // --- FOLD PARTITION SVG ---
+    const fSvg = document.getElementById('svg-s3-folds');
+    fSvg.innerHTML = '';
+    if (K <= 10) {
+      const gap = 8;
+      const totalW = 664;
+      const boxW = (totalW - gap * (K - 1)) / K;
+      for (let f = 0; f < K; f++) {
+        const isVal = f === state.s3ActiveFold;
+        const x = 8 + f * (boxW + gap);
+        const y = isVal ? 6 : 16;
+        const g = el('g', { class: 'fold-cell', transform: `translate(${x}, ${y})`, role: 'button', tabindex: '0', 'aria-label': `Fold ${f + 1}: ${isVal ? 'validation set' : 'training set'}, RMSE ${sel.foldRMSE[f].toFixed(2)} mmHg` }, fSvg);
+        const pick = () => { state.s3ActiveFold = f; renderStage3Viz(); };
+        g.addEventListener('click', pick);
+        g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+
+        el('rect', { x: 0, y: 0, width: boxW, height: 56, rx: 7, fill: isVal ? '#FEF3C7' : '#E6F3F3', stroke: isVal ? '#B45309' : '#0F6E6E', 'stroke-width': isVal ? 2.2 : 1.2 }, g);
+        el('text', { x: boxW / 2, y: 21, 'text-anchor': 'middle', 'font-size': K === 10 ? '9.8' : '11', 'font-weight': '700', fill: isVal ? '#78350F' : '#094D4D', 'font-family': 'system-ui, sans-serif' }, g, `F${f + 1}`);
+        el('text', { x: boxW / 2, y: 36, 'text-anchor': 'middle', 'font-size': K === 10 ? '8.5' : '9.5', fill: isVal ? '#92400E' : '#0F6E6E', 'font-family': 'system-ui, sans-serif' }, g, isVal ? 'VAL' : 'train');
+        el('text', { x: boxW / 2, y: 50, 'text-anchor': 'middle', 'font-size': K === 10 ? '8.2' : '9.5', fill: isVal ? '#78350F' : '#475569', 'font-family': 'ui-monospace, monospace' }, g, `${sel.foldRMSE[f].toFixed(1)}`);
+      }
+      el('text', { x: 340, y: 100, 'text-anchor': 'middle', 'font-size': '10.2', fill: '#475569', 'font-family': 'system-ui, sans-serif' }, fSvg, `Numbers inside boxes show ${sel.id} validation RMSE (mmHg) when each fold is held out. Pooled CV RMSE = ${sel.cvRMSE.toFixed(2)} mmHg.`);
+    } else {
+      // LOOCV: 80 crisp participant tiles (2 rows x 40)
+      const cols = 40, cell = 15, gx = 1.6, startX = 9, startY = 12;
+      for (let i = 0; i < N; i++) {
+        const f = sel.foldOfObs[i];
+        const isVal = f === state.s3ActiveFold;
+        const r = Math.floor(i / cols), c = i % cols;
+        const rect = el('rect', {
+          x: startX + c * (cell + gx),
+          y: startY + r * (cell + 6),
+          width: cell,
+          height: cell,
+          rx: 3,
+          fill: isVal ? '#B45309' : '#99CECE',
+          stroke: isVal ? '#78350F' : '#0F6E6E',
+          'stroke-width': isVal ? 1.8 : 0.6,
+          style: 'cursor:pointer'
+        }, fSvg);
+        el('title', {}, rect, `Adult #${i + 1} · |error| = ${sel.foldRMSE[f].toFixed(2)} mmHg`);
+        rect.addEventListener('click', () => { state.s3ActiveFold = f; renderStage3Viz(); });
+      }
+      el('text', { x: 340, y: 74, 'text-anchor': 'middle', 'font-size': '10.5', fill: '#0F172A', 'font-family': 'system-ui, sans-serif', 'font-weight': '600' }, fSvg,
+        `Held-out adult #${folds[state.s3ActiveFold][0] + 1}: |prediction error| = ${sel.foldRMSE[state.s3ActiveFold].toFixed(2)} mmHg (fitted on the other 79 adults)`);
+      el('text', { x: 340, y: 94, 'text-anchor': 'middle', 'font-size': '10', fill: '#64748B', 'font-family': 'system-ui, sans-serif' }, fSvg,
+        'Click any tile to hold out that single participant. LOOCV uses nearly all data in every fit, but can have higher variance across datasets.');
+    }
+
+    // --- COMPLEXITY CURVE SVG ---
+    const cSvg = document.getElementById('svg-s3-curve');
+    cSvg.innerHTML = '';
+    const m = { l: 58, r: 28, t: 24, b: 48 };
+    const W = 680, H = 270;
+    const xScale = i => m.l + (i / (evals.length - 1)) * (W - m.l - m.r);
+    const yMin = 3.5, yMax = 13.5;
+    const yScale = v => H - m.b - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * (H - m.t - m.b);
+
+    // Grid
+    [4, 6, 8, 10, 12].forEach(v => {
+      const yy = yScale(v);
+      el('line', { x1: m.l, y1: yy, x2: W - m.r, y2: yy, stroke: '#E2E8F0', 'stroke-width': 1, 'stroke-dasharray': '3 4' }, cSvg);
+      el('text', { x: m.l - 8, y: yy + 3.5, 'text-anchor': 'end', 'font-size': '10', fill: '#64748B', 'font-family': 'ui-monospace, monospace' }, cSvg, v);
+    });
+    el('line', { x1: m.l, y1: H - m.b, x2: W - m.r, y2: H - m.b, stroke: '#CBD5E1', 'stroke-width': 1.5 }, cSvg);
+    el('line', { x1: m.l, y1: m.t, x2: m.l, y2: H - m.b, stroke: '#CBD5E1', 'stroke-width': 1.5 }, cSvg);
+    el('text', { x: 16, y: (m.t + H - m.b) / 2, 'text-anchor': 'middle', 'font-size': '10.8', fill: '#475569', 'font-family': 'system-ui, sans-serif', transform: `rotate(-90 16 ${(m.t + H - m.b) / 2})` }, cSvg, 'RMSE (mmHg)');
+
+    // Shaded optimism gap polygon between CV and Training curves
+    const topPts = evals.map((e, i) => `${xScale(i)},${yScale(e.cvRMSE)}`);
+    const botPts = [...evals].reverse().map((e, i) => `${xScale(evals.length - 1 - i)},${yScale(e.fit.rmse)}`);
+    el('polygon', { points: [...topPts, ...botPts].join(' '), fill: '#B91C1C', 'fill-opacity': '0.10' }, cSvg);
+
+    // Curves
+    el('polyline', { points: evals.map((e, i) => `${xScale(i)},${yScale(e.fit.rmse)}`).join(' '), fill: 'none', stroke: '#3B5BDB', 'stroke-width': 2.5, 'stroke-dasharray': '6 5' }, cSvg);
+    el('polyline', { points: evals.map((e, i) => `${xScale(i)},${yScale(e.cvRMSE)}`).join(' '), fill: 'none', stroke: '#0F6E6E', 'stroke-width': 3 }, cSvg);
+
+    // Overfit callout zone for M6
+    const m6x = xScale(5);
+    const m6trY = yScale(evals[5].fit.rmse);
+    const m6cvY = yScale(evals[5].cvRMSE);
+    el('line', { x1: m6x + 12, y1: m6trY, x2: m6x + 12, y2: m6cvY, stroke: '#B91C1C', 'stroke-width': 1.6 }, cSvg);
+    el('text', { x: m6x - 8, y: (m6trY + m6cvY) / 2 + 4, 'text-anchor': 'end', 'font-size': '10', 'font-weight': '600', fill: '#B91C1C', 'font-family': 'system-ui, sans-serif' }, cSvg, `Gap +${evals[5].gap.toFixed(2)}`);
+
+    // Interactive model nodes & x-labels
+    evals.forEach((e, i) => {
+      const x = xScale(i);
+      const isSel = i === state.s3SelectedModelIdx;
+      const isBest = i === bestIdx;
+
+      // Vertical highlight guide for selected model
+      if (isSel) {
+        el('line', { x1: x, y1: m.t, x2: x, y2: H - m.b, stroke: '#0F6E6E', 'stroke-width': 1.2, 'stroke-dasharray': '2 3', opacity: '0.6' }, cSvg);
+      }
+
+      // Training dot
+      el('circle', { cx: x, cy: yScale(e.fit.rmse), r: isSel ? 5.5 : 4, fill: '#3B5BDB', stroke: '#FFFFFF', 'stroke-width': 1.5 }, cSvg);
+      // CV dot
+      const dot = el('circle', {
+        class: 'dot-btn',
+        cx: x, cy: yScale(e.cvRMSE),
+        r: isSel ? 8 : (isBest ? 6.8 : 5.2),
+        fill: isBest ? '#15803D' : (i === 5 ? '#B91C1C' : '#0F6E6E'),
+        stroke: isSel ? '#0F172A' : '#FFFFFF',
+        'stroke-width': isSel ? 2.4 : 2,
+        role: 'button', tabindex: '0',
+        'aria-label': `${e.id}: Training RMSE ${e.fit.rmse.toFixed(2)}, CV RMSE ${e.cvRMSE.toFixed(2)}`
+      }, cSvg);
+      const pick = () => { state.s3SelectedModelIdx = i; renderStage3Viz(); };
+      dot.addEventListener('click', pick);
+      dot.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+
+      // X axis label
+      el('text', { x, y: H - m.b + 18, 'text-anchor': 'middle', 'font-size': '11', 'font-weight': isSel ? '700' : '600', fill: isSel ? '#0F172A' : '#475569', 'font-family': 'system-ui, sans-serif' }, cSvg, e.id);
+      el('text', { x, y: H - m.b + 32, 'text-anchor': 'middle', 'font-size': '9.5', fill: '#64748B', 'font-family': 'ui-monospace, monospace' }, cSvg, `p=${e.p}`);
+
+      // Label lowest CV model
+      if (isBest) {
+        el('text', { x, y: Math.max(15, yScale(e.cvRMSE) - 14), 'text-anchor': 'middle', 'font-size': '10', 'font-weight': '700', fill: '#15803D', 'font-family': 'system-ui, sans-serif' }, cSvg, `Lowest CV (${e.cvRMSE.toFixed(2)})`);
+      }
+      // Subtle value label for M6 CV
+      if (i === 5 && !isBest) {
+        el('text', { x, y: Math.max(15, yScale(e.cvRMSE) - 13), 'text-anchor': 'end', 'font-size': '10', 'font-weight': '700', fill: '#B91C1C', 'font-family': 'ui-monospace, monospace' }, cSvg, `${e.cvRMSE.toFixed(2)}`);
+      }
+    });
+
+    // Selected model metrics
+    document.getElementById('s3-m-name').textContent = sel.id;
+    document.getElementById('s3-m-p').textContent = `${sel.p} predictor${sel.p === 1 ? '' : 's'}`;
+    document.getElementById('s3-m-train').textContent = `${sel.fit.rmse.toFixed(2)} mmHg`;
+    document.getElementById('s3-m-r2').textContent = `R²: ${sel.fit.r2.toFixed(3)}`;
+    document.getElementById('s3-m-cv').textContent = `${sel.cvRMSE.toFixed(2)} mmHg`;
+    document.getElementById('s3-m-adj').textContent = `Adj R²: ${sel.fit.adjR2.toFixed(3)}`;
+    document.getElementById('s3-m-gap').textContent = `+${sel.gap.toFixed(2)}`;
+    document.getElementById('s3-m-gap-sub').textContent = sel.gap > 1.0 ? 'Heavy overfitting' : (sel.id === 'M1' || sel.id === 'M2' ? 'Underfitting' : 'Good generalisation');
+    document.getElementById('s3-model-desc').textContent = sel.formula;
+
+    // Honest one-SE rule note
+    document.getElementById('s3-one-se').innerHTML = `<strong>Note on parsimony:</strong> M3 (${evals[2].cvRMSE.toFixed(2)}) and M4 (${evals[3].cvRMSE.toFixed(2)}) perform almost identically across CV splits. Under the <em>one-standard-error rule</em>, when simpler and larger models sit inside each other&rsquo;s CV uncertainty, analysts favour the simpler model (M3). Also notice M6&rsquo;s Adjusted R&sup2; (${evals[5].fit.adjR2.toFixed(3)}) looks best in-sample yet collapses under CV.`;
+
+    // Table
+    document.getElementById('s3-models-table').innerHTML =
+      '<thead><tr><th>Model</th><th class="num">p</th><th class="num">Train RMSE</th><th class="num">CV RMSE</th><th class="num">Gap</th><th class="num">R²</th><th class="num">Adj R²</th></tr></thead><tbody>' +
+      evals.map((e, i) =>
+        `<tr class="${i === bestIdx ? 'highlight-row' : ''}"><td><strong>${e.id}</strong> <span class="subtle">${e.label}</span></td><td class="num">${e.p}</td><td class="num">${e.fit.rmse.toFixed(2)}</td><td class="num">${e.cvRMSE.toFixed(2)}${i === bestIdx ? ' ★' : ''}</td><td class="num">+${e.gap.toFixed(2)}</td><td class="num">${e.fit.r2.toFixed(3)}</td><td class="num">${e.fit.adjR2.toFixed(3)}</td></tr>`
+      ).join('') + '</tbody>';
+  }
+
+  function renderStage3() {
+    document.getElementById('s3-locked').style.display = state.s3Revealed ? 'none' : 'block';
+    document.getElementById('s3-unlocked').style.display = state.s3Revealed ? 'block' : 'none';
+    document.getElementById('s3-table-panel').style.display = state.s3Revealed ? 'block' : 'none';
+    renderStage3Viz();
+  }
+
+  function checkStage3() {
+    const a = state.s3Answers;
+    if (!a.s3q1 || !a.s3q2 || !a.s3q3) {
+      document.getElementById('s3-overall-fb').innerHTML = '<div class="feedback warn">Select an answer for all three questions first before running cross-validation.</div>';
+      return;
+    }
+    const q1Ok = a.s3q1 === 'M6';
+    const q1Msgs = {
+      ok: '<strong>Correct.</strong> Adding more terms always lowers training RMSE. M6 drops training RMSE to 4.80 mmHg by fitting random noise.',
+      M1: '<strong>Error: underfitting.</strong> An intercept-only model predicts the same average SBP for everyone, giving the highest training RMSE (12.25 mmHg).',
+      M4: '<strong>Tempting trap!</strong> M4 is best out of sample, <em>not</em> on training data. Adding extra predictors always reduces training error further.',
+      M5: '<strong>Close, not lowest.</strong> M5 beats M4 on training RMSE (5.65 vs 5.72), but M6 goes even lower (4.80) by memorising noise.'
+    };
+    markQuestion('s3q1', a.s3q1, 'M6', q1Ok ? q1Msgs.ok : q1Msgs[a.s3q1]);
+
+    const q2Ok = a.s3q2 === 'M4';
+    const q2Msgs = {
+      ok: '<strong>Correct.</strong> On Split #1, M4 achieves the lowest 5-fold CV RMSE (5.98 mmHg), capturing the true predictors without chasing noise.',
+      M1: '<strong>Error: severe underfitting.</strong> Ignoring all predictors leaves huge unexplained variation (CV RMSE 12.31 mmHg).',
+      M5: '<strong>Minor overfitting.</strong> Including redundant waist and noise sleep raises 5-fold CV RMSE slightly from 5.98 to 6.04 mmHg.',
+      M6: '<strong>Severe overfitting.</strong> M6 looks amazing on training data (4.80) yet explodes to 8.58 mmHg on unseen validation folds.'
+    };
+    markQuestion('s3q2', a.s3q2, 'M4', q2Ok ? q2Msgs.ok : q2Msgs[a.s3q2]);
+
+    const q3Ok = a.s3q3 === '64-16';
+    const q3Msgs = {
+      ok: '<strong>Correct.</strong> Each fold holds out 80 &divide; 5 = 16 adults for validation and trains on the remaining 64.',
+      '40-40': '<strong>Error: that is 2-fold CV.</strong> Five folds split 80 adults into groups of 16, leaving 64 for training each time.',
+      '16-64': '<strong>Error: swapped sets.</strong> In k-fold CV the <em>larger</em> share (k &minus; 1 folds = 64) trains the model and 1 fold (16) validates it.',
+      '79-1': '<strong>Error: that is Leave-One-Out CV (LOOCV).</strong> LOOCV uses k = n = 80 folds, not k = 5.'
+    };
+    markQuestion('s3q3', a.s3q3, '64-16', q3Ok ? q3Msgs.ok : q3Msgs[a.s3q3]);
+
+    state.s3Revealed = true;
+    state.s3Completed = true;
+    updateNavMarks();
+    document.getElementById('btn-s3-retry').style.display = 'inline-flex';
+    document.getElementById('s3-overall-fb').innerHTML = (q1Ok && q2Ok && q3Ok)
+      ? '<div class="feedback ok"><strong>All 3 correct.</strong> Press <em>Animate folds</em> to watch each fold act as unseen data, then try switching to 10-fold, LOOCV and shuffling the split.</div>'
+      : '<div class="feedback warn"><strong>Cross-validation unlocked.</strong> Review the notes above, then click <strong>M6</strong> vs <strong>M4</strong> on the curve to compare their optimism gap directly.</div>';
+    renderStage3();
+  }
+
+  /* =====================================================================
+     9. SUMMARY SCREEN
+     ===================================================================== */
+  function renderSummary() {
+    [['sum-c1', 'sum-s1', state.s1Completed], ['sum-c2', 'sum-s2', state.s2Completed], ['sum-c3', 'sum-s3', state.s3Completed]].forEach(([colId, stId, done]) => {
+      document.getElementById(colId).classList.toggle('done', done);
+      document.getElementById(stId).textContent = done ? '✓ Stage completed' : 'Not yet completed';
+    });
+  }
+
+  /* =====================================================================
+     10. MODALS (DATA DESCRIPTION, HELP, GLOSSARY)
+     ===================================================================== */
+  let lastFocused = null;
+  function openModal(title, html) {
+    lastFocused = document.activeElement;
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal-backdrop').classList.add('open');
+    document.getElementById('modal-close').focus();
+  }
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }
+
+  function openDataModal() {
+    const vars = [
+      ...PREDICTORS,
+      { id: 'sbp', label: 'Systolic BP (outcome)', unit: 'mmHg', desc: 'Resting seated systolic blood pressure (mmHg), target outcome variable.' }
+    ];
+    const statsRows = vars.map(v => {
+      const vals = DATA.map(d => d[v.id]);
+      return `<tr><td><strong>${v.label}</strong></td><td>${v.unit}</td><td class="num">${mean(vals).toFixed(2)}</td><td class="num">${sd(vals).toFixed(2)}</td><td class="num">${Math.min(...vals)}&ndash;${Math.max(...vals)}</td><td>${v.desc}</td></tr>`;
+    }).join('');
+    const corrPair = (a, b) => corr(DATA.map(d => d[a]), DATA.map(d => d[b])).toFixed(2);
+    const sampleRows = DATA.slice(0, 6).map(d =>
+      `<tr><td class="num">${d.id}</td><td class="num">${d.age}</td><td class="num">${d.bmi}</td><td class="num">${d.waist}</td><td class="num">${d.sodium}</td><td class="num">${d.activity}</td><td class="num">${d.sleep}</td><td class="num"><strong>${d.sbp}</strong></td></tr>`
+    ).join('');
+
+    openModal('Dataset Description — Community Health Screening Cohort (Simulated)', `
+      <p style="margin-top:0;"><strong>Teaching dataset note:</strong> This dataset contains <strong>n = 80 simulated adult records</strong> created specifically for this learning tool using realistic public health distributions. It does not contain real patient records and no data is stored or sent anywhere.</p>
+      <p class="subtle">Outcome: resting seated systolic blood pressure (SBP, mmHg). Candidate predictors span demographic, anthropometric, dietary, activity and sleep measures. Explore Stages 1&ndash;3 to uncover how each predictor behaves in causal, predictive and cross-validated models.</p>
+      <div class="data-table-wrap" style="margin:12px 0;">
+        <table class="clean-table">
+          <thead><tr><th>Variable</th><th>Unit</th><th class="num">Mean</th><th class="num">SD</th><th class="num">Range</th><th>Description</th></tr></thead>
+          <tbody>${statsRows}</tbody>
+        </table>
+      </div>
+      <p><strong>Key correlations:</strong> BMI &amp; Waist circumference: <span class="num">r = ${corrPair('bmi', 'waist')}</span> (strong collinearity) &middot; Age &amp; Activity: <span class="num">r = ${corrPair('age', 'activity')}</span> &middot; Age &amp; SBP: <span class="num">r = ${corrPair('age', 'sbp')}</span>.</p>
+      <strong style="font-size:0.86rem;">First 6 rows of cohort (n = 80):</strong>
+      <div class="data-table-wrap" style="margin-top:6px;">
+        <table class="clean-table">
+          <thead><tr><th class="num">ID</th><th class="num">Age</th><th class="num">BMI</th><th class="num">Waist</th><th class="num">Sodium</th><th class="num">Activity</th><th class="num">Sleep</th><th class="num">SBP</th></tr></thead>
+          <tbody>${sampleRows}</tbody>
+        </table>
+      </div>
+    `);
+  }
+
+  function openHelpModal() {
+    openModal('How to Use This Tool', `
+      <ol class="help-steps">
+        <li><strong>Start at Stage 1 (Goals):</strong> Read the three questions carefully and commit to your choices before clicking <em>Check answers</em>. Once unlocked, click variables directly on the causal diagram (or use the experiment buttons) to see how causal bias and prediction error react.</li>
+        <li><strong>Move to Stage 2 (Selection):</strong> Inspect the univariate summary table, select your own subset of predictors, and answer the two method questions. After checking, switch between <strong>BIC</strong>, <strong>AIC</strong>, <strong>Adj R&sup2;</strong>, <strong>Mallows&rsquo; C<sub>p</sub></strong> and <strong>Training R&sup2;</strong>, and compare <strong>Best subset</strong> against <strong>Forward</strong> and <strong>Backward</strong> stepwise search.</li>
+        <li><strong>Complete Stage 3 (Validation):</strong> Predict which model wins on training data versus unseen validation data. Once unlocked, animate the cross-validation folds, switch between <strong>2-fold</strong>, <strong>5-fold</strong>, <strong>10-fold</strong> and <strong>LOOCV</strong>, and shuffle the random split to see sampling variability.</li>
+        <li><strong>Use keyboard navigation:</strong> Press <kbd>Tab</kbd> to move through controls, <kbd>Enter</kbd> or <kbd>Space</kbd> to activate buttons and diagram nodes, and <kbd>Esc</kbd> to close dialogs.</li>
+        <li><strong>Review anytime:</strong> Use <strong>Data</strong> for variable definitions, <strong>Glossary</strong> for plain-language terms, and <strong>Reset</strong> to clear your answers and start over.</li>
+      </ol>
+    `);
+  }
+
+  function openGlossaryModal() {
+    const terms = [
+      ['Epidemiological (explanatory) model', 'A regression model designed to estimate the unbiased causal effect of a specific exposure on an outcome, guided by subject-matter knowledge and a causal diagram (DAG).'],
+      ['Predictive model', 'A model built to produce the most accurate forecasts for new, unseen individuals. Causal interpretation of individual slopes is secondary to out-of-sample error.'],
+      ['Confounder', 'A variable that causes both the exposure and the outcome (e.g., age affecting both activity and blood pressure). Omitting a confounder creates bias.'],
+      ['Mediator', 'A variable on the causal pathway between exposure and outcome (e.g., Activity → BMI → SBP). Adjusting for a mediator blocks part of the total causal effect (over-adjustment bias).'],
+      ['Multicollinearity', 'When two or more predictors are strongly correlated (such as BMI and waist circumference, r = 0.90). It inflates standard errors (high VIF) and makes individual slopes unstable, though overall prediction often stays similar.'],
+      ['VIF (Variance Inflation Factor)', 'Measures how much the variance of a regression coefficient increases due to collinearity with other predictors: VIF = 1 / (1 − R²ⱼ). Values above 5–10 signal substantial collinearity.'],
+      ['Stepwise selection', 'A greedy search that adds (forward) or removes (backward) one predictor at a time using AIC or BIC. Fast for many predictors, but not guaranteed to find the overall best subset.'],
+      ['Best subset selection', 'Exhaustively fits every possible combination of predictors (2ᵖ models) and chooses the best subset for each size p. Guarantees the optimum per size, but grows impractical when p is large.'],
+      ['AIC (Akaike Information Criterion)', 'Balances fit and complexity: AIC = n ln(2π·RSS/n) + n + 2(p + 2), matching R’s AIC(lm(...)). Lower is better; favours prediction slightly more than BIC.'],
+      ['BIC (Bayesian Information Criterion)', 'Similar to AIC with a stronger complexity penalty: BIC = n ln(2π·RSS/n) + n + ln(n)(p + 2), matching R’s BIC(lm(...)). For n = 80, ln(80) ≈ 4.38 > 2, so BIC favours sparser models.'],
+      ['Adjusted R²', 'Modifies R² to penalise extra predictors: 1 − [RSS/(n−p−1)] / [TSS/(n−1)]. Can still favour slightly overfit models when many terms are searched.'],
+      ["Mallows' Cₚ", 'Estimates prediction error relative to the full model variance: Cₚ = RSSₚ/σ̂²_full − n + 2(p + 1). Good unbiased subsets sit close to Cₚ ≈ p + 1 and have low Cₚ.'],
+      ['RMSE (Root Mean Squared Error)', 'Average prediction error in the same units as the outcome (mmHg): √(mean((y − ŷ)²)). Lower is better.'],
+      ['Overfitting & underfitting', 'Underfitting is too simple and misses real signal (high training and CV error). Overfitting memorises random noise in the sample (very low training error, high out-of-sample CV error).'],
+      ['Optimism gap', 'The difference between out-of-sample error and training error (CV RMSE − Training RMSE). A large positive gap signals overfitting.'],
+      ['k-fold cross-validation', 'Randomly splits n observations into k equal folds. Each fold takes a turn as unseen validation data while the other k − 1 folds train the model. Errors are pooled across all n out-of-fold predictions.'],
+      ['LOOCV (Leave-One-Out CV)', 'A special case of k-fold CV where k = n. Every observation is held out individually once, so each fit uses n − 1 observations.'],
+      ['One-standard-error rule', 'A guideline favouring the simplest model whose cross-validation error lies within one standard error of the minimum CV error.']
+    ];
+    openModal('Glossary of Key Terms', `<dl class="glossary-list">${terms.map(([t, d]) => `<div class="glossary-item"><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`);
+  }
+
+  /* =====================================================================
+     11. EVENT WIRING
+     ===================================================================== */
+  function bindEvents() {
+    document.getElementById('btn-home').addEventListener('click', () => goTo('start'));
+    document.getElementById('btn-start').addEventListener('click', () => goTo('stage1'));
+    document.getElementById('btn-start-data').addEventListener('click', openDataModal);
+    document.getElementById('btn-data').addEventListener('click', openDataModal);
+    document.getElementById('btn-help').addEventListener('click', openHelpModal);
+    document.getElementById('btn-glossary').addEventListener('click', openGlossaryModal);
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', ev => { if (ev.target.id === 'modal-backdrop') closeModal(); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.getElementById('modal-backdrop').classList.contains('open')) closeModal(); });
+
+    // Navigation buttons
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => goTo(btn.dataset.nav));
+    });
+
+    // Reset inline confirm bar (no window.confirm!)
+    const resetBar = document.getElementById('reset-bar');
+    document.getElementById('btn-reset').addEventListener('click', () => resetBar.classList.toggle('open'));
+    document.getElementById('btn-reset-cancel').addEventListener('click', () => resetBar.classList.remove('open'));
+    const doFullReset = () => {
+      stopTimers();
+      resetBar.classList.remove('open');
+      state = createInitialState();
+      // Reset all quiz UI buttons & feedback
+      document.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('is-correct', 'is-wrong');
+        const old = btn.querySelector('.choice-tag');
+        if (old) old.remove();
+      });
+      ['s1q1', 's1q2', 's1q3', 's2q1', 's2q2', 's2q3', 's3q1', 's3q2', 's3q3'].forEach(id => {
+        const node = document.getElementById(`fb-${id}`);
+        if (node) node.innerHTML = '';
+      });
+      ['s1-overall-fb', 's2-overall-fb', 's3-overall-fb'].forEach(id => document.getElementById(id).innerHTML = '');
+      ['btn-s1-retry', 'btn-s2-retry', 'btn-s3-retry'].forEach(id => document.getElementById(id).style.display = 'none');
+      updateUserVarButtons();
+      updateNavMarks();
+      goTo('start');
+    };
+    document.getElementById('btn-reset-confirm').addEventListener('click', doFullReset);
+    document.getElementById('btn-sum-restart').addEventListener('click', doFullReset);
+
+    // Choice button groups
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const grp = btn.dataset.group;
+        const val = btn.dataset.val;
+        if (grp.startsWith('s1')) state.s1Answers[grp] = val;
+        else if (grp.startsWith('s2')) state.s2Answers[grp] = val;
+        else if (grp.startsWith('s3')) state.s3Answers[grp] = val;
+        document.querySelectorAll(`[data-group="${grp}"]`).forEach(other => {
+          other.setAttribute('aria-pressed', String(other === btn));
+        });
+      });
+    });
+
+    // Stage 1 controls
+    document.getElementById('s1-mode-epi').addEventListener('click', () => { state.s1Mode = 'epi'; renderStage1(); });
+    document.getElementById('s1-mode-pred').addEventListener('click', () => { state.s1Mode = 'pred'; renderStage1(); });
+    document.getElementById('btn-s1-check').addEventListener('click', checkStage1);
+    document.getElementById('btn-s1-retry').addEventListener('click', () => {
+      state.s1Answers = { s1q1: null, s1q2: null, s1q3: null };
+      ['s1q1', 's1q2', 's1q3'].forEach(q => {
+        document.querySelectorAll(`[data-group="${q}"]`).forEach(b => {
+          b.setAttribute('aria-pressed', 'false');
+          b.classList.remove('is-correct', 'is-wrong');
+          const tag = b.querySelector('.choice-tag'); if (tag) tag.remove();
+        });
+        document.getElementById(`fb-${q}`).innerHTML = '';
+      });
+      document.getElementById('s1-overall-fb').innerHTML = '';
+    });
+    document.querySelectorAll('[data-s1-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.s1Preset;
+        if (p === 'naive') state.s1Vars = new Set();
+        else if (p === 'epi') state.s1Vars = new Set(['age']);
+        else if (p === 'precision') state.s1Vars = new Set(['age', 'sodium']);
+        else if (p === 'mediator') state.s1Vars = new Set(['age', 'sodium', 'bmi']);
+        else if (p === 'collinear') state.s1Vars = new Set(['age', 'sodium', 'bmi', 'waist']);
+        renderStage1();
+      });
+    });
+
+    // Stage 2 controls
+    document.getElementById('btn-s2-check').addEventListener('click', checkStage2);
+    document.getElementById('btn-s2-retry').addEventListener('click', () => {
+      state.s2Answers = { s2q1: null, s2q3: null };
+      ['s2q1', 's2q3'].forEach(q => {
+        document.querySelectorAll(`[data-group="${q}"]`).forEach(b => {
+          b.setAttribute('aria-pressed', 'false');
+          b.classList.remove('is-correct', 'is-wrong');
+          const tag = b.querySelector('.choice-tag'); if (tag) tag.remove();
+        });
+        document.getElementById(`fb-${q}`).innerHTML = '';
+      });
+      document.getElementById('fb-s2q2').innerHTML = '';
+      document.getElementById('s2-overall-fb').innerHTML = '';
+    });
+    document.querySelectorAll('[data-crit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopTimers();
+        state.s2Crit = btn.dataset.crit;
+        state.s2InspectedKey = null;
+        state.s2StepIdx = 0;
+        renderStage2Viz();
+      });
+    });
+    document.querySelectorAll('[data-method]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopTimers();
+        state.s2Method = btn.dataset.method;
+        state.s2InspectedKey = null;
+        state.s2StepIdx = 0;
+        renderStage2Viz();
+      });
+    });
+    document.getElementById('btn-s2-prev').addEventListener('click', () => {
+      stopTimers();
+      if (state.s2StepIdx > 0) { state.s2StepIdx--; state.s2InspectedKey = null; renderStage2Viz(); }
+    });
+    document.getElementById('btn-s2-next').addEventListener('click', () => {
+      stopTimers();
+      const stepObj = state.s2Method === 'fwd' ? stepForward(state.s2Crit) : stepBackward(state.s2Crit);
+      if (state.s2StepIdx < stepObj.path.length - 1) { state.s2StepIdx++; state.s2InspectedKey = null; renderStage2Viz(); }
+    });
+    document.getElementById('btn-s2-play').addEventListener('click', () => {
+      const btn = document.getElementById('btn-s2-play');
+      if (state.s2PlayTimer) { stopTimers(); return; }
+      const stepObj = state.s2Method === 'fwd' ? stepForward(state.s2Crit) : stepBackward(state.s2Crit);
+      if (state.s2StepIdx >= stepObj.path.length - 1) state.s2StepIdx = 0;
+      state.s2InspectedKey = null;
+      renderStage2Viz();
+      btn.textContent = 'Pause';
+      state.s2PlayTimer = setInterval(() => {
+        if (state.s2StepIdx < stepObj.path.length - 1) {
+          state.s2StepIdx++;
+          state.s2InspectedKey = null;
+          renderStage2Viz();
+        } else {
+          stopTimers();
+        }
+      }, 950);
+    });
+
+    // Stage 3 controls
+    document.getElementById('btn-s3-check').addEventListener('click', checkStage3);
+    document.getElementById('btn-s3-retry').addEventListener('click', () => {
+      state.s3Answers = { s3q1: null, s3q2: null, s3q3: null };
+      ['s3q1', 's3q2', 's3q3'].forEach(q => {
+        document.querySelectorAll(`[data-group="${q}"]`).forEach(b => {
+          b.setAttribute('aria-pressed', 'false');
+          b.classList.remove('is-correct', 'is-wrong');
+          const tag = b.querySelector('.choice-tag'); if (tag) tag.remove();
+        });
+        document.getElementById(`fb-${q}`).innerHTML = '';
+      });
+      document.getElementById('s3-overall-fb').innerHTML = '';
+    });
+    document.querySelectorAll('[data-k]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopTimers();
+        state.s3K = Number(btn.dataset.k);
+        state.s3ActiveFold = 0;
+        renderStage3Viz();
+      });
+    });
+    document.getElementById('btn-s3-shuffle').addEventListener('click', () => {
+      stopTimers();
+      state.s3SeedIdx = (state.s3SeedIdx + 1) % CV_SEEDS.length;
+      state.s3ActiveFold = 0;
+      renderStage3Viz();
+    });
+    document.getElementById('btn-s3-anim').addEventListener('click', () => {
+      const btn = document.getElementById('btn-s3-anim');
+      if (state.s3AnimTimer) { stopTimers(); return; }
+      btn.textContent = 'Stop';
+      const delay = state.s3K === 80 ? 110 : 650;
+      state.s3AnimTimer = setInterval(() => {
+        state.s3ActiveFold = (state.s3ActiveFold + 1) % state.s3K;
+        renderStage3Viz();
+      }, delay);
+    });
+  }
+
+  initStage2UI();
+  bindEvents();
+  updateNavMarks();
+})();
+</script>
+</body>
+</html>

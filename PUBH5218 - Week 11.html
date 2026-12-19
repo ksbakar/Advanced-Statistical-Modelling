@@ -1,0 +1,3862 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generalised Estimating Equations (GEE) — Interactive Learning Tool</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: #f0fdfa;
+      --accent-border: #99f6e4;
+
+      --indigo: #4338ca;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+
+      --green: #047857;
+      --green-soft: #ecfdf5;
+      --green-border: #a7f3d0;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px -14px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 16px 40px -12px rgba(15, 23, 42, 0.22);
+
+      --radius: 14px;
+      --radius-sm: 9px;
+
+      --font-sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      --font-math: Georgia, "Cambria", "Times New Roman", serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* Typography helpers */
+    h1, h2, h3, h4 {
+      margin: 0;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .math {
+      font-family: var(--font-math);
+      font-style: italic;
+      font-size: 1.04em;
+    }
+
+    .math sub, .math sup {
+      font-style: normal;
+      font-size: 0.72em;
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .muted {
+      color: var(--text-muted);
+    }
+
+    .soft {
+      color: var(--text-soft);
+    }
+
+    .meta-line {
+      font-size: 0.84rem;
+      color: var(--text-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text);
+      white-space: nowrap;
+      background: none;
+      border: none;
+      padding: 0.25rem 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .stage-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: var(--surface-subtle);
+      padding: 0.22rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .stage-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.42rem 0.78rem;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 36px;
+    }
+
+    .stage-tab:hover {
+      color: var(--text);
+    }
+
+    .stage-tab.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-check {
+      color: var(--green);
+      font-weight: 700;
+      font-size: 0.85em;
+    }
+
+    .tool-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.42rem 0.7rem;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 36px;
+      transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-subtle);
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Main container */
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+    }
+
+    .view {
+      display: none;
+      animation: fadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Inline reset confirmation bar */
+    .reset-bar {
+      display: none;
+      background: var(--amber-soft);
+      border-bottom: 1px solid var(--amber-border);
+      padding: 0.65rem 1.25rem;
+    }
+
+    .reset-bar.open {
+      display: block;
+    }
+
+    .reset-bar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.88rem;
+      color: #78350f;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.62rem 1.25rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 42px;
+      transition: background 160ms ease, transform 120ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #991b1b;
+    }
+
+    .btn-sm {
+      font-size: 0.82rem;
+      padding: 0.4rem 0.85rem;
+      min-height: 36px;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.35rem;
+    }
+
+    .panel-tight {
+      padding: 1rem 1.15rem;
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 1rem 0;
+    }
+
+    /* Start Screen */
+    .start-card {
+      max-width: 960px;
+      margin: 1.5rem auto 0;
+      background: var(--surface);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem 2.25rem;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .start-title {
+      font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 0.65rem 0 1rem;
+      line-height: 1.12;
+    }
+
+    .start-lead {
+      font-size: 1.03rem;
+      color: var(--text-muted);
+      line-height: 1.62;
+      margin-bottom: 1.5rem;
+      max-width: 46ch;
+    }
+
+    .start-outcomes {
+      list-style: none;
+      margin: 0 0 1.8rem;
+      padding: 0;
+      display: grid;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .start-outcomes li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+    }
+
+    .outcome-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 0.12rem;
+      flex-shrink: 0;
+    }
+
+    .hero-visual-wrap {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+    }
+
+    .hero-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .hero-curve-draw {
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+      animation: drawLine 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes drawLine {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Stage headings */
+    .stage-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .stage-title {
+      font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    .dataset-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .dataset-strip strong {
+      color: var(--text);
+    }
+
+    /* Two-zone sandbox layout */
+    .sandbox {
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(300px, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .visual-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .visual-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.9rem;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      white-space: nowrap;
+    }
+
+    .swatch-line {
+      display: inline-block;
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .swatch-dashed {
+      display: inline-block;
+      width: 18px;
+      height: 0;
+      border-top: 2.5px dashed var(--indigo);
+    }
+
+    .stage-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* Segmented toggle controls */
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.2rem;
+      background: var(--surface-subtle);
+      padding: 0.22rem;
+      border-radius: 9px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.81rem;
+      font-weight: 600;
+      padding: 0.42rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      min-height: 34px;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .seg-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Metric strip inside Stage 1 & 2 */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .metric-label {
+      font-size: 0.76rem;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-val.teal { color: var(--accent); }
+    .metric-val.indigo { color: var(--indigo); }
+    .metric-val.amber { color: var(--amber); }
+
+    .metric-sub {
+      font-size: 0.74rem;
+      color: var(--text-soft);
+    }
+
+    /* Sliders */
+    .controls-block {
+      display: grid;
+      gap: 0.9rem;
+      margin-top: 0.85rem;
+    }
+
+    .slider-row {
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .slider-label-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.86rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 120ms ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-soft);
+      font-family: var(--font-mono);
+    }
+
+    /* Prediction Quiz Options */
+    .challenge-box {
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .challenge-kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .challenge-q {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .options-list {
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.72rem 0.85rem;
+      font-family: inherit;
+      font-size: 0.87rem;
+      line-height: 1.42;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+      min-height: 44px;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .opt-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .opt-btn.is-correct {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .opt-btn.is-wrong {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .opt-letter {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      margin-top: 0.08rem;
+      background: var(--surface);
+    }
+
+    .opt-btn.selected .opt-letter {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .opt-btn.is-correct .opt-letter {
+      border-color: var(--green);
+      background: var(--green);
+      color: #ffffff;
+    }
+
+    .opt-btn.is-wrong .opt-letter {
+      border-color: var(--red);
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    /* Feedback panel */
+    .feedback {
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      font-size: 0.87rem;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+      animation: fadeIn 180ms ease;
+    }
+
+    .feedback.correct {
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: #064e3b;
+    }
+
+    .feedback.wrong {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: #7f1d1d;
+    }
+
+    .feedback.info {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: #78350f;
+    }
+
+    .feedback-head {
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .lock-note {
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.9rem;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    /* Stage 2 Matrix + Cluster grid */
+    .matrix-cluster-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 1.15rem;
+      align-items: start;
+    }
+
+    .matrix-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .matrix-cell-btn {
+      cursor: pointer;
+    }
+
+    .matrix-cell-btn:focus-visible rect {
+      stroke: var(--accent);
+      stroke-width: 2.5;
+    }
+
+    .unstruct-sliders {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem 1rem;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    /* Stage 3 Two-lane panel */
+    .two-lane-wrap {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .lane-box {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0.8rem;
+      background: #fafcfd;
+    }
+
+    .lane-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .lane-title.teal { color: var(--accent); }
+    .lane-title.indigo { color: var(--indigo); }
+
+    .patient-dot {
+      cursor: pointer;
+      transition: opacity 220ms ease, r 160ms ease;
+    }
+
+    /* Comparison table */
+    .comp-table-wrap {
+      overflow-x: auto;
+      margin-top: 1.25rem;
+    }
+
+    table.comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      min-width: 560px;
+    }
+
+    table.comp-table th,
+    table.comp-table td {
+      text-align: left;
+      padding: 0.72rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.48;
+    }
+
+    table.comp-table th {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+    }
+
+    table.comp-table th.col-gee { color: var(--accent); }
+    table.comp-table th.col-glmm { color: var(--indigo); }
+
+    /* Summary screen */
+    .summary-card {
+      max-width: 820px;
+      margin: 1.5rem auto 0;
+      background: var(--surface);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 2.3rem;
+    }
+
+    .summary-keyidea {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.35rem;
+      font-size: 1.01rem;
+      line-height: 1.62;
+      color: #134e4a;
+      margin: 1.25rem 0 1.75rem;
+    }
+
+    .outcome-grid {
+      display: grid;
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .outcome-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .outcome-row h3 {
+      font-size: 0.94rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .outcome-row p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .outcome-status {
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .outcome-status.done { color: var(--green); }
+    .outcome-status.pending { color: var(--text-soft); }
+
+    /* Stage footer navigation */
+    .stage-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 1.35rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 150ms ease;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 620px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 1.1rem 1.35rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .modal-head h2 {
+      font-size: 1.12rem;
+    }
+
+    .modal-body {
+      padding: 1.25rem 1.35rem;
+      overflow-y: auto;
+      font-size: 0.91rem;
+      line-height: 1.58;
+      color: var(--text-muted);
+    }
+
+    .modal-body ol {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .modal-body strong {
+      color: var(--text);
+    }
+
+    .glossary-list {
+      margin: 0;
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    .glossary-list dt {
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.15rem;
+    }
+
+    .glossary-list dd {
+      margin: 0;
+      font-size: 0.87rem;
+      color: var(--text-muted);
+    }
+
+    .glossary-search {
+      width: 100%;
+      padding: 0.55rem 0.8rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    /* Action links row */
+    .inline-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    /* Brief counter */
+    .brief-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .brief-steps {
+      display: flex;
+      gap: 0.3rem;
+    }
+
+    .brief-step-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .brief-step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .brief-step-btn.solved {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .brief-step-btn.active.solved {
+      background: var(--green);
+      color: #ffffff;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1024px) {
+      .sandbox {
+        grid-template-columns: 1fr;
+      }
+      .start-card {
+        grid-template-columns: 1fr;
+        padding: 1.75rem 1.4rem;
+      }
+      .matrix-cluster-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar-inner {
+        flex-wrap: wrap;
+        padding: 0.6rem 0.9rem;
+        gap: 0.5rem;
+      }
+      .stage-nav {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .icon-btn span.btn-label {
+        display: none;
+      }
+      .icon-btn {
+        padding: 0.42rem 0.55rem;
+      }
+      .shell {
+        padding: 1rem 0.9rem 2.5rem;
+      }
+      .panel {
+        padding: 1rem;
+      }
+      .metrics-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .two-lane-wrap {
+        grid-template-columns: 1fr;
+      }
+      .unstruct-sliders {
+        grid-template-columns: 1fr;
+      }
+      .summary-card {
+        padding: 1.5rem 1.2rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="btnHome" aria-label="Return to start screen">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="2" y="2" width="24" height="24" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+          <path d="M6 19 C 10 17, 13 11, 22 8" fill="none" stroke="#4338ca" stroke-width="1.4" stroke-dasharray="2.5 2.5" opacity="0.8"/>
+          <path d="M6 21 C 10 19, 13 14, 22 10" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="9" cy="18.2" r="2" fill="#0f766e"/>
+          <circle cx="19" cy="11.2" r="2" fill="#0f766e"/>
+        </svg>
+        <span>Week 11: GEE</span>
+      </button>
+
+      <nav class="stage-nav" id="stageNav" aria-label="Learning stages" style="display:none;">
+        <button type="button" class="stage-tab" data-goto="stage1" id="tab-stage1">
+          <span>1. Marginal models</span>
+          <span class="stage-check" id="chk-stage1" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="stage-tab" data-goto="stage2" id="tab-stage2">
+          <span>2. Correlation matrix</span>
+          <span class="stage-check" id="chk-stage2" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="stage-tab" data-goto="stage3" id="tab-stage3">
+          <span>3. GEE vs mixed</span>
+          <span class="stage-check" id="chk-stage3" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="stage-tab" data-goto="summary" id="tab-summary">
+          <span>Summary</span>
+        </button>
+      </nav>
+
+      <div class="tool-actions">
+        <button type="button" class="icon-btn" id="btnHelp" aria-label="Help instructions">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="8"/>
+            <path d="M7.8 7.8a2.2 2.2 0 1 1 3.2 2c-.6.35-1 .8-1 1.5"/>
+            <circle cx="10" cy="14.2" r="0.6" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="btn-label">Help</span>
+        </button>
+        <button type="button" class="icon-btn" id="btnGlossary" aria-label="Open glossary">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 4.5A1.5 1.5 0 0 1 4.5 3H10v14H4.5A1.5 1.5 0 0 1 3 15.5z"/>
+            <path d="M17 4.5A1.5 1.5 0 0 0 15.5 3H10v14h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>
+          </svg>
+          <span class="btn-label">Glossary</span>
+        </button>
+        <button type="button" class="icon-btn" id="btnReset" aria-label="Reset progress">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 10a6 6 0 1 0 1.8-4.3L4 7.5"/>
+            <path d="M4 3.5v4h4"/>
+          </svg>
+          <span class="btn-label">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Reset Confirmation (no window.confirm) -->
+  <div class="reset-bar" id="resetBar" role="region" aria-label="Confirm reset">
+    <div class="reset-bar-inner">
+      <span><strong>Reset everything?</strong> This clears your predictions, slider changes, and progress back to the start screen.</span>
+      <div class="inline-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCancelReset">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btnConfirmReset">Yes, reset</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="shell" id="mainContent">
+
+    <!-- ==================== START SCREEN ==================== -->
+    <section class="view active" id="view-start" aria-labelledby="startTitle">
+      <div class="start-card">
+        <div>
+          <div class="meta-line">
+            <span>Week 11</span>
+          </div>
+          <h1 class="start-title" id="startTitle">Generalised Estimating Equations (GEE)</h1>
+          <p class="start-lead">
+            Explore how marginal models estimate population-averaged effects in clustered data, choose working correlation matrices that match study design, and see when GEE differs from mixed models.
+          </p>
+          <ul class="start-outcomes">
+            <li>
+              <span class="outcome-num">01</span>
+              <span>Fit and interpret marginal models across binary and continuous outcomes</span>
+            </li>
+            <li>
+              <span class="outcome-num">02</span>
+              <span>Match working correlation matrices to cross-sectional and longitudinal clustering</span>
+            </li>
+            <li>
+              <span class="outcome-num">03</span>
+              <span>Compare GEE with mixed models under non-linear links and missing data</span>
+            </li>
+          </ul>
+          <button type="button" class="btn btn-primary" id="btnStart">
+            <span>Start learning</span>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 10h12M11 5l5 5-5 5"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="hero-visual-wrap" aria-hidden="true">
+          <svg class="hero-svg" viewBox="0 0 380 280" role="img">
+            <!-- Axes -->
+            <line x1="42" y1="228" x2="352" y2="228" stroke="#cbd5e1" stroke-width="1.5"/>
+            <line x1="42" y1="26" x2="42" y2="228" stroke="#cbd5e1" stroke-width="1.5"/>
+            <!-- Subtle horizontal grid -->
+            <line x1="42" y1="176" x2="352" y2="176" stroke="#f1f5f9" stroke-width="1"/>
+            <line x1="42" y1="126" x2="352" y2="126" stroke="#f1f5f9" stroke-width="1"/>
+            <line x1="42" y1="76" x2="352" y2="76" stroke="#f1f5f9" stroke-width="1"/>
+            <!-- Cluster correlation arcs -->
+            <g fill="none" stroke="#99f6e4" stroke-width="1.5">
+              <path d="M90 198 Q 145 215 198 164"/>
+              <path d="M198 164 Q 252 145 308 100"/>
+              <path d="M90 142 Q 145 120 198 108"/>
+            </g>
+            <!-- Faint individual curves (GLMM random intercepts) -->
+            <g fill="none" stroke="#4338ca" stroke-width="1.15" opacity="0.24">
+              <path d="M48 218 C 125 212, 185 162, 344 74"/>
+              <path d="M48 205 C 120 192, 185 122, 344 48"/>
+              <path d="M48 186 C 120 160, 185 92, 344 38"/>
+              <path d="M48 222 C 130 220, 215 186, 344 102"/>
+              <path d="M48 162 C 120 128, 195 72, 344 34"/>
+              <path d="M48 224 C 155 224, 240 202, 344 134"/>
+            </g>
+            <!-- Typical conditional curve -->
+            <path class="hero-curve-draw" d="M48 206 C 126 196, 178 108, 344 52" fill="none" stroke="#4338ca" stroke-width="2.4" stroke-dasharray="6 5"/>
+            <!-- Population-averaged marginal curve -->
+            <path class="hero-curve-draw" d="M48 192 C 126 174, 192 126, 344 78" fill="none" stroke="#0f766e" stroke-width="3.6" stroke-linecap="round"/>
+            <!-- Highlight points -->
+            <circle cx="90" cy="180" r="5" fill="#0f766e" stroke="#ffffff" stroke-width="2"/>
+            <circle cx="308" cy="88" r="5" fill="#0f766e" stroke="#ffffff" stroke-width="2"/>
+            <!-- Labels -->
+            <text x="52" y="252" font-size="11" fill="#64748b" font-family="Avenir Next, Segoe UI, sans-serif">Baseline exposure</text>
+            <text x="275" y="252" font-size="11" fill="#64748b" font-family="Avenir Next, Segoe UI, sans-serif">Programme</text>
+            <rect x="56" y="24" width="150" height="44" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+            <line x1="68" y1="39" x2="88" y2="39" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+            <text x="95" y="43" font-size="10.5" font-weight="600" fill="#0f172a">Marginal (GEE)</text>
+            <line x1="68" y1="56" x2="88" y2="56" stroke="#4338ca" stroke-width="2.2" stroke-dasharray="4 3"/>
+            <text x="95" y="60" font-size="10.5" font-weight="600" fill="#4338ca">Conditional (GLMM)</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 1: MARGINAL MODELS ==================== -->
+    <section class="view" id="view-stage1" aria-labelledby="s1Title">
+      <div class="stage-head">
+        <div>
+          <div class="meta-line"><span>Stage 1 of 3</span><span aria-hidden="true">&middot;</span><span>Fit and interpret marginal models</span></div>
+          <h1 class="stage-title" id="s1Title">Population-averaged vs subject-specific curves</h1>
+        </div>
+        <div class="seg-group" role="group" aria-label="Choose outcome scale">
+          <button type="button" class="seg-btn active" id="s1LinkLogit" data-link="logit">Logit (Binary)</button>
+          <button type="button" class="seg-btn" id="s1LinkIdentity" data-link="identity">Identity (Continuous)</button>
+        </div>
+      </div>
+
+      <div class="dataset-strip" id="s1DatasetDesc">
+        <strong>Dataset description (simulated teaching data):</strong> Community Asthma Control Study &mdash; 200 adults followed over 4 six-monthly clinic visits (800 observations). Outcome: <em>symptom_free</em> (1 = well-controlled asthma, 0 = poorly controlled). Exposure: free preventer inhaler programme (1) vs usual care (0). People vary in baseline risk (<span class="math">u<sub>i</sub> &sim; N(0, &sigma;<sub>u</sub><sup>2</sup>)</span>).
+      </div>
+
+      <div class="sandbox">
+        <!-- Left Large Interactive Visual -->
+        <div class="panel">
+          <div class="visual-header">
+            <div class="visual-title" id="s1VisualTitle">Predicted probability of well-controlled asthma</div>
+            <div class="legend-inline">
+              <span class="legend-item"><span class="swatch-line" style="background:#0f766e;"></span> Marginal (GEE)</span>
+              <span class="legend-item"><span class="swatch-dashed"></span> Typical person (<span class="math">u<sub>i</sub>=0</span>)</span>
+              <span class="legend-item"><span class="swatch-line" style="background:#4338ca; opacity:0.32; height:2px;"></span> Individual curves</span>
+            </div>
+          </div>
+
+          <svg id="s1Svg" class="stage-svg" viewBox="0 0 640 360" role="img" aria-label="Interactive plot comparing individual conditional curves with the population-averaged marginal curve"></svg>
+
+          <div class="metrics-row" id="s1Metrics">
+            <div class="metric-cell">
+              <span class="metric-label" id="s1m1Label">Conditional OR (<span class="math">u<sub>i</sub>=0</span>)</span>
+              <span class="metric-val indigo" id="s1m1Val">&mdash;</span>
+              <span class="metric-sub" id="s1m1Sub">&beta;<sub>1C</sub> = 1.60</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label" id="s1m2Label">Marginal OR (GEE)</span>
+              <span class="metric-val teal" id="s1m2Val">&mdash;</span>
+              <span class="metric-sub" id="s1m2Sub">Submit prediction 1A</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label" id="s1m3Label">ZLA approximation</span>
+              <span class="metric-val" id="s1m3Val">&mdash;</span>
+              <span class="metric-sub" id="s1m3Sub"><span class="math">&beta;<sub>C</sub> / &radic;(1 + 0.346&sigma;<sub>u</sub><sup>2</sup>)</span></span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label" id="s1m4Label">Marginal / Conditional</span>
+              <span class="metric-val amber" id="s1m4Val">&mdash;</span>
+              <span class="metric-sub" id="s1m4Sub">Slope ratio</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="inline-actions" style="justify-content:space-between; margin-bottom:0.4rem;">
+            <span style="font-size:0.86rem; font-weight:700; color:var(--text);">Adjust model parameters</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="s1SliceBtn" disabled>Highlight averaging at x = 0 and 1</button>
+          </div>
+
+          <div id="s1SliderLock" class="lock-note">
+            Commit to your prediction in <strong>Challenge 1A</strong> on the right to reveal the marginal curve and unlock the live sliders.
+          </div>
+
+          <div class="controls-block" id="s1Controls" style="opacity:0.55;">
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <label for="s1Sigma">Between-person variability (<span class="math">&sigma;<sub>u</sub></span>)</label>
+                <span class="slider-val" id="s1SigmaVal">1.80</span>
+              </div>
+              <input type="range" id="s1Sigma" min="0" max="2.5" step="0.1" value="1.8" disabled />
+              <div class="slider-ticks"><span>0.0 (identical baseline)</span><span>1.2</span><span>2.5 (very heterogeneous)</span></div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <label for="s1Beta1" id="s1Beta1Label">Conditional treatment effect (<span class="math">&beta;<sub>1C</sub></span>, log-odds)</label>
+                <span class="slider-val" id="s1Beta1Val">1.60</span>
+              </div>
+              <input type="range" id="s1Beta1" min="0.4" max="2.4" step="0.1" value="1.6" disabled />
+              <div class="slider-ticks" id="s1Beta1Ticks"><span>0.4</span><span>1.4</span><span>2.4</span></div>
+            </div>
+
+            <div class="slider-row" id="s1Beta0Row">
+              <div class="slider-label-line">
+                <label for="s1Beta0">Baseline intercept (<span class="math">&beta;<sub>0C</sub></span>, log-odds)</label>
+                <span class="slider-val" id="s1Beta0Val">-0.80</span>
+              </div>
+              <input type="range" id="s1Beta0" min="-1.6" max="0.4" step="0.1" value="-0.8" disabled />
+              <div class="slider-ticks"><span>-1.6 (low baseline)</span><span>-0.6</span><span>0.4 (high baseline)</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Commit & Interpret Deck -->
+        <div class="panel">
+          <!-- Challenge 1A -->
+          <div class="challenge-box" id="s1ChallengeA">
+            <div class="challenge-kicker">Challenge 1A &middot; Predict first</div>
+            <p class="challenge-q">
+              People vary strongly in their baseline asthma control (<span class="math">&sigma;<sub>u</sub></span> = 1.80) and the conditional effect is <span class="math">&beta;<sub>1C</sub></span> = 1.60 (OR<sub>C</sub> = 4.95). How will the population-averaged (marginal) GEE odds ratio compare?
+            </p>
+            <div class="options-list" id="s1OptsA" role="radiogroup" aria-label="Prediction 1A options"></div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="s1CheckA" disabled>Check prediction</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="s1RetryA" style="display:none;">Try again</button>
+            </div>
+            <div class="feedback" id="s1FbA" role="status" aria-live="polite"></div>
+          </div>
+
+          <hr class="divider" />
+
+          <!-- Challenge 1B -->
+          <div class="challenge-box" id="s1ChallengeB">
+            <div class="challenge-kicker">Challenge 1B &middot; Interpret the marginal fit</div>
+            <p class="challenge-q" id="s1QB">
+              For the default asthma dataset (<span class="math">&beta;<sub>0C</sub></span> = &minus;0.80, <span class="math">&beta;<sub>1C</sub></span> = 1.60, <span class="math">&sigma;<sub>u</sub></span> = 1.80), the fitted GEE model reports a marginal odds ratio of <strong class="num" id="s1ExactOrPrompt">2.81</strong>. Which statement interprets this accurately?
+            </p>
+            <div class="options-list" id="s1OptsB" role="radiogroup" aria-label="Interpretation 1B options"></div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="s1CheckB" disabled>Check interpretation</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="s1RetryB" style="display:none;">Try again</button>
+            </div>
+            <div class="feedback" id="s1FbB" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="feedback info show" id="s1LinkInsight" style="display:none;">
+            <div class="feedback-head">Identity link discovery</div>
+            <p>With a linear (identity) link, averaging individual straight lines produces a straight line with the <strong>exact same slope</strong> (<span class="math">&beta;<sub>1M</sub> = &beta;<sub>1C</sub></span>), even when <span class="math">&sigma;<sub>u</sub></span> is large. Attenuation only happens with non-linear links like logit.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <span class="meta-line" id="s1ProgressNote">Complete Challenges 1A and 1B to tick off Stage 1, or try switching to the Identity link above.</span>
+        <div class="inline-actions">
+          <button type="button" class="btn btn-primary" data-goto="stage2">Next: Working correlation matrix &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 2: CORRELATION MATRIX ==================== -->
+    <section class="view" id="view-stage2" aria-labelledby="s2Title">
+      <div class="stage-head">
+        <div>
+          <div class="meta-line"><span>Stage 2 of 3</span><span aria-hidden="true">&middot;</span><span>Choose working correlation matrices</span></div>
+          <h1 class="stage-title" id="s2Title">Matching correlation structure to clustering</h1>
+        </div>
+        <div class="seg-group" role="tablist" aria-label="Public health clustering scenarios">
+          <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-scen="clinics" id="scenTab-clinics">A. Immunisation clinics</button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-scen="bp" id="scenTab-bp">B. BP telemonitoring</button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-scen="maternal" id="scenTab-maternal">C. Maternal cohort</button>
+        </div>
+      </div>
+
+      <div class="dataset-strip" id="s2DatasetDesc"></div>
+
+      <div class="sandbox">
+        <!-- Left Large Visual: Working Matrix + Cluster/SE plot -->
+        <div class="panel">
+          <div class="visual-header">
+            <div class="visual-title">Interactive working correlation matrix (<span class="math">R(&alpha;)</span>)</div>
+            <div class="meta-line" id="s2ParamMeta">0 correlation parameters</div>
+          </div>
+
+          <div style="margin-bottom:0.85rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.6rem;">
+            <div class="seg-group" role="group" aria-label="Working correlation structure">
+              <button type="button" class="seg-btn active" data-mat="independence">Independence</button>
+              <button type="button" class="seg-btn" data-mat="exchangeable">Exchangeable</button>
+              <button type="button" class="seg-btn" data-mat="ar1">AR(1)</button>
+              <button type="button" class="seg-btn" data-mat="unstructured">Unstructured</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="s2RevealTrueBtn" disabled>Compare with true correlations</button>
+          </div>
+
+          <div class="matrix-cluster-grid">
+            <div class="matrix-wrap">
+              <svg id="s2MatrixSvg" class="stage-svg" viewBox="0 0 340 310" role="img" aria-label="Interactive working correlation matrix heatmap"></svg>
+
+              <div id="s2AlphaBlock" class="slider-row" style="display:none; background:var(--surface-subtle); padding:0.7rem 0.85rem; border-radius:var(--radius-sm);">
+                <div class="slider-label-line">
+                  <label for="s2AlphaSlider">Working correlation (<span class="math">&alpha;</span>)</label>
+                  <span class="slider-val" id="s2AlphaVal">0.50</span>
+                </div>
+                <input type="range" id="s2AlphaSlider" min="0" max="0.85" step="0.05" value="0.5" />
+                <div class="slider-ticks"><span>0.00</span><span>0.40</span><span>0.85</span></div>
+              </div>
+
+              <div id="s2UnstructBlock" class="unstruct-sliders" style="display:none;"></div>
+            </div>
+
+            <div>
+              <div style="font-size:0.82rem; font-weight:700; color:var(--text-muted); margin-bottom:0.35rem;" id="s2ClusterLabel">Within-cluster correlation map</div>
+              <svg id="s2ClusterSvg" class="stage-svg" viewBox="0 0 340 165" role="img" aria-label="Diagram of observations in a single cluster linked by correlation arcs"></svg>
+
+              <div style="font-size:0.82rem; font-weight:700; color:var(--text-muted); margin:0.65rem 0 0.35rem;">Exact 95% CI &amp; standard error check</div>
+              <svg id="s2SeSvg" class="stage-svg" viewBox="0 0 340 155" role="img" aria-label="Comparison of naive model-based SE versus robust sandwich SE"></svg>
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-cell">
+              <span class="metric-label">Naive (model) SE</span>
+              <span class="metric-val amber" id="s2NaiveSe">&mdash;</span>
+              <span class="metric-sub" id="s2NaiveNote">Assumes chosen R is exact</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Robust (sandwich) SE</span>
+              <span class="metric-val teal" id="s2RobustSe">&mdash;</span>
+              <span class="metric-sub">Valid for large K</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Naive / Robust ratio</span>
+              <span class="metric-val" id="s2RatioVal">&mdash;</span>
+              <span class="metric-sub" id="s2RatioNote">1.00 = matches truth</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Relative efficiency</span>
+              <span class="metric-val indigo" id="s2EffVal">&mdash;</span>
+              <span class="metric-sub">100% = smallest possible SE</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Predict & Check Deck -->
+        <div class="panel">
+          <div class="challenge-box">
+            <div class="challenge-kicker" id="s2ChallengeKicker">Scenario A &middot; Predict before inspecting</div>
+            <p class="challenge-q" id="s2ChallengeQ"></p>
+            <div class="options-list" id="s2Opts" role="radiogroup" aria-label="Select best working correlation structure"></div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="s2CheckBtn" disabled>Check choice</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="s2RetryBtn" style="display:none;">Try again</button>
+            </div>
+            <div class="feedback" id="s2Fb" role="status" aria-live="polite"></div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="challenge-box">
+            <div class="challenge-kicker">Check 2D &middot; Misspecification myth check</div>
+            <p class="challenge-q">
+              Suppose you fit GEE with <em>Independence</em> when blood pressure readings really follow AR(1) (<span class="math">&rho;</span> = 0.70) across <span class="math">K</span> = 60 adults. What happens to the slope estimate <span class="math">&beta;&#770;</span> and the <strong>robust (sandwich)</strong> SE?
+            </p>
+            <div class="options-list" id="s2DiagOpts" role="radiogroup" aria-label="Misspecification check options"></div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="s2DiagCheck" disabled>Check answer</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="s2DiagRetry" style="display:none;">Try again</button>
+            </div>
+            <div class="feedback" id="s2DiagFb" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <span class="meta-line" id="s2ProgressNote">Scenarios solved: 0 of 3 &middot; Check 2D: not yet answered</span>
+        <div class="inline-actions">
+          <button type="button" class="btn btn-secondary" data-goto="stage1">&larr; Back</button>
+          <button type="button" class="btn btn-primary" data-goto="stage3">Next: GEE vs mixed models &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 3: GEE VS MIXED MODELS ==================== -->
+    <section class="view" id="view-stage3" aria-labelledby="s3Title">
+      <div class="stage-head">
+        <div>
+          <div class="meta-line"><span>Stage 3 of 3</span><span aria-hidden="true">&middot;</span><span>Similarities and differences</span></div>
+          <h1 class="stage-title" id="s3Title">GEE vs mixed models (GLMM)</h1>
+        </div>
+        <div class="inline-actions">
+          <div class="seg-group" role="group" aria-label="Simulation link function">
+            <button type="button" class="seg-btn active" data-s3link="logit" id="s3LinkLogit">Binary (Logit)</button>
+            <button type="button" class="seg-btn" data-s3link="identity" id="s3LinkIdentity">Continuous (Identity)</button>
+          </div>
+          <div class="seg-group" role="group" aria-label="Missing data mechanism">
+            <button type="button" class="seg-btn active" data-s3miss="complete" id="s3MissComplete">Complete data</button>
+            <button type="button" class="seg-btn" data-s3miss="mar" id="s3MissMar">MAR dropout</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dataset-strip" id="s3SimDesc">
+        <strong>Simulated longitudinal cohort (12 representative patients shown):</strong> Click any patient trajectory in the GLMM panel to follow their individual intercept (<span class="math">u<sub>i</sub></span>) compared with the population average. Toggle <strong>MAR dropout</strong> to see what happens when patients with poorer Visit 2 outcomes leave the study before Visits 3 and 4.
+      </div>
+
+      <div class="sandbox">
+        <!-- Left Two-Lane Interactive Simulation -->
+        <div class="panel">
+          <div class="visual-header">
+            <div class="visual-title" id="s3VisualHeader">Live side-by-side comparison</div>
+            <span class="meta-line" id="s3SelectedPatientText">Click a patient dot on the right to inspect <span class="math">u<sub>i</sub></span></span>
+          </div>
+
+          <div class="two-lane-wrap">
+            <div class="lane-box">
+              <div class="lane-title teal">
+                <span>GEE (Marginal)</span>
+                <span class="num" style="font-size:0.78rem;" id="s3GeeStat">&beta;<sub>1M</sub> = 0.90</span>
+              </div>
+              <svg id="s3GeeSvg" class="stage-svg" viewBox="0 0 320 235" role="img" aria-label="GEE marginal population-averaged trajectory plot"></svg>
+            </div>
+
+            <div class="lane-box">
+              <div class="lane-title indigo">
+                <span>GLMM (Mixed model)</span>
+                <span class="num" style="font-size:0.78rem;" id="s3GlmmStat">&beta;<sub>1C</sub> = 1.32</span>
+              </div>
+              <svg id="s3GlmmSvg" class="stage-svg" viewBox="0 0 320 235" role="img" aria-label="GLMM conditional subject-specific trajectories plot"></svg>
+            </div>
+          </div>
+
+          <div class="feedback info show" id="s3SimNote" style="margin-top:0.9rem;"></div>
+
+          <div style="margin-top:0.9rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.6rem;">
+            <span class="meta-line" id="s3DropoutLegend">12 of 12 patients complete at all 4 visits.</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="s3ToggleTableBtn">Show comparison table</button>
+          </div>
+
+          <div class="comp-table-wrap" id="s3CompTable" style="display:none;">
+            <table class="comp-table">
+              <thead>
+                <tr>
+                  <th style="width:22%;">Feature</th>
+                  <th class="col-gee" style="width:39%;">GEE (Marginal model)</th>
+                  <th class="col-glmm" style="width:39%;">GLMM (Mixed model)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Target effect</strong></td>
+                  <td>Population-averaged effect across all clusters.</td>
+                  <td>Subject- or cluster-specific effect holding <span class="math">u<sub>i</sub></span> fixed.</td>
+                </tr>
+                <tr>
+                  <td><strong>Estimation</strong></td>
+                  <td>Quasi-likelihood (estimating equations; no full joint likelihood).</td>
+                  <td>Full likelihood (maximum likelihood / REML; integrates over <span class="math">u<sub>i</sub></span>).</td>
+                </tr>
+                <tr>
+                  <td><strong>Identity link</strong></td>
+                  <td colspan="2">Fixed-effect slope estimates coincide (<span class="math">&beta;<sub>1M</sub> = &beta;<sub>1C</sub></span>) for complete data.</td>
+                </tr>
+                <tr>
+                  <td><strong>Logit / non-linear link</strong></td>
+                  <td>Odds ratio is attenuated closer to 1.0 when <span class="math">&sigma;<sub>u</sub> &gt; 0</span>.</td>
+                  <td>Larger conditional odds ratio comparing the <em>same</em> individual under <span class="math">x=1</span> vs <span class="math">x=0</span>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Distributional assumptions</strong></td>
+                  <td>Only mean, variance, and working correlation needed; robust sandwich SE protects against wrong <span class="math">R</span>.</td>
+                  <td>Assumes a distribution for random effects (usually Normal) and conditional outcome distribution.</td>
+                </tr>
+                <tr>
+                  <td><strong>Missing data</strong></td>
+                  <td>Standard unweighted GEE needs MCAR. Needs IPW-GEE to handle MAR.</td>
+                  <td>Likelihood-based GLMM stays unbiased under MAR (given observed predictors/history).</td>
+                </tr>
+                <tr>
+                  <td><strong>Few clusters (e.g. K &lt; 30)</strong></td>
+                  <td>Sandwich SE can underestimate true uncertainty without small-sample corrections.</td>
+                  <td>Does not rely on sandwich asymptotics; random-effect variance can still be noisy with very few clusters.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Decision Lab: 4 Research Briefs -->
+        <div class="panel">
+          <div class="brief-nav">
+            <span class="challenge-kicker" id="s3BriefKicker">Research brief 1 of 4</span>
+            <div class="brief-steps" id="s3BriefSteps" role="tablist" aria-label="Choose research brief"></div>
+          </div>
+
+          <div class="challenge-box">
+            <h2 style="font-size:1.02rem; font-weight:700;" id="s3BriefTitle"></h2>
+            <p style="font-size:0.86rem; color:var(--text-muted); line-height:1.52;" id="s3BriefDataset"></p>
+            <p class="challenge-q" id="s3BriefQ"></p>
+            <div class="options-list" id="s3BriefOpts" role="radiogroup" aria-label="Choose GEE, GLMM, or Both same"></div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="s3CheckBtn" disabled>Commit choice</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="s3RetryBtn" style="display:none;">Try again</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="s3NextBriefBtn" style="display:none;">Next brief &rarr;</button>
+            </div>
+            <div class="feedback" id="s3Fb" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <span class="meta-line" id="s3ProgressNote">Research briefs solved: 0 of 4</span>
+        <div class="inline-actions">
+          <button type="button" class="btn btn-secondary" data-goto="stage2">&larr; Back</button>
+          <button type="button" class="btn btn-primary" data-goto="summary">Finish &amp; view summary &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SUMMARY SCREEN ==================== -->
+    <section class="view" id="view-summary" aria-labelledby="sumTitle">
+      <div class="summary-card">
+        <div class="meta-line"><span>Week 11 summary</span><span aria-hidden="true">&middot;</span><span>Generalised Estimating Equations</span></div>
+        <h1 class="start-title" id="sumTitle" style="font-size:clamp(1.6rem, 2.8vw, 2.15rem); margin-bottom:0.5rem;">Key takeaway</h1>
+
+        <div class="summary-keyidea">
+          <strong>Generalised Estimating Equations (GEE)</strong> estimate population-averaged (marginal) effects from correlated data by combining a chosen working correlation matrix with a robust sandwich standard error, without modelling individual random effects. Unlike mixed models (GLMM), GEE attenuates odds ratios under non-linear links (while giving the same slope for identity links), requires fewer distributional assumptions, and assumes missing data are MCAR unless weighted.
+        </div>
+
+        <div class="outcome-grid" id="summaryOutcomes"></div>
+
+        <div class="inline-actions" style="justify-content:space-between;">
+          <div class="inline-actions">
+            <button type="button" class="btn btn-secondary" data-goto="stage1">Review Stage 1</button>
+            <button type="button" class="btn btn-secondary" data-goto="stage2">Review Stage 2</button>
+            <button type="button" class="btn btn-secondary" data-goto="stage3">Review Stage 3</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnSummaryRestart">Start again</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== HELP MODAL ==================== -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="helpTitle">How to use this learning tool</h2>
+        <button type="button" class="icon-btn" data-close="helpModal" aria-label="Close help">Close</button>
+      </div>
+      <div class="modal-body">
+        <ol>
+          <li><strong>Predict before you reveal.</strong> In each stage, choose your answer first before the curve, true correlation matrix, or model comparison unlocks.</li>
+          <li><strong>Explore the live visual directly.</strong> Drag sliders for variability (<span class="math">&sigma;<sub>u</sub></span>), treatment effect (<span class="math">&beta;<sub>1C</sub></span>), and working correlation (<span class="math">&alpha;</span>), or switch between link functions and missing-data settings to see cause and effect right away.</li>
+          <li><strong>Inspect the feedback and retry.</strong> Wrong answers explain the specific statistical error behind them so you can try again without penalty.</li>
+          <li><strong>Use the Glossary anytime.</strong> Click <em>Glossary</em> in the top bar for plain-language definitions of key biostatistics terms.</li>
+          <li><strong>Privacy and reset.</strong> No answers or student data are stored, saved, or sent anywhere. Use <em>Reset</em> to start afresh.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOSSARY MODAL ==================== -->
+  <div class="modal-backdrop" id="glossaryModal" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="glossaryTitle">Glossary of key terms</h2>
+        <button type="button" class="icon-btn" data-close="glossaryModal" aria-label="Close glossary">Close</button>
+      </div>
+      <div class="modal-body">
+        <label for="glossarySearch" class="sr-only">Filter glossary terms</label>
+        <input type="search" id="glossarySearch" class="glossary-search" placeholder="Filter terms (for example: sandwich, MAR, AR(1))..." />
+        <dl class="glossary-list" id="glossaryList"></dl>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* =====================================================================
+       1. GLOSSARY DATA
+       ===================================================================== */
+    var GLOSSARY = [
+      {
+        term: "Marginal (population-averaged) model",
+        def: "A model estimating the average effect of an exposure across the entire population of clusters or people, without conditioning on individual random effects. GEE fits marginal models."
+      },
+      {
+        term: "Conditional (subject-specific) model",
+        def: "A model estimating the effect of an exposure for a specific person or cluster while holding their random effect u_i constant. Generalised linear mixed models (GLMM) fit conditional models."
+      },
+      {
+        term: "Non-collapsibility (attenuation)",
+        def: "With non-linear links such as logit, averaging conditional odds ratios across individuals with different baseline risks moves the marginal odds ratio closer to 1.0 than the conditional odds ratio."
+      },
+      {
+        term: "Working correlation matrix R(alpha)",
+        def: "A specified pattern describing how outcomes within the same cluster or person are expected to be correlated. GEE uses it as a weight matrix to improve precision, even if it is only an approximation."
+      },
+      {
+        term: "Independence structure",
+        def: "Assumes zero correlation between every pair of observations in a cluster (0 correlation parameters). Off-diagonal entries are all 0."
+      },
+      {
+        term: "Exchangeable (compound symmetry)",
+        def: "Assumes every pair of observations inside a cluster shares the same correlation alpha (1 parameter). Suits cross-sectional clustering with no natural time ordering, such as children within a clinic."
+      },
+      {
+        term: "Autoregressive AR(1)",
+        def: "For equally spaced longitudinal visits, assumes correlation decays geometrically with time lag: corr(t, s) = alpha^|t - s| (1 parameter)."
+      },
+      {
+        term: "Unstructured",
+        def: "Allows every pair of time points to have its own separate correlation parameter: T(T - 1) / 2 parameters. Flexible when T is small and the number of clusters K is large."
+      },
+      {
+        term: "Naive (model-based) standard error",
+        def: "The standard error calculated assuming the chosen working correlation matrix matches the true correlation structure. It can be severely wrong if the working matrix is misspecified."
+      },
+      {
+        term: "Robust (sandwich / Huber-White) standard error",
+        def: "An empirical standard error estimator that remains valid for large numbers of clusters (roughly K >= 30 to 50) even if the working correlation matrix is misspecified."
+      },
+      {
+        term: "Relative efficiency",
+        def: "The ratio of the smallest possible estimator variance (using the true correlation matrix) to the variance achieved with a working matrix, expressed as a percentage. Closer to 100% means narrower valid CIs."
+      },
+      {
+        term: "Quasi-likelihood",
+        def: "An estimation approach used by GEE that relies only on specifying the mean, variance function, and working correlation rather than a full joint probability distribution."
+      },
+      {
+        term: "Random intercept (u_i)",
+        def: "An unobserved cluster- or person-specific shift in the baseline level of the outcome, commonly assumed to follow Normal(0, sigma_u^2) in mixed models."
+      },
+      {
+        term: "MCAR (Missing Completely At Random)",
+        def: "Missingness is unrelated to both observed and unobserved outcome values. Standard unweighted GEE requires MCAR to avoid bias."
+      },
+      {
+        term: "MAR (Missing At Random)",
+        def: "Missingness depends only on observed data (such as earlier recorded symptoms) and not on the unobserved missing value itself. Likelihood-based GLMM stays unbiased under MAR; GEE needs inverse-probability weighting (IPW-GEE)."
+      }
+    ];
+
+    /* =====================================================================
+       2. EXACT MATHEMATICAL HELPERS (NO EXTERNAL LIBRARIES)
+       ===================================================================== */
+    var ZLA_C = (16 * Math.sqrt(3)) / (15 * Math.PI); // ~0.5880886
+    var ZLA_C2 = ZLA_C * ZLA_C; // ~0.3458482
+
+    function expit(z) {
+      if (z > 30) return 1;
+      if (z < -30) return 0;
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function stdNormalPdf(z) {
+      return Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+    }
+
+    // Exact marginal probability E_u[ expit(b0 + b1*x + sigma*Z) ] via composite Simpson's rule on [-5, 5], N=100
+    function exactMarginalProb(b0, b1, x, sigma) {
+      if (sigma <= 0.0001) return expit(b0 + b1 * x);
+      var a = -5.5;
+      var b = 5.5;
+      var N = 120; // even
+      var h = (b - a) / N;
+      var sum = 0;
+      for (var i = 0; i <= N; i++) {
+        var z = a + i * h;
+        var w = (i === 0 || i === N) ? 1 : (i % 2 === 1 ? 4 : 2);
+        sum += w * expit(b0 + b1 * x + sigma * z) * stdNormalPdf(z);
+      }
+      return sum * (h / 3);
+    }
+
+    function exactMarginalOR(b0, b1, sigma) {
+      var p0 = exactMarginalProb(b0, b1, 0, sigma);
+      var p1 = exactMarginalProb(b0, b1, 1, sigma);
+      var odds0 = p0 / (1 - p0);
+      var odds1 = p1 / (1 - p1);
+      return {
+        p0: p0,
+        p1: p1,
+        orM: odds1 / odds0,
+        betaM: Math.log(odds1 / odds0)
+      };
+    }
+
+    // Matrix inversion via Gauss-Jordan with partial pivoting
+    function invertMatrix(M) {
+      var n = M.length;
+      var A = [];
+      for (var i = 0; i < n; i++) {
+        var row = [];
+        for (var j = 0; j < n; j++) row.push(M[i][j]);
+        for (var k = 0; k < n; k++) row.push(i === k ? 1 : 0);
+        A.push(row);
+      }
+      for (var col = 0; col < n; col++) {
+        var maxRow = col;
+        for (var r = col + 1; r < n; r++) {
+          if (Math.abs(A[r][col]) > Math.abs(A[maxRow][col])) maxRow = r;
+        }
+        var tmp = A[col];
+        A[col] = A[maxRow];
+        A[maxRow] = tmp;
+        var pivot = A[col][col];
+        if (Math.abs(pivot) < 1e-10) return null;
+        for (var c = 0; c < 2 * n; c++) A[col][c] /= pivot;
+        for (var r2 = 0; r2 < n; r2++) {
+          if (r2 === col) continue;
+          var factor = A[r2][col];
+          for (var c2 = 0; c2 < 2 * n; c2++) {
+            A[r2][c2] -= factor * A[col][c2];
+          }
+        }
+      }
+      var inv = [];
+      for (var i2 = 0; i2 < n; i2++) inv.push(A[i2].slice(n));
+      return inv;
+    }
+
+    function isPosDef(M) {
+      // Sylvester's criterion (leading principal minors > 0.02)
+      var n = M.length;
+      for (var k = 1; k <= n; k++) {
+        var sub = [];
+        for (var i = 0; i < k; i++) sub.push(M[i].slice(0, k));
+        var d = det(sub);
+        if (d <= 0.02) return false;
+      }
+      return true;
+    }
+
+    function det(M) {
+      var n = M.length;
+      if (n === 1) return M[0][0];
+      if (n === 2) return M[0][0] * M[1][1] - M[0][1] * M[1][0];
+      if (n === 3) {
+        return M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1])
+             - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
+             + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+      }
+      // 4x4 Laplace expansion
+      var total = 0;
+      for (var col = 0; col < n; col++) {
+        var sub = [];
+        for (var r = 1; r < n; r++) {
+          var row = [];
+          for (var c = 0; c < n; c++) if (c !== col) row.push(M[r][c]);
+          sub.push(row);
+        }
+        total += (col % 2 === 0 ? 1 : -1) * M[0][col] * det(sub);
+      }
+      return total;
+    }
+
+    function matMul(A, B) {
+      var r = A.length, k = A[0].length, c = B[0].length;
+      var out = [];
+      for (var i = 0; i < r; i++) {
+        var row = [];
+        for (var j = 0; j < c; j++) {
+          var s = 0;
+          for (var m = 0; m < k; m++) s += A[i][m] * B[m][j];
+          row.push(s);
+        }
+        out.push(row);
+      }
+      return out;
+    }
+
+    function transpose(A) {
+      var r = A.length, c = A[0].length, out = [];
+      for (var j = 0; j < c; j++) {
+        var row = [];
+        for (var i = 0; i < r; i++) row.push(A[i][j]);
+        out.push(row);
+      }
+      return out;
+    }
+
+    // Exact asymptotic GEE variance for slope beta_1 given cluster design matrices Xlist, true R, working W
+    function computeGeeSE(Xlist, Rtrue, W, sigma2) {
+      var Winv = invertMatrix(W);
+      if (!Winv) return null;
+      var A = [[0, 0], [0, 0]];
+      var B = [[0, 0], [0, 0]];
+      var WRW = matMul(matMul(Winv, Rtrue), Winv);
+
+      for (var i = 0; i < Xlist.length; i++) {
+        var X = Xlist[i];
+        var Xt = transpose(X);
+        var a_i = matMul(matMul(Xt, Winv), X);
+        var b_i = matMul(matMul(Xt, WRW), X);
+        for (var r = 0; r < 2; r++) {
+          for (var c = 0; c < 2; c++) {
+            A[r][c] += a_i[r][c];
+            B[r][c] += b_i[r][c];
+          }
+        }
+      }
+      var Ainv = invertMatrix(A);
+      if (!Ainv) return null;
+      var sandwich = matMul(matMul(Ainv, B), Ainv);
+      return {
+        naiveSE: Math.sqrt(sigma2 * Ainv[1][1]),
+        robustSE: Math.sqrt(sigma2 * sandwich[1][1]),
+        robustVar: sigma2 * sandwich[1][1]
+      };
+    }
+
+    function buildCorrMatrix(T, type, alpha, customPairs) {
+      var M = [];
+      for (var i = 0; i < T; i++) {
+        var row = [];
+        for (var j = 0; j < T; j++) {
+          if (i === j) row.push(1);
+          else if (type === "independence") row.push(0);
+          else if (type === "exchangeable") row.push(alpha);
+          else if (type === "ar1") row.push(Math.pow(alpha, Math.abs(i - j)));
+          else {
+            var a = Math.min(i, j), b = Math.max(i, j);
+            row.push(customPairs[a + "-" + b] !== undefined ? customPairs[a + "-" + b] : 0.25);
+          }
+        }
+        M.push(row);
+      }
+      return M;
+    }
+
+    // Build deterministic representative cluster covariate profiles (varying both within and between clusters)
+    function makeProfiles(T, K, xSet) {
+      var list = [];
+      for (var i = 0; i < K; i++) {
+        var vec = xSet[i % xSet.length];
+        var X = [];
+        for (var t = 0; t < T; t++) X.push([1, vec[t]]);
+        list.push(X);
+      }
+      return list;
+    }
+
+    /* =====================================================================
+       3. SCENARIOS & CONTENT DATA
+       ===================================================================== */
+    var S1_OPTS_A = [
+      {
+        id: "equal",
+        text: "Equal — both models estimate the same treatment odds ratio (OR_M = OR_C).",
+        error: "Common error: confusing logit with linear models.",
+        fb: "For a continuous outcome with an identity link, marginal and conditional slopes really are equal. With a non-linear logit link and between-person variability (sigma_u > 0), averaging probabilities across people pulls the marginal odds ratio closer to 1.0."
+      },
+      {
+        id: "smaller",
+        text: "Smaller (closer to 1.0) — averaging across different baseline risks attenuates the odds ratio (OR_M < OR_C).",
+        correct: true,
+        fb: "Spot on. Because the logistic curve bends flat near 0 and 1, averaging heterogeneous individual curves produces a shallower population-average curve. Here OR_C = 4.95 attenuates to OR_M = 2.81 (the Zeger-Liang-Albert approximation gives 3.00)."
+      },
+      {
+        id: "larger",
+        text: "Larger (further from 1.0) — ignoring clustering inflates the odds ratio (OR_M > OR_C).",
+        error: "Common error: confusing SE changes with odds-ratio inflation.",
+        fb: "Clustering affects standard errors (naive SEs can be too small when positive correlation is ignored), not by pushing the marginal odds ratio upward. On the logit scale, marginal averaging attenuates the OR toward 1.0."
+      },
+      {
+        id: "reverse",
+        text: "Opposite direction — averaging across baseline risk reverses the sign of the programme effect.",
+        error: "Common error: mistaking marginal averaging for Simpson's paradox.",
+        fb: "A sign reversal (Simpson's paradox) requires confounding where treatment allocation differs across baseline risk groups. Here u_i is independent of treatment, so the direction stays positive — only the magnitude shrinks toward 1.0."
+      }
+    ];
+
+    var S1_OPTS_B = [
+      {
+        id: "individual",
+        text: "For any individual patient, switching from usual care to the preventer inhaler multiplies their personal odds of asthma control by 2.81.",
+        error: "Common error: subject-specific (GLMM) interpretation.",
+        fb: "That describes a conditional odds ratio (which here is 4.95 for an individual holding u_i constant). A GEE marginal odds ratio describes comparing entire populations, not a single person's within-subject shift."
+      },
+      {
+        id: "population",
+        text: "Comparing the whole population under the preventer programme to the whole population under usual care, the average odds of well-controlled asthma are about 2.81 times higher.",
+        correct: true,
+        fb: "Correct. A marginal (GEE) odds ratio compares population-average odds under x = 1 versus x = 0 across the entire target group — directly useful for public health policy."
+      },
+      {
+        id: "riskratio",
+        text: "Patients enrolled in the preventer programme are 2.81 times more likely (probability ratio = 2.81) to have well-controlled asthma.",
+        error: "Common error: confusing an odds ratio with a risk ratio.",
+        fb: "Odds ratios are not probability (risk) ratios unless the outcome is rare (< 10%). Here the marginal probability moves from 37.4% to 62.6%, a risk ratio of 1.68 — much smaller than the OR of 2.81."
+      },
+      {
+        id: "additive",
+        text: "The preventer programme raises the proportion of symptom-free patients by 2.81 percentage points on average.",
+        error: "Common error: reading a multiplicative OR as an additive difference.",
+        fb: "Odds ratios from a logit model act multiplicatively on odds, not additively on percentage points."
+      }
+    ];
+
+    var S2_SCENARIOS = {
+      clinics: {
+        id: "clinics",
+        label: "Scenario A",
+        title: "Regional Immunisation Clinics",
+        desc: "<strong>Dataset description (simulated teaching data):</strong> Cross-sectional audit of <strong>K = 40</strong> community clinics across regional New South Wales, sampling <strong>n<sub>i</sub> = 4</strong> toddlers per clinic on the same day (matrix shown for 4 children; 160 observations). Outcome: immunisation timeliness score (continuous). Exposure: household outreach indicator varying within clinics. Children within a clinic have no time order.",
+        T: 4,
+        K: 40,
+        labels: ["Child 1", "Child 2", "Child 3", "Child 4"],
+        shortLabels: ["C1", "C2", "C3", "C4"],
+        clusterMode: "ring",
+        trueType: "exchangeable",
+        trueAlpha: 0.55,
+        trueBeta: 0.45,
+        sigma2: 1.0,
+        xProfiles: [
+          [0, 1, 0, 1],
+          [1, 1, 1, 0],
+          [0, 0, 0, 1],
+          [1, 0, 0, 0],
+          [0, 1, 1, 1]
+        ],
+        trueCustom: {},
+        question: "Because toddlers sampled at the same clinic on the same day share the same nurses and booking system — with no time order between Child 1, 2, 3, and 4 — which working correlation matrix fits best?",
+        correctMat: "exchangeable",
+        options: [
+          {
+            id: "independence",
+            text: "Independence — assume toddlers in the same clinic are uncorrelated.",
+            error: "Common error: ignoring shared clinic clustering.",
+            fb: "Toddlers attending the same clinic share staff, reminders, and local access, creating positive correlation (~0.55). Independence leaves efficiency on the table and produces a misleading naive SE."
+          },
+          {
+            id: "exchangeable",
+            text: "Exchangeable (compound symmetry) — one common correlation alpha between any two toddlers in a clinic.",
+            correct: true,
+            fb: "Exactly right. When cluster members have no natural time ordering (swapping Child 2 and Child 4 changes nothing), every pair shares the same expected correlation. Using just 1 parameter achieves 100% relative efficiency."
+          },
+          {
+            id: "ar1",
+            text: "Autoregressive AR(1) — correlation shrinks from Child 1 to Child 4.",
+            error: "Common error: applying a longitudinal decay matrix to unordered data.",
+            fb: "Child IDs inside a clinic are arbitrary labels, not equally spaced dates. There is no reason Child 1 and Child 2 should be more correlated than Child 1 and Child 4."
+          },
+          {
+            id: "unstructured",
+            text: "Unstructured — estimate all 6 separate pairwise correlations.",
+            error: "Common error: over-parameterising a symmetric cross-sectional cluster.",
+            fb: "All 6 child pairs are conceptually identical, so estimating 6 separate parameters wastes degrees of freedom with K = 40 clinics when 1 parameter (Exchangeable) matches the design."
+          }
+        ]
+      },
+      bp: {
+        id: "bp",
+        label: "Scenario B",
+        title: "Weekly Blood Pressure Telemonitoring",
+        desc: "<strong>Dataset description (simulated teaching data):</strong> Longitudinal cohort of <strong>K = 60</strong> adults with hypertension measured every 4 weeks at <strong>T = 4</strong> equally spaced visits (Weeks 0, 4, 8, 12; 240 observations). Outcome: systolic blood pressure (mmHg). Exposure: home medication adherence score varying across visits. Adjacent readings correlate strongly (<span class=\"math\">&rho; = 0.70</span>) and decay with lag.",
+        T: 4,
+        K: 60,
+        labels: ["Wk 0", "Wk 4", "Wk 8", "Wk 12"],
+        shortLabels: ["W0", "W4", "W8", "W12"],
+        clusterMode: "line",
+        trueType: "ar1",
+        trueAlpha: 0.70,
+        trueBeta: -4.2,
+        sigma2: 110,
+        xProfiles: [
+          [0, 1, 1, 0],
+          [0, 0, 1, 1],
+          [1, 1, 0, 0],
+          [0, 1, 0, 1],
+          [1, 0, 1, 1]
+        ],
+        trueCustom: {},
+        question: "Visits are equally spaced (every 4 weeks) and readings closer in time share much stronger correlation than readings 12 weeks apart. Which working correlation structure best captures this with the fewest parameters?",
+        correctMat: "ar1",
+        options: [
+          {
+            id: "independence",
+            text: "Independence — ignore correlation between repeat BP readings.",
+            error: "Common error: treating repeated measures as independent people.",
+            fb: "Repeating measurements on the same adult produces strong correlation (0.70 at 4 weeks). Independence sacrifices substantial efficiency and makes the naive SE inaccurate."
+          },
+          {
+            id: "exchangeable",
+            text: "Exchangeable — assume Week 0 & Week 4 correlate as strongly as Week 0 & Week 12.",
+            error: "Common error: assuming constant correlation across time lags.",
+            fb: "In longitudinal data, nearby readings track more closely (0.70) than distant readings (0.70^3 = 0.34). Exchangeable misses this time decay and loses efficiency."
+          },
+          {
+            id: "ar1",
+            text: "Autoregressive AR(1) — correlation decays geometrically by lag (alpha, alpha^2, alpha^3).",
+            correct: true,
+            fb: "Spot on. Equally spaced visits with decaying correlation are the textbook match for AR(1): just 1 parameter captures 0.70, 0.49, and 0.34 cleanly and hits 100% relative efficiency."
+          },
+          {
+            id: "unstructured",
+            text: "Unstructured — estimate all 6 pairwise correlations separately.",
+            error: "Common error: choosing a heavy 6-parameter matrix when 1 parameter suffices.",
+            fb: "Unstructured can approximate AR(1), yet it estimates 6 separate parameters instead of 1. With K = 60 adults and clean geometric decay, AR(1) is more parsimonious and stable."
+          }
+        ]
+      },
+      maternal: {
+        id: "maternal",
+        label: "Scenario C",
+        title: "Maternal Health Cohort",
+        desc: "<strong>Dataset description (simulated teaching data):</strong> Prospective cohort of <strong>K = 250</strong> pregnant women assessed at <strong>T = 3</strong> biologically distinct, unequally spaced milestones: Booking (12 wks gestation), Postnatal (6 wks after birth), and Toddler Check (24 mths; 750 observations). Outcome: wellbeing score (0–100). Exposure: community support access varying by milestone. Pairwise correlations are unequal (0.55, 0.14, 0.28).",
+        T: 3,
+        K: 250,
+        labels: ["12w gest.", "6w post.", "24m check"],
+        shortLabels: ["12w", "6w", "24m"],
+        clusterMode: "line",
+        trueType: "unstructured",
+        trueAlpha: 0.35,
+        trueBeta: 3.1,
+        sigma2: 64,
+        xProfiles: [
+          [0, 1, 0],
+          [0, 0, 1],
+          [1, 1, 0],
+          [0, 1, 1],
+          [1, 0, 1]
+        ],
+        trueCustom: { "0-1": 0.55, "0-2": 0.14, "1-2": 0.28 },
+        question: "The study has only T = 3 irregularly spaced, biologically distinct milestones with a large sample (K = 250), and the correlation patterns differ between pairs. Which working correlation structure is most appropriate?",
+        correctMat: "unstructured",
+        options: [
+          {
+            id: "independence",
+            text: "Independence — treat the three life stages as unrelated.",
+            error: "Common error: assuming different milestones carry zero within-person correlation.",
+            fb: "The same woman is measured three times, with a moderate correlation (0.55) between pregnancy and 6 weeks postnatal. Independence ignores this completely."
+          },
+          {
+            id: "exchangeable",
+            text: "Exchangeable — force all three milestone pairs to share one correlation.",
+            error: "Common error: forcing equal correlation onto very different time gaps.",
+            fb: "Pregnancy to 6 weeks postnatal (0.55) correlates much more tightly than pregnancy to 24 months (0.14). One shared correlation misrepresents the pattern."
+          },
+          {
+            id: "ar1",
+            text: "Autoregressive AR(1) — treat the three milestones as equally spaced.",
+            error: "Common error: using AR(1) when time intervals are unequal.",
+            fb: "AR(1) assumes equal spacing so adjacent lags share one constant correlation. Here the intervals are roughly 7.5 months then 22.5 months, so lag-1 correlations differ sharply (0.55 vs 0.28) and AR(1) does not fit."
+          },
+          {
+            id: "unstructured",
+            text: "Unstructured — estimate each of the 3 pairwise correlations freely.",
+            correct: true,
+            fb: "Correct. Because T = 3 means only 3 correlation parameters (T(T-1)/2 = 3) and K = 250 is large, Unstructured easily captures the unequal correlations (0.55, 0.28, 0.14) without risking instability."
+          }
+        ]
+      }
+    };
+
+    var S2_DIAG_OPTS = [
+      {
+        id: "biased",
+        text: "Both the slope estimate beta-hat and the robust SE become severely biased.",
+        error: "Common error: confusing naive SE failure with bias in beta-hat.",
+        fb: "If the mean model is correctly specified, GEE point estimates remain consistent (unbiased in large samples) even when the working correlation is wrong, and the sandwich SE adjusts to remain valid for K = 60."
+      },
+      {
+        id: "unbiased_valid",
+        text: "The slope estimate stays consistent (unbiased) and the robust SE stays valid — though slightly wider (less efficient) than AR(1).",
+        correct: true,
+        fb: "Exactly right. That is the core safeguard of GEE: with large K and a correct mean model, wrong working correlation costs statistical efficiency (wider CI) and breaks the naive SE, while keeping beta-hat consistent and the robust SE valid."
+      },
+      {
+        id: "narrower",
+        text: "The robust SE becomes artificially narrower than AR(1), exaggerating significance.",
+        error: "Common error: mixing up the naive SE with the robust sandwich SE.",
+        fb: "It is the naive (model-based) SE that can be artificially too narrow when positive correlation is ignored. The robust sandwich SE accounts for the actual correlation and is generally wider than the optimal AR(1) SE."
+      }
+    ];
+
+    var S3_BRIEFS = [
+      {
+        id: "policy",
+        title: "State-wide smoke-free workplace policy",
+        dataset: "Simulated policy dataset: K = 80 suburbs, 25 adults sampled per suburb (2,000 observations). Binary outcome: daily smoking (yes/no). Policy makers want the average change in population smoking odds across suburbs, with no plan to predict specific suburbs.",
+        question: "Which approach directly answers the policy maker's question?",
+        answer: "gee",
+        simLink: "logit",
+        simMiss: "complete",
+        opts: [
+          {
+            id: "gee",
+            text: "GEE (Marginal model)",
+            correct: true,
+            fb: "Right choice. Policy makers need the population-averaged effect across all suburbs. GEE directly estimates the marginal odds ratio without assuming a Normal distribution for suburb random effects, and K = 80 easily supports the robust sandwich SE."
+          },
+          {
+            id: "glmm",
+            text: "GLMM (Mixed model)",
+            error: "Common error: choosing GLMM solely because data are binary and clustered.",
+            fb: "Both GEE and GLMM handle binary clustered data. However, GLMM estimates a suburb-specific (conditional) odds ratio — comparing someone to themselves inside the same suburb — rather than the population-wide policy odds ratio asked for here."
+          },
+          {
+            id: "both",
+            text: "Both give the same slope estimate",
+            error: "Common error: forgetting non-collapsibility for binary logit outcomes.",
+            fb: "With a binary outcome and logit link, GEE and GLMM only give the same slope if suburb random-effect variance is zero. When suburbs vary in baseline smoking, the marginal GEE OR is attenuated closer to 1.0."
+          }
+        ]
+      },
+      {
+        id: "patient",
+        title: "Personalised hospital readmission prediction",
+        dataset: "Simulated clinical cohort: K = 120 patients discharged after heart failure across 4 follow-up quarters. Binary outcome: 30-day readmission. Clinicians want to estimate each specific patient's personal risk trajectory using their baseline frailty (u_i).",
+        question: "Which modelling approach is required here?",
+        answer: "glmm",
+        simLink: "logit",
+        simMiss: "complete",
+        opts: [
+          {
+            id: "gee",
+            text: "GEE (Marginal model)",
+            error: "Common error: expecting GEE to produce subject-specific random effects.",
+            fb: "GEE treats within-person correlation as a nuisance parameter and does not estimate individual random intercepts (u_i), so it cannot generate personalised patient frailty predictions."
+          },
+          {
+            id: "glmm",
+            text: "GLMM (Mixed model)",
+            correct: true,
+            fb: "Correct. Mixed models explicitly estimate each patient's random effect (u_i), letting clinicians predict subject-specific risk trajectories and quantify between-patient variation (sigma_u)."
+          },
+          {
+            id: "both",
+            text: "Both give the same slope estimate",
+            error: "Common error: assuming GEE and GLMM share identical slopes for logit models.",
+            fb: "Not only do the slopes differ under the logit link when patients vary in frailty, GEE cannot estimate individual random intercepts (u_i) at all."
+          }
+        ]
+      },
+      {
+        id: "hba1c",
+        title: "Rural diabetes HbA1c linear change",
+        dataset: "Simulated trial: K = 100 adults with Type 2 diabetes followed at 4 quarterly clinics with complete follow-up. Continuous outcome: HbA1c (%) fitted with an identity link. Compare the fixed-effect treatment slope between GEE (exchangeable) and a random-intercept linear mixed model.",
+        question: "How do the fixed-effect slope estimates compare?",
+        answer: "both",
+        simLink: "identity",
+        simMiss: "complete",
+        opts: [
+          {
+            id: "gee",
+            text: "GEE produces a noticeably smaller slope",
+            error: "Common error: applying logit-link attenuation to a linear model.",
+            fb: "Attenuation only occurs for non-linear links like logit. With an identity link on continuous HbA1c and complete data, averaging straight individual lines preserves the exact same slope."
+          },
+          {
+            id: "glmm",
+            text: "GLMM produces a noticeably larger slope",
+            error: "Common error: assuming mixed models always have larger slopes than GEE.",
+            fb: "Toggle the simulation above to Continuous (Identity) to see both lines align: with complete balanced data and an identity link, the marginal and conditional slopes coincide."
+          },
+          {
+            id: "both",
+            text: "Both give the same slope estimate",
+            correct: true,
+            fb: "Spot on. For a continuous outcome with an identity link and complete balanced data, the fixed-effect slope from GEE (exchangeable) and a random-intercept linear mixed model are identical (beta_1M = beta_1C)."
+          }
+        ]
+      },
+      {
+        id: "dropout",
+        title: "Respiratory trial with MAR dropout",
+        dataset: "Simulated longitudinal study: K = 90 adults monitored across 4 visits. Patients who recorded poorer symptom scores at Visit 2 are much more likely to drop out before Visits 3 and 4 (Missing At Random, MAR). Compare standard unweighted GEE with likelihood-based GLMM.",
+        question: "Which standard (unweighted) model stays unbiased under MAR dropout?",
+        answer: "glmm",
+        simLink: "identity",
+        simMiss: "mar",
+        opts: [
+          {
+            id: "gee",
+            text: "Standard unweighted GEE",
+            error: "Common error: assuming standard GEE handles MAR dropout automatically.",
+            fb: "Toggle MAR dropout above to see the bias: because standard unweighted GEE only uses observed visits without conditioning on the full likelihood, losing sicker patients pulls its mean line artificially upward. Fixing GEE under MAR requires inverse-probability weighting (IPW-GEE)."
+          },
+          {
+            id: "glmm",
+            text: "Likelihood-based GLMM (mixed model)",
+            correct: true,
+            fb: "Correct. Because GLMM uses full maximum likelihood over the observed history (including Visit 2 values predicting dropout), it remains unbiased under MAR (assuming the model is correctly specified). Unweighted GEE requires MCAR."
+          },
+          {
+            id: "both",
+            text: "Both stay unbiased automatically",
+            error: "Common error: overlooking missing-data assumptions when comparing GEE and GLMM.",
+            fb: "Standard GEE relies on quasi-likelihood and requires MCAR to avoid bias when dropout depends on prior outcomes. Full-likelihood GLMM handles MAR natively; GEE needs IPW weights to do the same."
+          }
+        ]
+      }
+    ];
+
+    /* Representative 12 patients for Stage 3 SVG simulation */
+    var S3_PATIENTS = [
+      { id: 1, u: -1.45, marDrop: true,  label: "P1" },
+      { id: 2, u: -1.10, marDrop: true,  label: "P2" },
+      { id: 3, u: -0.82, marDrop: true,  label: "P3" },
+      { id: 4, u: -0.58, marDrop: true,  label: "P4" },
+      { id: 5, u: -0.30, marDrop: false, label: "P5" },
+      { id: 6, u: -0.05, marDrop: false, label: "P6" },
+      { id: 7, u:  0.22, marDrop: false, label: "P7" },
+      { id: 8, u:  0.48, marDrop: false, label: "P8" },
+      { id: 9, u:  0.76, marDrop: false, label: "P9" },
+      { id: 10, u: 1.05, marDrop: false, label: "P10" },
+      { id: 11, u: 1.28, marDrop: false, label: "P11" },
+      { id: 12, u: 1.55, marDrop: false, label: "P12" }
+    ];
+
+    /* =====================================================================
+       4. APPLICATION STATE (PURE IN-MEMORY, NO STORAGE/TRACKING)
+       ===================================================================== */
+    function initialState() {
+      return {
+        view: "start",
+        // Stage 1
+        s1Link: "logit",
+        s1Sigma: 1.8,
+        s1Beta1: 1.6,
+        s1Beta0: -0.8,
+        s1IdBeta1: 35,
+        s1Slice: false,
+        s1SelA: null,
+        s1SolvedA: false,
+        s1TriesA: 0,
+        s1SelB: null,
+        s1SolvedB: false,
+        s1TriesB: 0,
+        // Stage 2
+        s2Scen: "clinics",
+        s2Mat: "independence",
+        s2Alpha: 0.50,
+        s2Custom: { "0-1": 0.40, "0-2": 0.25, "0-3": 0.15, "1-2": 0.40, "1-3": 0.25, "2-3": 0.40 },
+        s2RevealTrue: { clinics: false, bp: false, maternal: false },
+        s2Sel: { clinics: null, bp: null, maternal: null },
+        s2Solved: { clinics: false, bp: false, maternal: false },
+        s2DiagSel: null,
+        s2DiagSolved: false,
+        // Stage 3
+        s3Link: "logit",
+        s3Miss: "complete",
+        s3SelectedPatient: 7,
+        s3BriefIdx: 0,
+        s3Sel: [null, null, null, null],
+        s3Solved: [false, false, false, false],
+        s3ShowTable: false
+      };
+    }
+
+    var state = initialState();
+
+    /* =====================================================================
+       5. DOM UTILITIES
+       ===================================================================== */
+    function $(id) { return document.getElementById(id); }
+
+    function svgEl(tag, attrs, text) {
+      var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          el.setAttribute(k, attrs[k]);
+        });
+      }
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    function clearEl(el) {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+
+    /* =====================================================================
+       6. NAVIGATION & TOP BAR
+       ===================================================================== */
+    function goTo(viewId) {
+      state.view = viewId;
+      document.querySelectorAll(".view").forEach(function (v) {
+        v.classList.toggle("active", v.id === "view-" + viewId);
+      });
+      var nav = $("stageNav");
+      nav.style.display = (viewId === "start") ? "none" : "flex";
+      document.querySelectorAll(".stage-tab").forEach(function (t) {
+        t.classList.toggle("active", t.dataset.goto === viewId);
+      });
+      updateCheckmarks();
+      if (viewId === "stage1") renderStage1();
+      if (viewId === "stage2") renderStage2();
+      if (viewId === "stage3") renderStage3();
+      if (viewId === "summary") renderSummary();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateCheckmarks() {
+      var s1Done = state.s1SolvedA && state.s1SolvedB;
+      var s2Done = state.s2Solved.clinics && state.s2Solved.bp && state.s2Solved.maternal && state.s2DiagSolved;
+      var s3Done = state.s3Solved.every(Boolean);
+      $("chk-stage1").textContent = s1Done ? "\u2713" : "";
+      $("chk-stage2").textContent = s2Done ? "\u2713" : "";
+      $("chk-stage3").textContent = s3Done ? "\u2713" : "";
+    }
+
+    /* =====================================================================
+       7. STAGE 1 — RENDERING & INTERACTION
+       ===================================================================== */
+    function renderOptionsList(containerId, items, selectedId, solved, isCorrectLock, onSelect) {
+      var wrap = $(containerId);
+      clearEl(wrap);
+      var letters = ["A", "B", "C", "D"];
+      items.forEach(function (opt, idx) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt-btn";
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", selectedId === opt.id ? "true" : "false");
+        if (selectedId === opt.id) btn.classList.add("selected");
+        if (solved && opt.correct) btn.classList.add("is-correct");
+        if (isCorrectLock && selectedId === opt.id && !opt.correct) btn.classList.add("is-wrong");
+        if (solved) btn.disabled = true;
+
+        var badge = document.createElement("span");
+        badge.className = "opt-letter";
+        badge.textContent = (solved && opt.correct) ? "\u2713" : (isCorrectLock && selectedId === opt.id && !opt.correct ? "\u2715" : letters[idx]);
+
+        var txt = document.createElement("span");
+        txt.textContent = opt.text;
+
+        btn.appendChild(badge);
+        btn.appendChild(txt);
+        btn.addEventListener("click", function () {
+          if (!solved) onSelect(opt.id);
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderStage1() {
+      var isLogit = state.s1Link === "logit";
+      $("s1LinkLogit").classList.toggle("active", isLogit);
+      $("s1LinkIdentity").classList.toggle("active", !isLogit);
+
+      if (isLogit) {
+        $("s1DatasetDesc").innerHTML = '<strong>Dataset description (simulated teaching data):</strong> Community Asthma Control Study &mdash; 200 adults followed over 4 six-monthly clinic visits (800 observations). Outcome: <em>symptom_free</em> (1 = well-controlled asthma, 0 = poorly controlled). Exposure: free preventer inhaler programme (1) vs usual care (0). People vary in baseline risk (<span class="math">u<sub>i</sub> &sim; N(0, &sigma;<sub>u</sub><sup>2</sup>)</span>).';
+        $("s1VisualTitle").textContent = "Predicted probability of well-controlled asthma";
+        $("s1Beta1Label").innerHTML = 'Conditional treatment effect (<span class="math">&beta;<sub>1C</sub></span>, log-odds)';
+        $("s1Beta1").min = "0.4";
+        $("s1Beta1").max = "2.4";
+        $("s1Beta1").step = "0.1";
+        $("s1Beta1").value = String(state.s1Beta1);
+        $("s1Beta1Val").textContent = state.s1Beta1.toFixed(2);
+        $("s1Beta1Ticks").innerHTML = "<span>0.4</span><span>1.4</span><span>2.4</span>";
+        $("s1Beta0Row").style.display = "grid";
+        $("s1Beta0").value = String(state.s1Beta0);
+        $("s1Beta0Val").textContent = state.s1Beta0.toFixed(2);
+        $("s1LinkInsight").style.display = "none";
+      } else {
+        $("s1DatasetDesc").innerHTML = '<strong>Dataset description (simulated teaching data):</strong> Same 200 adults across 4 visits, now measuring a <strong>continuous</strong> outcome: Peak Expiratory Flow (L/min), modelled with an <strong>identity link</strong>. Baseline flow averages 360 L/min with random intercepts <span class="math">u<sub>i</sub> &sim; N(0, (35&sigma;<sub>u</sub>)<sup>2</sup>)</span>.';
+        $("s1VisualTitle").textContent = "Predicted peak expiratory flow (L/min)";
+        $("s1Beta1Label").innerHTML = 'Conditional treatment effect (<span class="math">&beta;<sub>1C</sub></span>, L/min)';
+        $("s1Beta1").min = "10";
+        $("s1Beta1").max = "60";
+        $("s1Beta1").step = "5";
+        $("s1Beta1").value = String(state.s1IdBeta1);
+        $("s1Beta1Val").textContent = "+" + state.s1IdBeta1.toFixed(0) + " L/min";
+        $("s1Beta1Ticks").innerHTML = "<span>+10</span><span>+35</span><span>+60</span>";
+        $("s1Beta0Row").style.display = "none";
+        $("s1LinkInsight").style.display = state.s1SolvedA ? "block" : "none";
+      }
+
+      $("s1Sigma").value = String(state.s1Sigma);
+      $("s1SigmaVal").textContent = state.s1Sigma.toFixed(2);
+
+      // Lock sliders until Challenge 1A is solved
+      var unlocked = state.s1SolvedA;
+      $("s1SliderLock").style.display = unlocked ? "none" : "block";
+      $("s1Controls").style.opacity = unlocked ? "1" : "0.55";
+      $("s1Sigma").disabled = !unlocked;
+      $("s1Beta1").disabled = !unlocked;
+      $("s1Beta0").disabled = !unlocked;
+      $("s1SliceBtn").disabled = !unlocked;
+      $("s1SliceBtn").textContent = state.s1Slice ? "Hide averaging slices" : "Highlight averaging at x = 0 and 1";
+
+      // Update exact prompt OR for default parameters
+      var defRes = exactMarginalOR(-0.8, 1.6, 1.8);
+      $("s1ExactOrPrompt").textContent = defRes.orM.toFixed(2);
+
+      // Metrics strip
+      if (isLogit) {
+        var res = exactMarginalOR(state.s1Beta0, state.s1Beta1, state.s1Sigma);
+        var zlaB = state.s1Beta1 / Math.sqrt(1 + ZLA_C2 * state.s1Sigma * state.s1Sigma);
+        var zlaOR = Math.exp(zlaB);
+        var ratio = res.betaM / state.s1Beta1;
+
+        $("s1m1Label").innerHTML = 'Conditional OR (<span class="math">u<sub>i</sub>=0</span>)';
+        $("s1m1Val").textContent = Math.exp(state.s1Beta1).toFixed(2);
+        $("s1m1Sub").innerHTML = "&beta;<sub>1C</sub> = " + state.s1Beta1.toFixed(2);
+
+        $("s1m2Label").textContent = "Marginal OR (GEE)";
+        $("s1m2Val").textContent = unlocked ? res.orM.toFixed(2) : "?";
+        $("s1m2Sub").innerHTML = unlocked ? ("&beta;<sub>1M</sub> = " + res.betaM.toFixed(2) + " (exact)") : "Submit prediction 1A";
+
+        $("s1m3Label").textContent = "ZLA approximation";
+        $("s1m3Val").textContent = unlocked ? zlaOR.toFixed(2) : "?";
+        $("s1m3Sub").innerHTML = unlocked ? ("&beta;<sub>1M</sub> &approx; " + zlaB.toFixed(2)) : '<span class="math">&beta;<sub>C</sub> / &radic;(1 + 0.346&sigma;<sub>u</sub><sup>2</sup>)</span>';
+
+        $("s1m4Label").textContent = "Marginal / Conditional";
+        $("s1m4Val").textContent = unlocked ? ratio.toFixed(2) + "\u00d7" : "?";
+        $("s1m4Sub").textContent = unlocked ? (state.s1Sigma > 0.05 ? "Log-odds attenuated" : "No heterogeneity") : "Slope ratio";
+      } else {
+        $("s1m1Label").innerHTML = 'Conditional slope (<span class="math">u<sub>i</sub>=0</span>)';
+        $("s1m1Val").textContent = "+" + state.s1IdBeta1.toFixed(1);
+        $("s1m1Sub").textContent = "L/min difference";
+
+        $("s1m2Label").textContent = "Marginal slope (GEE)";
+        $("s1m2Val").textContent = unlocked ? "+" + state.s1IdBeta1.toFixed(1) : "?";
+        $("s1m2Sub").textContent = unlocked ? "Exact match (no attenuation)" : "Submit prediction 1A";
+
+        $("s1m3Label").textContent = "Between-person SD";
+        $("s1m3Val").textContent = (state.s1Sigma * 35).toFixed(0);
+        $("s1m3Sub").textContent = "L/min random intercept";
+
+        $("s1m4Label").textContent = "Marginal / Conditional";
+        $("s1m4Val").textContent = unlocked ? "1.00\u00d7" : "?";
+        $("s1m4Sub").textContent = unlocked ? "Identical slopes" : "Slope ratio";
+      }
+
+      // Draw SVG plot
+      drawStage1Plot(unlocked);
+
+      // Render Challenge 1A & 1B options
+      var wrongA = !state.s1SolvedA && state.s1FbAOpen;
+      renderOptionsList("s1OptsA", S1_OPTS_A, state.s1SelA, state.s1SolvedA, wrongA, function (id) {
+        state.s1SelA = id;
+        state.s1FbAOpen = false;
+        $("s1FbA").className = "feedback";
+        $("s1RetryA").style.display = "none";
+        $("s1CheckA").disabled = false;
+        renderStage1();
+      });
+      $("s1CheckA").disabled = state.s1SolvedA || !state.s1SelA;
+
+      var wrongB = !state.s1SolvedB && state.s1FbBOpen;
+      renderOptionsList("s1OptsB", S1_OPTS_B, state.s1SelB, state.s1SolvedB, wrongB, function (id) {
+        state.s1SelB = id;
+        state.s1FbBOpen = false;
+        $("s1FbB").className = "feedback";
+        $("s1RetryB").style.display = "none";
+        $("s1CheckB").disabled = false;
+        renderStage1();
+      });
+      $("s1CheckB").disabled = state.s1SolvedB || !state.s1SelB;
+
+      // Progress text
+      var doneCount = (state.s1SolvedA ? 1 : 0) + (state.s1SolvedB ? 1 : 0);
+      $("s1ProgressNote").textContent = "Challenges completed in Stage 1: " + doneCount + " of 2";
+    }
+
+    function drawStage1Plot(revealed) {
+      var svg = $("s1Svg");
+      clearEl(svg);
+      var isLogit = state.s1Link === "logit";
+      var padL = 56, padR = 26, padT = 26, padB = 48;
+      var W = 640, H = 360;
+      var pw = W - padL - padR, ph = H - padT - padB;
+
+      function xToPx(x) { return padL + x * pw; }
+      function yToPx(val) {
+        if (isLogit) return padT + (1 - val) * ph;
+        var minY = 210, maxY = 560;
+        return padT + (1 - Math.max(0, Math.min(1, (val - minY) / (maxY - minY)))) * ph;
+      }
+
+      // Grid lines
+      var ticks = isLogit ? [0, 0.25, 0.5, 0.75, 1] : [250, 320, 390, 460, 530];
+      ticks.forEach(function (t) {
+        var py = yToPx(t);
+        svg.appendChild(svgEl("line", { x1: padL, y1: py, x2: W - padR, y2: py, stroke: "#e2e8f0", "stroke-width": 1 }));
+        svg.appendChild(svgEl("text", {
+          x: padL - 10, y: py + 4, "text-anchor": "end",
+          "font-size": 11, fill: "#64748b", "font-family": "ui-monospace, monospace"
+        }, isLogit ? (Math.round(t * 100) + "%") : String(t)));
+      });
+
+      // Vertical reference lines at x=0 and x=1 (Wait: domain x in [-0.35, 1.35] so curves show full sigmoid!)
+      var xMin = -0.5, xMax = 1.5;
+      function xd(x) { return padL + ((x - xMin) / (xMax - xMin)) * pw; }
+
+      [0, 1].forEach(function (xv) {
+        var px = xd(xv);
+        svg.appendChild(svgEl("line", { x1: px, y1: padT, x2: px, y2: H - padB, stroke: "#cbd5e1", "stroke-width": 1.2, "stroke-dasharray": "4 4" }));
+        svg.appendChild(svgEl("text", {
+          x: px, y: H - padB + 20, "text-anchor": "middle",
+          "font-size": 11.5, "font-weight": 600, fill: "#334155"
+        }, xv === 0 ? "x = 0 (Usual care)" : "x = 1 (Preventer)"));
+      });
+
+      // Axes frame
+      svg.appendChild(svgEl("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: "#94a3b8", "stroke-width": 1.4 }));
+      svg.appendChild(svgEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "#94a3b8", "stroke-width": 1.4 }));
+      svg.appendChild(svgEl("text", {
+        x: 16, y: padT + ph / 2, "text-anchor": "middle",
+        "font-size": 11.5, fill: "#475569", transform: "rotate(-90 16 " + (padT + ph / 2) + ")"
+      }, isLogit ? "Probability of control" : "Peak flow (L/min)"));
+
+      // Individual random-intercept z-quantiles (symmetric normal spread)
+      var zList = [-2.0, -1.5, -1.15, -0.85, -0.58, -0.32, -0.1, 0.1, 0.32, 0.58, 0.85, 1.15, 1.5, 2.0];
+      var steps = 40;
+
+      function buildPath(fn) {
+        var d = "";
+        for (var i = 0; i <= steps; i++) {
+          var xv = xMin + (xMax - xMin) * (i / steps);
+          var px = xd(xv);
+          var py = yToPx(fn(xv));
+          d += (i === 0 ? "M" : "L") + px.toFixed(1) + "," + py.toFixed(1);
+        }
+        return d;
+      }
+
+      // Draw individual curves
+      zList.forEach(function (z) {
+        var pathD = buildPath(function (xv) {
+          if (isLogit) return expit(state.s1Beta0 + state.s1Beta1 * xv + state.s1Sigma * z);
+          return 360 + state.s1IdBeta1 * xv + (state.s1Sigma * 35) * z;
+        });
+        svg.appendChild(svgEl("path", {
+          d: pathD, fill: "none", stroke: "#4338ca", "stroke-width": 1.25, opacity: state.s1Sigma > 0.05 ? 0.23 : 0.08
+        }));
+      });
+
+      // Typical conditional curve (u_i = 0)
+      var condD = buildPath(function (xv) {
+        if (isLogit) return expit(state.s1Beta0 + state.s1Beta1 * xv);
+        return 360 + state.s1IdBeta1 * xv;
+      });
+      svg.appendChild(svgEl("path", {
+        d: condD, fill: "none", stroke: "#4338ca", "stroke-width": 2.6, "stroke-dasharray": "7 5"
+      }));
+
+      // Conditional endpoints
+      [0, 1].forEach(function (xv) {
+        var yVal = isLogit ? expit(state.s1Beta0 + state.s1Beta1 * xv) : (360 + state.s1IdBeta1 * xv);
+        svg.appendChild(svgEl("circle", {
+          cx: xd(xv), cy: yToPx(yVal), r: 4.5, fill: "#4338ca", stroke: "#ffffff", "stroke-width": 1.5
+        }));
+      });
+
+      if (!revealed) {
+        // Question overlay prompting commitment first
+        svg.appendChild(svgEl("rect", {
+          x: padL + pw * 0.22, y: padT + ph * 0.36, width: pw * 0.56, height: 54, rx: 10,
+          fill: "rgba(255,255,255,0.92)", stroke: "#99f6e4", "stroke-width": 1.6
+        }));
+        svg.appendChild(svgEl("text", {
+          x: padL + pw * 0.5, y: padT + ph * 0.36 + 24, "text-anchor": "middle",
+          "font-size": 12.5, "font-weight": 700, fill: "#0f766e"
+        }, "Where will the population-averaged (GEE) curve sit?"));
+        svg.appendChild(svgEl("text", {
+          x: padL + pw * 0.5, y: padT + ph * 0.36 + 42, "text-anchor": "middle",
+          "font-size": 11, fill: "#475569"
+        }, "Commit to Challenge 1A on the right to reveal it."));
+        return;
+      }
+
+      // Draw revealed marginal curve
+      var margD = buildPath(function (xv) {
+        if (isLogit) return exactMarginalProb(state.s1Beta0, state.s1Beta1, xv, state.s1Sigma);
+        return 360 + state.s1IdBeta1 * xv;
+      });
+      svg.appendChild(svgEl("path", {
+        d: margD, fill: "none", stroke: "#0f766e", "stroke-width": 3.8, "stroke-linecap": "round"
+      }));
+
+      // Marginal endpoint markers + labels
+      [0, 1].forEach(function (xv) {
+        var mv = isLogit ? exactMarginalProb(state.s1Beta0, state.s1Beta1, xv, state.s1Sigma) : (360 + state.s1IdBeta1 * xv);
+        var px = xd(xv), py = yToPx(mv);
+        if (state.s1Slice) {
+          // Highlight individual dots being averaged vertically
+          zList.forEach(function (z) {
+            var yInd = isLogit ? expit(state.s1Beta0 + state.s1Beta1 * xv + state.s1Sigma * z) : (360 + state.s1IdBeta1 * xv + state.s1Sigma * 35 * z);
+            svg.appendChild(svgEl("circle", {
+              cx: px, cy: yToPx(yInd), r: 3.1, fill: "#6366f1", opacity: 0.65
+            }));
+          });
+          // Vertical bracket highlight
+          svg.appendChild(svgEl("line", {
+            x1: px, y1: padT + 8, x2: px, y2: H - padB - 8,
+            stroke: "#0f766e", "stroke-width": 2, opacity: 0.25
+          }));
+        }
+        svg.appendChild(svgEl("circle", {
+          cx: px, cy: py, r: 6, fill: "#0f766e", stroke: "#ffffff", "stroke-width": 2
+        }));
+        var lblTxt = isLogit ? ((mv * 100).toFixed(1) + "%") : (mv.toFixed(0) + " L/min");
+        var offsetX = xv === 0 ? -12 : 12;
+        var anchor = xv === 0 ? "end" : "start";
+        var boxW = isLogit ? 54 : 68;
+        var bx = xv === 0 ? px - boxW - 10 : px + 10;
+        svg.appendChild(svgEl("rect", {
+          x: bx, y: py - 12, width: boxW, height: 22, rx: 5,
+          fill: "#f0fdfa", stroke: "#99f6e4", "stroke-width": 1.1
+        }));
+        svg.appendChild(svgEl("text", {
+          x: px + offsetX + (xv === 0 ? -2 : 2), y: py + 3, "text-anchor": anchor,
+          "font-size": 11, "font-weight": 700, fill: "#0f766e", "font-family": "ui-monospace, monospace"
+        }, lblTxt));
+      });
+    }
+
+    /* =====================================================================
+       8. STAGE 2 — WORKING CORRELATION MATRIX & EXACT SANDWICH SE
+       ===================================================================== */
+    function corrColor(val) {
+      var v = Math.max(0, Math.min(1, Math.abs(val)));
+      // Interpolate pure white (#ffffff) to deep teal (#0f766e)
+      var r = Math.round(255 + (15 - 255) * v);
+      var g = Math.round(255 + (118 - 255) * v);
+      var b = Math.round(255 + (110 - 255) * v);
+      return "rgb(" + r + "," + g + "," + b + ")";
+    }
+
+    function getParamCountText(type, T) {
+      if (type === "independence") return "0 correlation parameters";
+      if (type === "exchangeable") return "1 correlation parameter (\u03b1)";
+      if (type === "ar1") return "1 correlation parameter (\u03b1)";
+      var p = (T * (T - 1)) / 2;
+      return p + " correlation parameters (T(T\u22121)/2)";
+    }
+
+    function renderStage2() {
+      var sc = S2_SCENARIOS[state.s2Scen];
+      var T = sc.T;
+
+      // Tabs active state
+      document.querySelectorAll("[data-scen]").forEach(function (btn) {
+        var active = btn.dataset.scen === state.s2Scen;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      $("s2DatasetDesc").innerHTML = sc.desc;
+      $("s2ParamMeta").textContent = getParamCountText(state.s2Mat, T);
+
+      document.querySelectorAll("[data-mat]").forEach(function (btn) {
+        btn.classList.toggle("active", btn.dataset.mat === state.s2Mat);
+      });
+
+      // Reveal true button unlocked once scenario solved
+      var solved = state.s2Solved[sc.id];
+      $("s2RevealTrueBtn").disabled = !solved;
+      $("s2RevealTrueBtn").textContent = state.s2RevealTrue[sc.id] ? "Hide true correlations" : "Compare with true correlations";
+
+      // Alpha vs unstructured controls
+      $("s2AlphaBlock").style.display = (state.s2Mat === "exchangeable" || state.s2Mat === "ar1") ? "grid" : "none";
+      $("s2AlphaSlider").value = String(state.s2Alpha);
+      $("s2AlphaVal").textContent = state.s2Alpha.toFixed(2);
+
+      var unstructEl = $("s2UnstructBlock");
+      if (state.s2Mat === "unstructured") {
+        unstructEl.style.display = "grid";
+        clearEl(unstructEl);
+        for (var i = 0; i < T; i++) {
+          for (var j = i + 1; j < T; j++) {
+            (function (r, c) {
+              var key = r + "-" + c;
+              var cur = state.s2Custom[key] !== undefined ? state.s2Custom[key] : 0.30;
+              var row = document.createElement("div");
+              row.className = "slider-row";
+              var lblLine = document.createElement("div");
+              lblLine.className = "slider-label-line";
+              lblLine.style.fontSize = "0.78rem";
+              var lb = document.createElement("label");
+              lb.setAttribute("for", "un-" + key);
+              lb.innerHTML = "&rho;(" + sc.shortLabels[r] + "," + sc.shortLabels[c] + ")";
+              var vl = document.createElement("span");
+              vl.className = "slider-val";
+              vl.style.fontSize = "0.78rem";
+              vl.textContent = cur.toFixed(2);
+              lblLine.appendChild(lb);
+              lblLine.appendChild(vl);
+
+              var inp = document.createElement("input");
+              inp.type = "range";
+              inp.id = "un-" + key;
+              inp.min = "0";
+              inp.max = "0.80";
+              inp.step = "0.05";
+              inp.value = String(cur);
+              inp.addEventListener("input", function () {
+                var val = parseFloat(inp.value);
+                var old = state.s2Custom[key];
+                state.s2Custom[key] = val;
+                var testM = buildCorrMatrix(T, "unstructured", state.s2Alpha, state.s2Custom);
+                if (!isPosDef(testM)) {
+                  state.s2Custom[key] = old;
+                  inp.value = String(old);
+                  vl.textContent = old.toFixed(2) + " (limit)";
+                  return;
+                }
+                vl.textContent = val.toFixed(2);
+                updateStage2VisualsOnly();
+              });
+              row.appendChild(lblLine);
+              row.appendChild(inp);
+              unstructEl.appendChild(row);
+            })(i, j);
+          }
+        }
+      } else {
+        unstructEl.style.display = "none";
+      }
+
+      // Update challenge card
+      $("s2ChallengeKicker").textContent = sc.label + " \u00b7 Predict before inspecting";
+      $("s2ChallengeQ").textContent = sc.question;
+      var wrong = !solved && state.s2FbOpen;
+      renderOptionsList("s2Opts", sc.options, state.s2Sel[sc.id], solved, wrong, function (id) {
+        state.s2Sel[sc.id] = id;
+        state.s2FbOpen = false;
+        $("s2Fb").className = "feedback";
+        $("s2RetryBtn").style.display = "none";
+        $("s2CheckBtn").disabled = false;
+        renderStage2();
+      });
+      $("s2CheckBtn").disabled = solved || !state.s2Sel[sc.id];
+
+      // Refresh diagnostic Check 2D
+      var dWrong = !state.s2DiagSolved && state.s2DiagFbOpen;
+      renderOptionsList("s2DiagOpts", S2_DIAG_OPTS, state.s2DiagSel, state.s2DiagSolved, dWrong, function (id) {
+        state.s2DiagSel = id;
+        state.s2DiagFbOpen = false;
+        $("s2DiagFb").className = "feedback";
+        $("s2DiagRetry").style.display = "none";
+        $("s2DiagCheck").disabled = false;
+        renderStage2();
+      });
+      $("s2DiagCheck").disabled = state.s2DiagSolved || !state.s2DiagSel;
+
+      updateStage2VisualsOnly();
+
+      var sCount = (state.s2Solved.clinics ? 1 : 0) + (state.s2Solved.bp ? 1 : 0) + (state.s2Solved.maternal ? 1 : 0);
+      $("s2ProgressNote").textContent = "Scenarios solved: " + sCount + " of 3 \u00b7 Check 2D: " + (state.s2DiagSolved ? "solved" : "not yet answered");
+    }
+
+    function updateStage2VisualsOnly() {
+      var sc = S2_SCENARIOS[state.s2Scen];
+      var T = sc.T;
+      var W = buildCorrMatrix(T, state.s2Mat, state.s2Alpha, state.s2Custom);
+      var Rtrue = buildCorrMatrix(T, sc.trueType, sc.trueAlpha, sc.trueCustom);
+      var showTrue = state.s2RevealTrue[sc.id];
+
+      drawMatrixSvg(sc, W, Rtrue, showTrue);
+      drawClusterSvg(sc, W);
+
+      // Exact GLS / sandwich math
+      var Xlist = makeProfiles(T, sc.K, sc.xProfiles);
+      var resW = computeGeeSE(Xlist, Rtrue, W, sc.sigma2);
+      var resOpt = computeGeeSE(Xlist, Rtrue, Rtrue, sc.sigma2);
+
+      if (!resW || !resOpt) {
+        $("s2NaiveSe").textContent = "Invalid";
+        $("s2RobustSe").textContent = "Invalid";
+        $("s2RatioVal").textContent = "\u2014";
+        $("s2EffVal").textContent = "\u2014";
+        return;
+      }
+
+      var ratio = resW.naiveSE / resW.robustSE;
+      var eff = (resOpt.robustVar / resW.robustVar) * 100;
+      var dp = sc.sigma2 > 10 ? 2 : 3;
+
+      $("s2NaiveSe").textContent = resW.naiveSE.toFixed(dp);
+      $("s2RobustSe").textContent = resW.robustSE.toFixed(dp);
+      $("s2RatioVal").textContent = ratio.toFixed(2);
+      $("s2EffVal").textContent = eff.toFixed(0) + "%";
+
+      if (Math.abs(ratio - 1) < 0.04) {
+        $("s2RatioNote").textContent = "Closely matches truth";
+        $("s2NaiveNote").textContent = "Matches robust SE";
+      } else if (ratio < 0.96) {
+        $("s2RatioNote").textContent = "Naive SE too narrow!";
+        $("s2NaiveNote").textContent = "Anti-conservative";
+      } else {
+        $("s2RatioNote").textContent = "Naive SE too wide";
+        $("s2NaiveNote").textContent = "Over-conservative";
+      }
+
+      drawSeComparisonSvg(sc, resW, resOpt);
+    }
+
+    function drawMatrixSvg(sc, W, Rtrue, showTrue) {
+      var svg = $("s2MatrixSvg");
+      clearEl(svg);
+      var T = sc.T;
+      var left = 72, top = 46;
+      var size = T === 4 ? 58 : 74;
+      var gap = 5;
+
+      for (var i = 0; i < T; i++) {
+        svg.appendChild(svgEl("text", {
+          x: left + i * (size + gap) + size / 2, y: top - 12, "text-anchor": "middle",
+          "font-size": 11.5, "font-weight": 600, fill: "#334155"
+        }, sc.labels[i]));
+        svg.appendChild(svgEl("text", {
+          x: left - 10, y: top + i * (size + gap) + size / 2 + 4, "text-anchor": "end",
+          "font-size": 11.5, "font-weight": 600, fill: "#334155"
+        }, sc.labels[i]));
+
+        for (var j = 0; j < T; j++) {
+          var val = W[i][j];
+          var x = left + j * (size + gap);
+          var y = top + i * (size + gap);
+          var textCol = val >= 0.52 ? "#ffffff" : "#0f172a";
+
+          var g = svgEl("g", { class: (i !== j && state.s2Mat === "unstructured") ? "matrix-cell-btn" : "" });
+          g.appendChild(svgEl("rect", {
+            x: x, y: y, width: size, height: size, rx: 8,
+            fill: corrColor(val), stroke: (i === j) ? "#0f766e" : "#cbd5e1", "stroke-width": i === j ? 1.6 : 1
+          }));
+
+          // Symbolic label
+          var sym = "";
+          if (i === j) sym = "1";
+          else if (state.s2Mat === "independence") sym = "0";
+          else if (state.s2Mat === "exchangeable") sym = "\u03b1";
+          else if (state.s2Mat === "ar1") sym = "\u03b1" + (Math.abs(i - j) === 1 ? "" : (Math.abs(i - j) === 2 ? "\u00b2" : "\u00b3"));
+          else sym = "\u03c1" + (Math.min(i, j) + 1) + (Math.max(i, j) + 1);
+
+          g.appendChild(svgEl("text", {
+            x: x + size / 2, y: y + size / 2 - (showTrue && i !== j ? 7 : 3), "text-anchor": "middle",
+            "font-size": 12.5, "font-weight": 700, fill: textCol, "font-family": "Georgia, serif", "font-style": "italic"
+          }, sym));
+          g.appendChild(svgEl("text", {
+            x: x + size / 2, y: y + size / 2 + (showTrue && i !== j ? 7 : 14), "text-anchor": "middle",
+            "font-size": 11, fill: textCol, opacity: 0.92, "font-family": "ui-monospace, monospace"
+          }, val.toFixed(2)));
+
+          if (showTrue && i !== j) {
+            var tv = Rtrue[i][j];
+            var diff = Math.abs(tv - val);
+            g.appendChild(svgEl("rect", {
+              x: x + 6, y: y + size - 19, width: size - 12, height: 15, rx: 4,
+              fill: diff < 0.06 ? "#ecfdf5" : "#fffbeb",
+              stroke: diff < 0.06 ? "#6ee7b7" : "#fcd34d", "stroke-width": 1
+            }));
+            g.appendChild(svgEl("text", {
+              x: x + size / 2, y: y + size - 8, "text-anchor": "middle",
+              "font-size": 9.2, "font-weight": 700, fill: diff < 0.06 ? "#065f46" : "#92400e",
+              "font-family": "ui-monospace, monospace"
+            }, "true " + tv.toFixed(2)));
+          }
+
+          if (i !== j && state.s2Mat === "unstructured") {
+            (function (r, c) {
+              g.addEventListener("click", function () {
+                var a = Math.min(r, c), b = Math.max(r, c);
+                var key = a + "-" + b;
+                var next = ((state.s2Custom[key] || 0.2) + 0.15);
+                if (next > 0.78) next = 0.05;
+                next = Math.round(next * 20) / 20;
+                var old = state.s2Custom[key];
+                state.s2Custom[key] = next;
+                if (!isPosDef(buildCorrMatrix(T, "unstructured", state.s2Alpha, state.s2Custom))) {
+                  state.s2Custom[key] = old;
+                }
+                renderStage2();
+              });
+            })(i, j);
+          }
+
+          svg.appendChild(g);
+        }
+      }
+
+      var caption = showTrue
+        ? "Amber badges mark cells where your working matrix differs from the true correlation."
+        : (state.s2Mat === "unstructured" ? "Click any off-diagonal cell or use sliders below to adjust pairs." : "Darker teal means stronger within-cluster correlation.");
+      svg.appendChild(svgEl("text", {
+        x: 170, y: 298, "text-anchor": "middle", "font-size": 10.5, fill: "#64748b"
+      }, caption));
+    }
+
+    function drawClusterSvg(sc, W) {
+      var svg = $("s2ClusterSvg");
+      clearEl(svg);
+      var T = sc.T;
+      var pts = [];
+
+      if (sc.clusterMode === "ring") {
+        $("s2ClusterLabel").textContent = "Within-clinic observation network (no time order)";
+        var cx = 170, cy = 84, rx = 100, ry = 50;
+        var angles = [-140, -40, 40, 140];
+        for (var i = 0; i < T; i++) {
+          var rad = (angles[i] * Math.PI) / 180;
+          pts.push({ x: cx + Math.cos(rad) * rx, y: cy + Math.sin(rad) * ry });
+        }
+        // Subtle cluster boundary
+        svg.appendChild(svgEl("ellipse", {
+          cx: cx, cy: cy, rx: rx + 26, ry: ry + 20, fill: "#f8fafc", stroke: "#cbd5e1", "stroke-dasharray": "4 4"
+        }));
+      } else {
+        $("s2ClusterLabel").textContent = "Within-person longitudinal timeline";
+        var xStart = 50, xEnd = 290, yBase = 118;
+        var xPositions = T === 4 ? [50, 130, 210, 290] : [55, 135, 290]; // irregular spacing for maternal cohort
+        for (var j = 0; j < T; j++) pts.push({ x: xPositions[j], y: yBase });
+        svg.appendChild(svgEl("line", { x1: xStart - 16, y1: yBase, x2: xEnd + 16, y2: yBase, stroke: "#cbd5e1", "stroke-width": 1.5 }));
+      }
+
+      // Draw arcs proportional to W[i][j]
+      for (var a = 0; a < T; a++) {
+        for (var b = a + 1; b < T; b++) {
+          var corr = W[a][b];
+          if (corr < 0.01) continue;
+          var p1 = pts[a], p2 = pts[b];
+          var mx = (p1.x + p2.x) / 2;
+          var my = sc.clusterMode === "ring"
+            ? (p1.y + p2.y) / 2
+            : Math.min(p1.y, p2.y) - (p2.x - p1.x) * 0.44 - 12;
+          svg.appendChild(svgEl("path", {
+            d: "M" + p1.x + "," + p1.y + " Q" + mx + "," + my + " " + p2.x + "," + p2.y,
+            fill: "none", stroke: "#0f766e",
+            "stroke-width": (1 + corr * 4.5).toFixed(2),
+            opacity: (0.22 + corr * 0.72).toFixed(2)
+          }));
+        }
+      }
+
+      // Draw nodes
+      for (var k = 0; k < T; k++) {
+        var pt = pts[k];
+        svg.appendChild(svgEl("circle", {
+          cx: pt.x, cy: pt.y, r: 17, fill: "#ffffff", stroke: "#0f766e", "stroke-width": 2.2
+        }));
+        svg.appendChild(svgEl("text", {
+          x: pt.x, y: pt.y + 4, "text-anchor": "middle",
+          "font-size": 10.5, "font-weight": 700, fill: "#0f172a"
+        }, sc.shortLabels[k]));
+      }
+    }
+
+    function drawSeComparisonSvg(sc, resW, resOpt) {
+      var svg = $("s2SeSvg");
+      clearEl(svg);
+      var maxSE = resOpt.robustSE * 2.15;
+      var cx = 170, halfW = 112;
+      var dp = sc.sigma2 > 10 ? 2 : 3;
+
+      function xOff(se) {
+        return Math.min(halfW + 18, (se / maxSE) * halfW);
+      }
+
+      // Centre true slope marker
+      svg.appendChild(svgEl("line", { x1: cx, y1: 18, x2: cx, y2: 125, stroke: "#94a3b8", "stroke-dasharray": "3 3" }));
+      svg.appendChild(svgEl("text", { x: cx, y: 142, "text-anchor": "middle", "font-size": 10, fill: "#64748b" }, "True slope \u03b2\u2081 = " + sc.trueBeta.toFixed(1) + " (unbiased centre)"));
+
+      var rows = [
+        { label: "Naive SE", se: resW.naiveSE, y: 38, col: Math.abs(resW.naiveSE / resW.robustSE - 1) < 0.05 ? "#047857" : "#b45309" },
+        { label: "Robust SE", se: resW.robustSE, y: 74, col: "#0f766e" },
+        { label: "Optimal SE", se: resOpt.robustSE, y: 110, col: "#4338ca" }
+      ];
+
+      rows.forEach(function (r) {
+        var dx = xOff(r.se);
+        svg.appendChild(svgEl("text", { x: 10, y: r.y + 4, "font-size": 10.5, "font-weight": 600, fill: "#334155" }, r.label));
+        // 95% CI horizontal whisker
+        svg.appendChild(svgEl("line", {
+          x1: cx - dx, y1: r.y, x2: cx + dx, y2: r.y,
+          stroke: r.col, "stroke-width": 4, "stroke-linecap": "round"
+        }));
+        svg.appendChild(svgEl("line", { x1: cx - dx, y1: r.y - 6, x2: cx - dx, y2: r.y + 6, stroke: r.col, "stroke-width": 2 }));
+        svg.appendChild(svgEl("line", { x1: cx + dx, y1: r.y - 6, x2: cx + dx, y2: r.y + 6, stroke: r.col, "stroke-width": 2 }));
+        svg.appendChild(svgEl("circle", { cx: cx, cy: r.y, r: 4, fill: "#ffffff", stroke: r.col, "stroke-width": 2 }));
+        svg.appendChild(svgEl("text", {
+          x: 332, y: r.y + 4, "text-anchor": "end", "font-size": 10.5, "font-weight": 700,
+          fill: r.col, "font-family": "ui-monospace, monospace"
+        }, r.se.toFixed(dp)));
+      });
+    }
+
+    /* =====================================================================
+       9. STAGE 3 — TWO-LANE GEE VS GLMM SIMULATION & BRIEFS
+       ===================================================================== */
+    function renderStage3() {
+      var isLogit = state.s3Link === "logit";
+      var isMar = state.s3Miss === "mar";
+
+      $("s3LinkLogit").classList.toggle("active", isLogit);
+      $("s3LinkIdentity").classList.toggle("active", !isLogit);
+      $("s3MissComplete").classList.toggle("active", !isMar);
+      $("s3MissMar").classList.toggle("active", isMar);
+
+      // Update numbers and explanatory banner
+      if (isMar) {
+        $("s3SimNote").innerHTML = '<div class="feedback-head">MAR dropout active (4 lower-scoring patients leave after Visit 2)</div><p>When patients with worse Visit 2 outcomes drop out, the remaining Visits 3&ndash;4 average pulls <strong>artificially upward in unweighted GEE</strong> (amber solid line vs teal dotted true mean). Likelihood-based GLMM stays unbiased under MAR. Fixing GEE under MAR requires inverse-probability weighting (IPW-GEE).</p>';
+        $("s3DropoutLegend").textContent = "8 of 12 patients remain at Visits 3 & 4 (4 dropped out under MAR).";
+      } else if (isLogit) {
+        $("s3SimNote").innerHTML = '<div class="feedback-head">Binary outcome (logit link) with complete follow-up</div><p>Because individuals differ in baseline risk (<span class="math">u<sub>i</sub></span>), GEE produces a shallower population-averaged slope (<span class="math">&beta;<sub>1M</sub></span> = 0.35/visit, OR = 1.42) than GLMM (<span class="math">&beta;<sub>1C</sub></span> = 0.44/visit, OR = 1.55). Neither model is wrong &mdash; they answer different questions.</p>';
+        $("s3DropoutLegend").textContent = "12 of 12 patients complete at all 4 visits.";
+      } else {
+        $("s3SimNote").innerHTML = '<div class="feedback-head">Continuous outcome (identity link) with complete follow-up</div><p>With a linear (identity) link and complete data, averaging the 12 individual lines yields the <strong>exact same slope</strong> in GEE and GLMM (<span class="math">&beta;<sub>1M</sub> = &beta;<sub>1C</sub></span> = +4.0 units/visit).</p>';
+        $("s3DropoutLegend").textContent = "12 of 12 patients complete at all 4 visits.";
+      }
+
+      if (isLogit) {
+        $("s3GeeStat").innerHTML = isMar ? "&beta;&#770;<sub>1M</sub> = 0.57/visit (biased)" : "&beta;<sub>1M</sub> = 0.35/visit";
+        $("s3GlmmStat").innerHTML = "&beta;<sub>1C</sub> = 0.44/visit";
+      } else {
+        $("s3GeeStat").innerHTML = isMar ? "&beta;&#770;<sub>1M</sub> = +6.0/visit (biased)" : "&beta;<sub>1M</sub> = +4.0/visit";
+        $("s3GlmmStat").innerHTML = "&beta;<sub>1C</sub> = +4.0/visit";
+      }
+
+      drawStage3Lanes(isLogit, isMar);
+
+      // Selected patient readout
+      var pt = S3_PATIENTS.filter(function (p) { return p.id === state.s3SelectedPatient; })[0];
+      if (pt) {
+        $("s3SelectedPatientText").innerHTML = "Selected: <strong>" + pt.label + "</strong> &middot; random intercept <span class=\"math\">u<sub>" + pt.id + "</sub></span> = <span class=\"num\">" + (pt.u >= 0 ? "+" : "") + (isLogit ? pt.u.toFixed(2) : (pt.u * 11).toFixed(1)) + "</span>" + (isMar && pt.marDrop ? " (drops out after Visit 2)" : "");
+      }
+
+      // Render briefs nav
+      var stepsEl = $("s3BriefSteps");
+      clearEl(stepsEl);
+      S3_BRIEFS.forEach(function (b, idx) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "brief-step-btn";
+        if (idx === state.s3BriefIdx) btn.classList.add("active");
+        if (state.s3Solved[idx]) btn.classList.add("solved");
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-label", "Brief " + (idx + 1));
+        btn.textContent = String(idx + 1);
+        btn.addEventListener("click", function () {
+          state.s3BriefIdx = idx;
+          state.s3FbOpen = false;
+          $("s3Fb").className = "feedback";
+          $("s3RetryBtn").style.display = "none";
+          $("s3NextBriefBtn").style.display = state.s3Solved[idx] && idx < 3 ? "inline-flex" : "none";
+          renderStage3();
+        });
+        stepsEl.appendChild(btn);
+      });
+
+      var cur = S3_BRIEFS[state.s3BriefIdx];
+      var solved = state.s3Solved[state.s3BriefIdx];
+      $("s3BriefKicker").textContent = "Research brief " + (state.s3BriefIdx + 1) + " of " + S3_BRIEFS.length;
+      $("s3BriefTitle").textContent = cur.title;
+      $("s3BriefDataset").textContent = cur.dataset;
+      $("s3BriefQ").textContent = cur.question;
+
+      var wrong = !solved && state.s3FbOpen;
+      renderOptionsList("s3BriefOpts", cur.opts, state.s3Sel[state.s3BriefIdx], solved, wrong, function (id) {
+        state.s3Sel[state.s3BriefIdx] = id;
+        state.s3FbOpen = false;
+        $("s3Fb").className = "feedback";
+        $("s3RetryBtn").style.display = "none";
+        $("s3CheckBtn").disabled = false;
+        renderStage3();
+      });
+      $("s3CheckBtn").disabled = solved || !state.s3Sel[state.s3BriefIdx];
+      $("s3NextBriefBtn").style.display = (solved && state.s3BriefIdx < S3_BRIEFS.length - 1) ? "inline-flex" : "none";
+
+      $("s3CompTable").style.display = state.s3ShowTable ? "block" : "none";
+      $("s3ToggleTableBtn").textContent = state.s3ShowTable ? "Hide comparison table" : "Show comparison table";
+
+      var cnt = state.s3Solved.filter(Boolean).length;
+      $("s3ProgressNote").textContent = "Research briefs solved: " + cnt + " of " + S3_BRIEFS.length;
+    }
+
+    function drawStage3Lanes(isLogit, isMar) {
+      var geeSvg = $("s3GeeSvg");
+      var glmmSvg = $("s3GlmmSvg");
+      clearEl(geeSvg);
+      clearEl(glmmSvg);
+
+      var W = 320, H = 235;
+      var padL = 42, padR = 16, padT = 18, padB = 34;
+      var pw = W - padL - padR, ph = H - padT - padB;
+      var visits = [0, 1, 2, 3];
+
+      function xv(v) { return padL + (v / 3) * pw; }
+      function yv(val) {
+        if (isLogit) return padT + (1 - val) * ph;
+        return padT + (1 - Math.max(0, Math.min(1, (val - 20) / 65))) * ph;
+      }
+
+      function valFor(p, v) {
+        if (isLogit) return expit(-0.55 + 0.44 * v + p.u * 1.15);
+        return 46 + 4.0 * v + p.u * 11;
+      }
+
+      function drawAxes(svg) {
+        var grid = isLogit ? [0, 0.25, 0.5, 0.75, 1] : [25, 40, 55, 70, 85];
+        grid.forEach(function (g) {
+          var py = yv(g);
+          svg.appendChild(svgEl("line", { x1: padL, y1: py, x2: W - padR, y2: py, stroke: "#e2e8f0", "stroke-width": 1 }));
+          svg.appendChild(svgEl("text", { x: padL - 6, y: py + 3.5, "text-anchor": "end", "font-size": 9.5, fill: "#64748b", "font-family": "ui-monospace, monospace" }, isLogit ? Math.round(g * 100) + "%" : String(g)));
+        });
+        visits.forEach(function (v) {
+          var px = xv(v);
+          svg.appendChild(svgEl("text", { x: px, y: H - 12, "text-anchor": "middle", "font-size": 10, fill: "#475569" }, "V" + (v + 1)));
+        });
+        svg.appendChild(svgEl("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: "#94a3b8", "stroke-width": 1.2 }));
+        svg.appendChild(svgEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "#94a3b8", "stroke-width": 1.2 }));
+      }
+
+      drawAxes(geeSvg);
+      drawAxes(glmmSvg);
+
+      // Compute true population mean and observed (under MAR) mean
+      var trueMean = [], obsMean = [];
+      visits.forEach(function (v) {
+        var sT = 0, sO = 0, cO = 0;
+        S3_PATIENTS.forEach(function (p) {
+          var y = valFor(p, v);
+          sT += y;
+          var dropped = isMar && p.marDrop && v >= 2;
+          if (!dropped) { sO += y; cO++; }
+        });
+        trueMean.push(sT / S3_PATIENTS.length);
+        obsMean.push(sO / cO);
+      });
+
+      // ---- GEE LANE: raw clustered points + shaded SE band + single marginal line ----
+      var bandUp = [], bandLo = [];
+      visits.forEach(function (v) {
+        var spread = isLogit ? 0.08 : 5.5;
+        var mean = isMar ? obsMean[v] : trueMean[v];
+        bandUp.push(xv(v) + "," + yv(isLogit ? Math.min(1, mean + spread) : mean + spread));
+        bandLo.unshift(xv(v) + "," + yv(isLogit ? Math.max(0, mean - spread) : mean - spread));
+      });
+      geeSvg.appendChild(svgEl("polygon", {
+        points: bandUp.concat(bandLo).join(" "),
+        fill: isMar ? "#fef3c7" : "#ccfbf1", opacity: 0.7
+      }));
+
+      // Unlinked observations (or faded dropouts)
+      S3_PATIENTS.forEach(function (p) {
+        var isSel = p.id === state.s3SelectedPatient;
+        visits.forEach(function (v) {
+          var dropped = isMar && p.marDrop && v >= 2;
+          geeSvg.appendChild(svgEl("circle", {
+            cx: xv(v), cy: yv(valFor(p, v)), r: isSel ? 4.4 : 2.8,
+            fill: dropped ? "#cbd5e1" : (isSel ? "#0f766e" : "#64748b"),
+            opacity: dropped ? 0.45 : (isSel ? 0.95 : 0.35),
+            stroke: isSel ? "#ffffff" : "none", "stroke-width": 1.2
+          }));
+        });
+      });
+
+      // True unbiased reference line if MAR is active
+      if (isMar) {
+        var dTrue = trueMean.map(function (m, idx) { return (idx === 0 ? "M" : "L") + xv(idx) + "," + yv(m); }).join("");
+        geeSvg.appendChild(svgEl("path", { d: dTrue, fill: "none", stroke: "#0f766e", "stroke-width": 2, "stroke-dasharray": "4 4", opacity: 0.75 }));
+        geeSvg.appendChild(svgEl("text", { x: xv(3) - 4, y: yv(trueMean[3]) + 15, "text-anchor": "end", "font-size": 9.2, fill: "#0f766e", "font-weight": 600 }, "True mean"));
+      }
+
+      // Main GEE line
+      var geePts = (isMar ? obsMean : trueMean);
+      var dGee = geePts.map(function (m, idx) { return (idx === 0 ? "M" : "L") + xv(idx) + "," + yv(m); }).join("");
+      geeSvg.appendChild(svgEl("path", {
+        d: dGee, fill: "none", stroke: isMar ? "#b45309" : "#0f766e", "stroke-width": 3.4, "stroke-linecap": "round"
+      }));
+      if (isMar) {
+        geeSvg.appendChild(svgEl("text", { x: xv(3) - 4, y: yv(obsMean[3]) - 10, "text-anchor": "end", "font-size": 9.2, fill: "#b45309", "font-weight": 700 }, "Unweighted GEE"));
+      }
+
+      // ---- GLMM LANE: individual random-intercept trajectories ----
+      S3_PATIENTS.forEach(function (p) {
+        var isSel = p.id === state.s3SelectedPatient;
+        var dFull = visits.map(function (v) { return (v === 0 ? "M" : "L") + xv(v) + "," + yv(valFor(p, v)); }).join("");
+        var dObs = (isMar && p.marDrop ? [0, 1] : visits).map(function (v) { return (v === 0 ? "M" : "L") + xv(v) + "," + yv(valFor(p, v)); }).join("");
+
+        if (isMar && p.marDrop) {
+          glmmSvg.appendChild(svgEl("path", { d: dFull, fill: "none", stroke: "#cbd5e1", "stroke-width": 1.2, "stroke-dasharray": "3 3" }));
+        }
+        glmmSvg.appendChild(svgEl("path", {
+          d: dObs, fill: "none",
+          stroke: isSel ? "#4338ca" : "#6366f1",
+          "stroke-width": isSel ? 2.8 : 1.35,
+          opacity: isSel ? 1 : 0.34
+        }));
+
+        visits.forEach(function (v) {
+          var dropped = isMar && p.marDrop && v >= 2;
+          var dot = svgEl("circle", {
+            cx: xv(v), cy: yv(valFor(p, v)), r: isSel ? 4.8 : 3.2,
+            class: "patient-dot",
+            fill: dropped ? "#e2e8f0" : (isSel ? "#4338ca" : "#6366f1"),
+            opacity: dropped ? 0.6 : (isSel ? 1 : 0.48),
+            stroke: isSel ? "#ffffff" : "none", "stroke-width": 1.4,
+            tabindex: v === 0 ? "0" : "-1",
+            role: v === 0 ? "button" : undefined,
+            "aria-label": v === 0 ? ("Select patient " + p.label) : undefined
+          });
+          dot.addEventListener("click", function () {
+            state.s3SelectedPatient = p.id;
+            renderStage3();
+          });
+          if (v === 0) {
+            dot.addEventListener("keydown", function (e) {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                state.s3SelectedPatient = p.id;
+                renderStage3();
+              }
+            });
+          }
+          glmmSvg.appendChild(dot);
+        });
+      });
+
+      // Typical conditional line (u_i = 0) — stays unbiased under MAR!
+      var dCond = visits.map(function (v) {
+        var val = isLogit ? expit(-0.55 + 0.44 * v) : (46 + 4.0 * v);
+        return (v === 0 ? "M" : "L") + xv(v) + "," + yv(val);
+      }).join("");
+      glmmSvg.appendChild(svgEl("path", { d: dCond, fill: "none", stroke: "#1e1b4b", "stroke-width": 2.4, "stroke-dasharray": "6 4" }));
+      if (isMar) {
+        glmmSvg.appendChild(svgEl("text", { x: xv(3) - 4, y: yv(isLogit ? expit(-0.55 + 0.44 * 3) : 58) - 10, "text-anchor": "end", "font-size": 9.2, fill: "#1e1b4b", "font-weight": 700 }, "GLMM unbiased"));
+      }
+    }
+
+    /* =====================================================================
+       10. SUMMARY SCREEN
+       ===================================================================== */
+    function renderSummary() {
+      var outcomes = [
+        {
+          title: "1. Fit and interpret marginal models",
+          detail: "Challenges 1A (attenuation) and 1B (population-averaged OR interpretation).",
+          done: state.s1SolvedA && state.s1SolvedB,
+          statusText: (state.s1SolvedA && state.s1SolvedB) ? "Completed" : ((state.s1SolvedA || state.s1SolvedB) ? "Partially explored" : "Not yet tried")
+        },
+        {
+          title: "2. Select working correlation matrices",
+          detail: "Scenarios A (Exchangeable), B (AR(1)), C (Unstructured), and misspecification check.",
+          done: state.s2Solved.clinics && state.s2Solved.bp && state.s2Solved.maternal && state.s2DiagSolved,
+          statusText: ((state.s2Solved.clinics ? 1 : 0) + (state.s2Solved.bp ? 1 : 0) + (state.s2Solved.maternal ? 1 : 0) + (state.s2DiagSolved ? 1 : 0)) + " of 4 solved"
+        },
+        {
+          title: "3. Compare GEE and mixed models (GLMM)",
+          detail: "Four public health research briefs covering policy odds, individual risk, identity link, and MAR dropout.",
+          done: state.s3Solved.every(Boolean),
+          statusText: state.s3Solved.filter(Boolean).length + " of 4 solved"
+        }
+      ];
+
+      var wrap = $("summaryOutcomes");
+      clearEl(wrap);
+      outcomes.forEach(function (o) {
+        var row = document.createElement("div");
+        row.className = "outcome-row";
+        var left = document.createElement("div");
+        var h = document.createElement("h3");
+        h.textContent = o.title;
+        var p = document.createElement("p");
+        p.textContent = o.detail;
+        left.appendChild(h);
+        left.appendChild(p);
+        var st = document.createElement("span");
+        st.className = "outcome-status " + (o.done ? "done" : "pending");
+        st.textContent = o.done ? ("\u2713 " + o.statusText) : o.statusText;
+        row.appendChild(left);
+        row.appendChild(st);
+        wrap.appendChild(row);
+      });
+    }
+
+    /* =====================================================================
+       11. GLOSSARY & MODALS
+       ===================================================================== */
+    function renderGlossary(filter) {
+      var list = $("glossaryList");
+      clearEl(list);
+      var q = (filter || "").trim().toLowerCase();
+      var matches = GLOSSARY.filter(function (g) {
+        return !q || g.term.toLowerCase().indexOf(q) !== -1 || g.def.toLowerCase().indexOf(q) !== -1;
+      });
+      if (!matches.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No matching terms found.";
+        list.appendChild(empty);
+        return;
+      }
+      matches.forEach(function (g) {
+        var dt = document.createElement("dt");
+        dt.textContent = g.term;
+        var dd = document.createElement("dd");
+        dd.textContent = g.def;
+        list.appendChild(dt);
+        list.appendChild(dd);
+      });
+    }
+
+    var lastFocusedBeforeModal = null;
+    function openModal(id) {
+      lastFocusedBeforeModal = document.activeElement;
+      $(id).classList.add("open");
+      var closeBtn = $(id).querySelector("[data-close]");
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeModal(id) {
+      $(id).classList.remove("open");
+      if (lastFocusedBeforeModal && lastFocusedBeforeModal.focus) lastFocusedBeforeModal.focus();
+    }
+
+    /* =====================================================================
+       12. EVENT LISTENERS
+       ===================================================================== */
+    $("btnStart").addEventListener("click", function () { goTo("stage1"); });
+    $("btnHome").addEventListener("click", function () { goTo("start"); });
+
+    document.querySelectorAll("[data-goto]").forEach(function (btn) {
+      btn.addEventListener("click", function () { goTo(btn.dataset.goto); });
+    });
+
+    // Modals
+    $("btnHelp").addEventListener("click", function () { openModal("helpModal"); });
+    $("btnGlossary").addEventListener("click", function () {
+      renderGlossary($("glossarySearch").value);
+      openModal("glossaryModal");
+    });
+    $("glossarySearch").addEventListener("input", function (e) { renderGlossary(e.target.value); });
+
+    document.querySelectorAll("[data-close]").forEach(function (b) {
+      b.addEventListener("click", function () { closeModal(b.dataset.close); });
+    });
+    document.querySelectorAll(".modal-backdrop").forEach(function (bd) {
+      bd.addEventListener("click", function (e) { if (e.target === bd) closeModal(bd.id); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach(function (m) { closeModal(m.id); });
+        $("resetBar").classList.remove("open");
+      }
+    });
+
+    // Reset (inline confirmation, no window.confirm)
+    function performReset() {
+      state = initialState();
+      $("resetBar").classList.remove("open");
+      $("s1FbA").className = "feedback";
+      $("s1FbB").className = "feedback";
+      $("s2Fb").className = "feedback";
+      $("s2DiagFb").className = "feedback";
+      $("s3Fb").className = "feedback";
+      $("s1RetryA").style.display = "none";
+      $("s1RetryB").style.display = "none";
+      $("s2RetryBtn").style.display = "none";
+      $("s2DiagRetry").style.display = "none";
+      $("s3RetryBtn").style.display = "none";
+      $("glossarySearch").value = "";
+      goTo("start");
+    }
+
+    $("btnReset").addEventListener("click", function () { $("resetBar").classList.toggle("open"); });
+    $("btnCancelReset").addEventListener("click", function () { $("resetBar").classList.remove("open"); });
+    $("btnConfirmReset").addEventListener("click", performReset);
+    $("btnSummaryRestart").addEventListener("click", performReset);
+
+    // Stage 1 controls
+    $("s1LinkLogit").addEventListener("click", function () { state.s1Link = "logit"; renderStage1(); });
+    $("s1LinkIdentity").addEventListener("click", function () { state.s1Link = "identity"; renderStage1(); });
+    $("s1SliceBtn").addEventListener("click", function () { state.s1Slice = !state.s1Slice; renderStage1(); });
+
+    $("s1Sigma").addEventListener("input", function (e) { state.s1Sigma = parseFloat(e.target.value); renderStage1(); });
+    $("s1Beta1").addEventListener("input", function (e) {
+      var v = parseFloat(e.target.value);
+      if (state.s1Link === "logit") state.s1Beta1 = v;
+      else state.s1IdBeta1 = v;
+      renderStage1();
+    });
+    $("s1Beta0").addEventListener("input", function (e) { state.s1Beta0 = parseFloat(e.target.value); renderStage1(); });
+
+    $("s1CheckA").addEventListener("click", function () {
+      var opt = S1_OPTS_A.filter(function (o) { return o.id === state.s1SelA; })[0];
+      if (!opt) return;
+      var fb = $("s1FbA");
+      if (opt.correct) {
+        state.s1SolvedA = true;
+        state.s1FbAOpen = false;
+        fb.className = "feedback correct show";
+        fb.innerHTML = '<div class="feedback-head">\u2713 Correct prediction</div><p>' + opt.fb + '</p>';
+        $("s1RetryA").style.display = "none";
+      } else {
+        state.s1FbAOpen = true;
+        fb.className = "feedback wrong show";
+        fb.innerHTML = '<div class="feedback-head">\u2715 Not quite &mdash; ' + opt.error + '</div><p>' + opt.fb + '</p>';
+        $("s1RetryA").style.display = "inline-flex";
+      }
+      updateCheckmarks();
+      renderStage1();
+    });
+
+    $("s1RetryA").addEventListener("click", function () {
+      state.s1SelA = null;
+      state.s1FbAOpen = false;
+      $("s1FbA").className = "feedback";
+      $("s1RetryA").style.display = "none";
+      renderStage1();
+    });
+
+    $("s1CheckB").addEventListener("click", function () {
+      var opt = S1_OPTS_B.filter(function (o) { return o.id === state.s1SelB; })[0];
+      if (!opt) return;
+      var fb = $("s1FbB");
+      if (opt.correct) {
+        state.s1SolvedB = true;
+        state.s1FbBOpen = false;
+        fb.className = "feedback correct show";
+        fb.innerHTML = '<div class="feedback-head">\u2713 Accurate interpretation</div><p>' + opt.fb + '</p>';
+        $("s1RetryB").style.display = "none";
+      } else {
+        state.s1FbBOpen = true;
+        fb.className = "feedback wrong show";
+        fb.innerHTML = '<div class="feedback-head">\u2715 Not quite &mdash; ' + opt.error + '</div><p>' + opt.fb + '</p>';
+        $("s1RetryB").style.display = "inline-flex";
+      }
+      updateCheckmarks();
+      renderStage1();
+    });
+
+    $("s1RetryB").addEventListener("click", function () {
+      state.s1SelB = null;
+      state.s1FbBOpen = false;
+      $("s1FbB").className = "feedback";
+      $("s1RetryB").style.display = "none";
+      renderStage1();
+    });
+
+    // Stage 2 controls
+    document.querySelectorAll("[data-scen]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.s2Scen = btn.dataset.scen;
+        state.s2FbOpen = false;
+        $("s2Fb").className = "feedback";
+        $("s2RetryBtn").style.display = "none";
+        if (state.s2Solved[state.s2Scen]) {
+          var sc = S2_SCENARIOS[state.s2Scen];
+          state.s2Mat = sc.trueType;
+          state.s2Alpha = sc.trueAlpha;
+          if (sc.trueType === "unstructured") {
+            state.s2Custom = Object.assign({}, sc.trueCustom);
+          }
+        } else {
+          state.s2Mat = "independence";
+        }
+        renderStage2();
+      });
+    });
+
+    document.querySelectorAll("[data-mat]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.s2Mat = btn.dataset.mat;
+        renderStage2();
+      });
+    });
+
+    $("s2AlphaSlider").addEventListener("input", function (e) {
+      state.s2Alpha = parseFloat(e.target.value);
+      $("s2AlphaVal").textContent = state.s2Alpha.toFixed(2);
+      updateStage2VisualsOnly();
+    });
+
+    $("s2RevealTrueBtn").addEventListener("click", function () {
+      state.s2RevealTrue[state.s2Scen] = !state.s2RevealTrue[state.s2Scen];
+      renderStage2();
+    });
+
+    $("s2CheckBtn").addEventListener("click", function () {
+      var sc = S2_SCENARIOS[state.s2Scen];
+      var opt = sc.options.filter(function (o) { return o.id === state.s2Sel[sc.id]; })[0];
+      if (!opt) return;
+      var fb = $("s2Fb");
+      if (opt.correct) {
+        state.s2Solved[sc.id] = true;
+        state.s2FbOpen = false;
+        state.s2RevealTrue[sc.id] = true;
+        state.s2Mat = sc.trueType;
+        state.s2Alpha = sc.trueAlpha;
+        if (sc.trueType === "unstructured") {
+          state.s2Custom = Object.assign({}, sc.trueCustom);
+        }
+        fb.className = "feedback correct show";
+        fb.innerHTML = '<div class="feedback-head">\u2713 Strong choice</div><p>' + opt.fb + '</p>';
+        $("s2RetryBtn").style.display = "none";
+      } else {
+        state.s2FbOpen = true;
+        fb.className = "feedback wrong show";
+        fb.innerHTML = '<div class="feedback-head">\u2715 Not quite &mdash; ' + opt.error + '</div><p>' + opt.fb + '</p>';
+        $("s2RetryBtn").style.display = "inline-flex";
+      }
+      updateCheckmarks();
+      renderStage2();
+    });
+
+    $("s2RetryBtn").addEventListener("click", function () {
+      state.s2Sel[state.s2Scen] = null;
+      state.s2FbOpen = false;
+      $("s2Fb").className = "feedback";
+      $("s2RetryBtn").style.display = "none";
+      renderStage2();
+    });
+
+    $("s2DiagCheck").addEventListener("click", function () {
+      var opt = S2_DIAG_OPTS.filter(function (o) { return o.id === state.s2DiagSel; })[0];
+      if (!opt) return;
+      var fb = $("s2DiagFb");
+      if (opt.correct) {
+        state.s2DiagSolved = true;
+        state.s2DiagFbOpen = false;
+        fb.className = "feedback correct show";
+        fb.innerHTML = '<div class="feedback-head">\u2713 Correct</div><p>' + opt.fb + '</p>';
+        $("s2DiagRetry").style.display = "none";
+      } else {
+        state.s2DiagFbOpen = true;
+        fb.className = "feedback wrong show";
+        fb.innerHTML = '<div class="feedback-head">\u2715 Not quite &mdash; ' + opt.error + '</div><p>' + opt.fb + '</p>';
+        $("s2DiagRetry").style.display = "inline-flex";
+      }
+      updateCheckmarks();
+      renderStage2();
+    });
+
+    $("s2DiagRetry").addEventListener("click", function () {
+      state.s2DiagSel = null;
+      state.s2DiagFbOpen = false;
+      $("s2DiagFb").className = "feedback";
+      $("s2DiagRetry").style.display = "none";
+      renderStage2();
+    });
+
+    // Stage 3 controls
+    $("s3LinkLogit").addEventListener("click", function () { state.s3Link = "logit"; renderStage3(); });
+    $("s3LinkIdentity").addEventListener("click", function () { state.s3Link = "identity"; renderStage3(); });
+    $("s3MissComplete").addEventListener("click", function () { state.s3Miss = "complete"; renderStage3(); });
+    $("s3MissMar").addEventListener("click", function () { state.s3Miss = "mar"; renderStage3(); });
+    $("s3ToggleTableBtn").addEventListener("click", function () { state.s3ShowTable = !state.s3ShowTable; renderStage3(); });
+
+    $("s3CheckBtn").addEventListener("click", function () {
+      var idx = state.s3BriefIdx;
+      var brief = S3_BRIEFS[idx];
+      var opt = brief.opts.filter(function (o) { return o.id === state.s3Sel[idx]; })[0];
+      if (!opt) return;
+      var fb = $("s3Fb");
+      state.s3Link = brief.simLink;
+      state.s3Miss = brief.simMiss;
+      if (opt.correct) {
+        state.s3Solved[idx] = true;
+        state.s3FbOpen = false;
+        fb.className = "feedback correct show";
+        fb.innerHTML = '<div class="feedback-head">\u2713 Correct decision</div><p>' + opt.fb + '</p>';
+        $("s3RetryBtn").style.display = "none";
+      } else {
+        state.s3FbOpen = true;
+        fb.className = "feedback wrong show";
+        fb.innerHTML = '<div class="feedback-head">\u2715 Not quite &mdash; ' + opt.error + '</div><p>' + opt.fb + '</p>';
+        $("s3RetryBtn").style.display = "inline-flex";
+      }
+      updateCheckmarks();
+      renderStage3();
+    });
+
+    $("s3RetryBtn").addEventListener("click", function () {
+      state.s3Sel[state.s3BriefIdx] = null;
+      state.s3FbOpen = false;
+      $("s3Fb").className = "feedback";
+      $("s3RetryBtn").style.display = "none";
+      renderStage3();
+    });
+
+    $("s3NextBriefBtn").addEventListener("click", function () {
+      if (state.s3BriefIdx < S3_BRIEFS.length - 1) {
+        state.s3BriefIdx++;
+        state.s3FbOpen = false;
+        $("s3Fb").className = "feedback";
+        $("s3RetryBtn").style.display = "none";
+        renderStage3();
+      }
+    });
+
+    // Initial glossary render
+    renderGlossary("");
+  })();
+  </script>
+</body>
+</html>

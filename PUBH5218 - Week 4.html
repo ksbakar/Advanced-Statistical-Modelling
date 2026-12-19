@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Week 4: Missing Data &amp; Multiple Imputation</title>
+  <meta name="description" content="Interactive public health biostatistics module for plotting missing data patterns, running multiple imputation, and combining analyses with Rubin's rules." />
+  <meta property="og:title" content="Missing Data &amp; Multiple Imputation" />
+  <meta property="og:description" content="Interactive public health biostatistics module for plotting missing data patterns, running multiple imputation, and combining analyses with Rubin's rules." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-subtle: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --ink-subtle: #64748B;
+      --accent: #0369A1;
+      --accent-hover: #075985;
+      --accent-soft: #E0F2FE;
+      --accent-border: #7DD3FC;
+      --missing: #C2410C;
+      --missing-fill: #EA580C;
+      --missing-soft: #FFF7ED;
+      --missing-border: #FDBA74;
+      --imputed: #6D28D9;
+      --imputed-fill: #7C3AED;
+      --imputed-soft: #F5F3FF;
+      --imputed-border: #C4B5FD;
+      --ok: #047857;
+      --ok-soft: #ECFDF5;
+      --ok-border: #6EE7B7;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.12);
+      --font-sans: 'Avenir Next', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', ui-monospace, monospace;
+      --font-math: Georgia, 'Times New Roman', serif;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font-sans); font-size: 16px; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font-family: inherit; }
+    button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid var(--accent); outline-offset: 2px;
+    }
+    .tabular { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+    .math { font-family: var(--font-math); font-style: italic; }
+
+    /* Top bar */
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+    .topbar-inner {
+      max-width: 1260px; margin: 0 auto; padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .brand-title { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; margin: 0; }
+    .stage-nav {
+      display: flex; align-items: center; gap: 4px;
+      background: var(--surface-subtle); padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .stage-tab {
+      border: none; background: transparent; color: var(--ink-muted);
+      font-size: 0.85rem; font-weight: 600; padding: 8px 14px; border-radius: 7px;
+      cursor: pointer; white-space: nowrap; min-height: 38px;
+      transition: background-color 160ms var(--ease), color 160ms var(--ease);
+    }
+    .stage-tab:hover:not(:disabled) { color: var(--ink); background: rgba(255, 255, 255, 0.7); }
+    .stage-tab.active { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+    .stage-tab:disabled { opacity: 0.45; cursor: not-allowed; }
+    .utility-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-util {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; min-height: 40px;
+      font-size: 0.85rem; font-weight: 600; color: var(--ink-muted); background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap;
+      transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+    }
+    .btn-util:hover { border-color: var(--border-strong); color: var(--ink); background: var(--surface-subtle); }
+
+    /* Layout & Cards */
+    .main-wrap { max-width: 1260px; margin: 0 auto; padding: 24px 24px 48px; }
+    .hidden { display: none !important; }
+    .start-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm); padding: 40px;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; margin-top: 12px;
+    }
+    .kicker { font-size: 0.82rem; font-weight: 600; color: var(--accent); margin: 0 0 10px; }
+    .hero-title {
+      font-size: clamp(1.9rem, 3.2vw, 2.55rem); line-height: 1.15; letter-spacing: -0.025em;
+      font-weight: 700; margin: 0 0 16px; text-wrap: balance;
+    }
+    .hero-lead { font-size: 1.05rem; color: var(--ink-muted); margin: 0 0 24px; max-width: 56ch; }
+    .meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.88rem; color: var(--ink-subtle); margin-bottom: 28px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--accent); color: #FFFFFF; border: none; border-radius: 10px;
+      padding: 12px 24px; min-height: 46px; font-size: 0.96rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background-color 160ms var(--ease), transform 140ms var(--ease);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 10px;
+      padding: 10px 18px; min-height: 42px; font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--ink-subtle); }
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary.active-toggle { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); }
+    .start-preview { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; }
+
+    /* Two-zone sandbox */
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(320px, 1fr); gap: 24px; align-items: start; }
+    .stage-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm); padding: 20px;
+    }
+    .stage-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+    .stage-heading { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 4px; }
+    .stage-sub { font-size: 0.9rem; color: var(--ink-muted); margin: 0; }
+    .canvas-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-md); margin-bottom: 14px;
+    }
+    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .seg-group { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
+    .seg-btn {
+      border: none; background: transparent; color: var(--ink-muted);
+      font-size: 0.84rem; font-weight: 600; padding: 6px 11px; min-height: 36px; border-radius: 6px;
+      cursor: pointer; white-space: nowrap; transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+    .seg-btn:hover:not(:disabled) { color: var(--ink); background: var(--surface-subtle); }
+    .seg-btn.active { background: var(--accent); color: #FFFFFF; }
+    .seg-btn.active-imputed { background: var(--imputed); color: #FFFFFF; }
+    .seg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .svg-frame { position: relative; width: 100%; background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+    .svg-frame svg { display: block; width: 100%; height: auto; user-select: none; }
+    .svg-tooltip {
+      position: absolute; pointer-events: none; background: #0F172A; color: #FFFFFF;
+      font-size: 0.8rem; line-height: 1.4; padding: 8px 11px; border-radius: 8px;
+      box-shadow: var(--shadow-md); max-width: 240px; z-index: 10;
+      opacity: 0; transform: translateY(4px); transition: opacity 120ms var(--ease), transform 120ms var(--ease);
+    }
+    .svg-tooltip.visible { opacity: 1; transform: translateY(0); }
+    .legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 12px; font-size: 0.83rem; color: var(--ink-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+
+    /* Control & Predict Deck */
+    .deck-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm); padding: 22px; display: flex; flex-direction: column; gap: 18px;
+    }
+    .step-progress { font-size: 0.82rem; font-weight: 600; color: var(--ink-subtle); display: flex; align-items: center; gap: 8px; }
+    .step-divider { height: 1px; background: var(--border); margin: 2px 0; }
+    .question-title { font-size: 1.02rem; font-weight: 700; line-height: 1.4; margin: 0 0 12px; color: var(--ink); }
+    .options-list { display: flex; flex-direction: column; gap: 10px; }
+    .option-btn {
+      width: 100%; text-align: left; padding: 12px 14px; min-height: 46px;
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--ink); font-size: 0.92rem; line-height: 1.4; cursor: pointer;
+      display: flex; align-items: flex-start; gap: 10px;
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--accent); background: #F8FAFC; }
+    .option-btn.selected-wrong { border-color: var(--missing-fill); background: var(--missing-soft); color: var(--ink); }
+    .option-letter { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--ink-subtle); min-width: 20px; padding-top: 2px; }
+    .feedback-box {
+      border-radius: var(--radius-sm); padding: 13px 15px; font-size: 0.9rem; line-height: 1.5;
+      border: 1px solid var(--border); background: var(--surface-subtle);
+    }
+    .feedback-box.error { background: var(--missing-soft); border-color: var(--missing-border); color: #7C2D12; }
+    .feedback-box.success { background: var(--ok-soft); border-color: var(--ok-border); color: #064E3B; }
+    .feedback-label { font-weight: 700; display: block; margin-bottom: 4px; }
+    .slider-block { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; }
+    .slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .slider-label { font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+    .slider-val { font-size: 0.9rem; font-weight: 700; color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 24px; }
+    .slider-ticks { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--ink-subtle); margin-top: 2px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .metric-cell { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .metric-name { font-size: 0.76rem; color: var(--ink-subtle); margin-bottom: 3px; }
+    .metric-num { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+    .formula-box { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 0.88rem; line-height: 1.55; }
+    .deck-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+    /* Summary & Modals */
+    .summary-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm); padding: 36px; margin-top: 12px;
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 24px 0 28px; }
+    .summary-item { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; }
+    .summary-item h3 { font-size: 0.98rem; margin: 0 0 8px; color: var(--ink); }
+    .summary-item p { font-size: 0.9rem; color: var(--ink-muted); margin: 0; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal-dialog {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md); width: 100%; max-width: 720px; max-height: 85vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-dialog.small { max-width: 440px; }
+    .modal-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .modal-title { font-size: 1.12rem; font-weight: 700; margin: 0; }
+    .modal-body { padding: 20px 22px; overflow-y: auto; font-size: 0.93rem; color: var(--ink-muted); }
+    .modal-body h4 { color: var(--ink); font-size: 0.96rem; margin: 16px 0 6px; }
+    .modal-body h4:first-child { margin-top: 0; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 10px; }
+    .data-table th, .data-table td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    .data-table th { font-weight: 700; color: var(--ink); background: var(--surface-subtle); }
+    .glossary-list { display: grid; gap: 12px; }
+    .glossary-entry { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .glossary-entry:last-child { border-bottom: none; }
+    .glossary-term { font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .svg-pop { animation: popIn 240ms var(--ease); transform-box: fill-box; transform-origin: center; }
+
+    @media (max-width: 1020px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .start-card { grid-template-columns: 1fr; padding: 28px; }
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .topbar-inner { padding: 10px 16px; gap: 10px; }
+      .main-wrap { padding: 16px 14px 36px; }
+      .stage-nav { order: 3; width: 100%; overflow-x: auto; }
+      .btn-util, .stage-tab, .option-btn, .btn-primary, .btn-secondary { min-height: 44px; }
+      .metric-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="brand-title">Week 4: Missing Data &amp; Multiple Imputation</h1>
+      <nav class="stage-nav" aria-label="Module stages">
+        <button type="button" class="stage-tab" id="nav-stage-1" data-stage="1">1. Pattern Plot</button>
+        <button type="button" class="stage-tab" id="nav-stage-2" data-stage="2">2. Multiple Imputation</button>
+        <button type="button" class="stage-tab" id="nav-stage-3" data-stage="3">3. Combine Analyses</button>
+      </nav>
+      <div class="utility-actions">
+        <button type="button" class="btn-util" id="btn-data">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+          <span>Data</span>
+        </button>
+        <button type="button" class="btn-util" id="btn-glossary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Glossary</span>
+        </button>
+        <button type="button" class="btn-util" id="btn-help">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r="0.7" fill="currentColor"/></svg>
+          <span>Help</span>
+        </button>
+        <button type="button" class="btn-util" id="btn-reset">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- START SCREEN -->
+    <section id="screen-start" class="start-card" aria-labelledby="start-heading">
+      <div>
+        <p class="kicker">Week 4</p>
+        <h2 id="start-heading" class="hero-title">Missing Data &amp; Multiple Imputation</h2>
+        <p class="hero-lead">
+          Learn how to plot missing data patterns, generate multiple imputed datasets that preserve natural variation, and combine analyses using Rubin's rules in a public health screening cohort.
+        </p>
+        <div class="meta-line">
+          <span>20 clinic screening records</span>
+          <span aria-hidden="true">·</span>
+          <span>4 health variables</span>
+          <span aria-hidden="true">·</span>
+          <span>3 interactive stages</span>
+        </div>
+        <button type="button" class="btn-primary" id="btn-start">
+          <span>Start module</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div class="start-preview" aria-hidden="true">
+        <svg viewBox="0 0 420 270" width="100%" height="auto">
+          <rect x="8" y="8" width="404" height="254" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+          <text x="24" y="34" font-size="11" font-weight="700" fill="#0F172A">1. Pattern plot</text>
+          <g transform="translate(24,44)">
+            <rect x="0" y="0" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="26" y="0" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="52" y="0" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="78" y="0" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/>
+            <rect x="0" y="18" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="26" y="18" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="52" y="18" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="78" y="18" width="22" height="14" rx="3" fill="#FFF7ED" stroke="#EA580C"/>
+            <rect x="0" y="36" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="26" y="36" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="52" y="36" width="22" height="14" rx="3" fill="#FFF7ED" stroke="#EA580C"/><rect x="78" y="36" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/>
+            <rect x="0" y="54" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/><rect x="26" y="54" width="22" height="14" rx="3" fill="#FFF7ED" stroke="#EA580C"/><rect x="52" y="54" width="22" height="14" rx="3" fill="#FFF7ED" stroke="#EA580C"/><rect x="78" y="54" width="22" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/>
+          </g>
+          <text x="160" y="34" font-size="11" font-weight="700" fill="#0F172A">2. Multiple draws</text>
+          <g transform="translate(160,44)">
+            <line x1="0" y1="68" x2="108" y2="68" stroke="#CBD5E1"/><line x1="0" y1="0" x2="0" y2="68" stroke="#CBD5E1"/>
+            <line x1="6" y1="58" x2="102" y2="14" stroke="#0369A1" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <circle cx="16" cy="54" r="3.5" fill="#0369A1"/><circle cx="32" cy="46" r="3.5" fill="#0369A1"/><circle cx="48" cy="39" r="3.5" fill="#0369A1"/><circle cx="64" cy="34" r="3.5" fill="#0369A1"/>
+            <polygon points="82,16 86,21 82,26 78,21" fill="#7C3AED"/><polygon points="94,10 98,15 94,20 90,15" fill="#7C3AED"/>
+            <polygon points="82,25 86,30 82,35 78,30" fill="#7C3AED" opacity="0.45"/><polygon points="94,20 98,25 94,30 90,25" fill="#7C3AED" opacity="0.45"/>
+          </g>
+          <text x="294" y="34" font-size="11" font-weight="700" fill="#0F172A">3. Rubin's rules</text>
+          <g transform="translate(294,44)">
+            <line x1="50" y1="0" x2="50" y2="70" stroke="#6D28D9" stroke-dasharray="3 2"/>
+            <line x1="22" y1="10" x2="74" y2="10" stroke="#64748B" stroke-width="1.5"/><circle cx="48" cy="10" r="3" fill="#0369A1"/>
+            <line x1="28" y1="24" x2="82" y2="24" stroke="#64748B" stroke-width="1.5"/><circle cx="55" cy="24" r="3" fill="#0369A1"/>
+            <line x1="18" y1="38" x2="70" y2="38" stroke="#64748B" stroke-width="1.5"/><circle cx="44" cy="38" r="3" fill="#0369A1"/>
+            <line x1="20" y1="58" x2="80" y2="58" stroke="#6D28D9" stroke-width="3"/><polygon points="50,53 56,58 50,63 44,58" fill="#6D28D9"/>
+          </g>
+          <rect x="24" y="142" width="372" height="102" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+          <text x="38" y="164" font-size="11" font-weight="700" fill="#0F172A">Community Cardiovascular &amp; Metabolic Screening (n = 20)</text>
+          <text x="38" y="185" font-size="10.5" fill="#475569">Age (years): 0 missing (0%)</text>
+          <text x="220" y="185" font-size="10.5" fill="#475569">BMI (kg/m²): 2 missing (10%)</text>
+          <text x="38" y="205" font-size="10.5" fill="#475569">Systolic BP (mmHg): 4 missing (20%)</text>
+          <text x="220" y="205" font-size="10.5" fill="#C2410C" font-weight="600">Fasting Glucose (mmol/L): 5 missing (25%)</text>
+          <text x="38" y="228" font-size="10" fill="#64748B">Open the Data button anytime to inspect variable definitions and all 20 records.</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE -->
+    <section id="screen-workspace" class="workspace-grid hidden">
+      <div class="stage-panel">
+        <div class="stage-header">
+          <div>
+            <h2 id="stage-title" class="stage-heading"></h2>
+            <p id="stage-subtitle" class="stage-sub"></p>
+          </div>
+        </div>
+        <div id="canvas-toolbar" class="canvas-toolbar"></div>
+        <div class="svg-frame" id="svg-frame">
+          <div id="svg-tooltip" class="svg-tooltip" role="status" aria-live="polite"></div>
+          <svg id="main-svg" viewBox="0 0 760 520" role="img" aria-label="Interactive missing data visualisation"></svg>
+        </div>
+        <div id="legend-row" class="legend-row"></div>
+      </div>
+
+      <aside class="deck-panel" aria-label="Guided tasks and controls">
+        <div class="step-progress" id="deck-progress"></div>
+        <div class="step-divider"></div>
+        <div id="deck-body"></div>
+        <div id="deck-feedback" aria-live="polite"></div>
+        <div id="deck-controls"></div>
+        <div class="deck-footer" id="deck-footer"></div>
+      </aside>
+    </section>
+
+    <!-- SUMMARY SCREEN -->
+    <section id="screen-summary" class="summary-card hidden" aria-labelledby="summary-heading">
+      <p class="kicker">Module complete</p>
+      <h2 id="summary-heading" class="hero-title" style="font-size: clamp(1.6rem, 2.5vw, 2.1rem); margin-bottom: 12px;">
+        What you learned about Missing Data &amp; Multiple Imputation
+      </h2>
+      <p style="font-size: 1.05rem; color: var(--ink-muted); max-width: 72ch; margin: 0;">
+        Multiple imputation handles missing data without discarding incomplete records or pretending imputed values are certain. By creating <span class="math">m</span> plausible completed datasets and pooling estimates with Rubin's rules (<span class="tabular">T = W + (1 + 1/m)B</span>), analyses preserve both within-sample variability and uncertainty caused by missingness.
+      </p>
+      <div class="summary-grid">
+        <div class="summary-item">
+          <h3>1. Plot the missing data pattern</h3>
+          <p>Although only <span class="tabular">13.8%</span> of cells (<span class="tabular">11/80</span>) were missing, a non-monotone pattern meant <span class="tabular">40%</span> (<span class="tabular">8/20</span>) of participants would be lost under complete-case analysis.</p>
+        </div>
+        <div class="summary-item">
+          <h3>2. Impute using multiple imputation</h3>
+          <p>Single mean imputation (<span class="tabular">5.50 mmol/L</span>) shrank SD from <span class="tabular">0.68</span> to <span class="tabular">0.58 mmol/L</span> and flattened the Age–Glucose slope. Generating <span class="tabular">m = 5</span> stochastic draws restored the trend and uncertainty.</p>
+        </div>
+        <div class="summary-item">
+          <h3>3. Combine analyses with Rubin's rules</h3>
+          <p>Pooling across <span class="tabular">m = 5</span> datasets yielded <span class="tabular">θ̄ = 5.74 mmol/L</span> and <span class="tabular">SE = 0.201 mmol/L</span> (<span class="tabular">95% CI: 5.29–6.19</span>) by adding within-imputation (<span class="tabular">W</span>) and between-imputation (<span class="tabular">1.2B</span>) variance.</p>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+        <button type="button" class="btn-secondary" data-jump-stage="1">Review Stage 1</button>
+        <button type="button" class="btn-secondary" data-jump-stage="2">Review Stage 2</button>
+        <button type="button" class="btn-secondary" data-jump-stage="3">Review Stage 3</button>
+        <button type="button" class="btn-primary" id="btn-summary-restart">Start again</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-dialog" class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title"></h2>
+        <button type="button" class="btn-util" id="btn-modal-close" aria-label="Close dialog">Close</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. PUBLIC HEALTH COHORT DATASET (n = 20, Australian units)
+      const COHORT = [
+        { id: 'P01', age: 29, bmi: 22.4, sbp: 112, glucose: 4.4 },
+        { id: 'P02', age: 33, bmi: 23.8, sbp: 116, glucose: 5.0 },
+        { id: 'P03', age: 36, bmi: 24.5, sbp: 118, glucose: 4.7 },
+        { id: 'P04', age: 58, bmi: 28.9, sbp: 138, glucose: null },
+        { id: 'P05', age: 39, bmi: 25.1, sbp: 122, glucose: 5.2 },
+        { id: 'P06', age: 42, bmi: 26.0, sbp: 124, glucose: 4.8 },
+        { id: 'P07', age: 44, bmi: 26.4, sbp: null, glucose: 5.5 },
+        { id: 'P08', age: 47, bmi: 27.2, sbp: 128, glucose: 5.1 },
+        { id: 'P09', age: 64, bmi: 30.4, sbp: null, glucose: null },
+        { id: 'P10', age: 49, bmi: 26.8, sbp: 130, glucose: 5.8 },
+        { id: 'P11', age: 51, bmi: 28.1, sbp: 132, glucose: 5.4 },
+        { id: 'P12', age: 52, bmi: 27.6, sbp: null, glucose: 6.1 },
+        { id: 'P13', age: 67, bmi: 31.2, sbp: 146, glucose: null },
+        { id: 'P14', age: 54, bmi: 28.5, sbp: 136, glucose: 5.7 },
+        { id: 'P15', age: 56, bmi: 29.4, sbp: 140, glucose: 6.3 },
+        { id: 'P16', age: 60, bmi: 29.8, sbp: 142, glucose: 5.9 },
+        { id: 'P17', age: 46, bmi: null, sbp: null, glucose: 5.6 },
+        { id: 'P18', age: 62, bmi: 30.1, sbp: 144, glucose: null },
+        { id: 'P19', age: 68, bmi: 32.0, sbp: 150, glucose: 7.0 },
+        { id: 'P20', age: 71, bmi: null, sbp: 154, glucose: null }
+      ];
+
+      const VARIABLES = [
+        { key: 'age', label: 'Age', unit: 'years', missing: 0, pct: 0, desc: 'Participant age at baseline reception check-in.' },
+        { key: 'bmi', label: 'BMI', unit: 'kg/m²', missing: 2, pct: 10, desc: 'Body Mass Index derived from measured height and weight.' },
+        { key: 'sbp', label: 'Systolic BP', unit: 'mmHg', missing: 4, pct: 20, desc: 'Resting systolic blood pressure from automated cuff.' },
+        { key: 'glucose', label: 'Fasting Glucose', unit: 'mmol/L', missing: 5, pct: 25, desc: 'Fasting venous plasma glucose concentration.' }
+      ];
+
+      // 5 plausible multiple imputation draws for missing Glucose: P04, P09, P13, P18, P20
+      const MI_DRAWS = [
+        [5.9, 6.2, 6.4, 5.7, 6.6],
+        [6.3, 6.9, 6.8, 6.5, 7.2],
+        [5.6, 6.0, 6.1, 5.9, 6.4],
+        [6.4, 7.1, 7.0, 6.8, 7.5],
+        [6.0, 6.4, 6.5, 6.2, 6.9]
+      ];
+      const STOCHASTIC_RESIDUALS = [-0.28, 0.34, -0.36, 0.29, -0.22];
+
+      // 2. STATISTICAL HELPERS
+      const mean = arr => arr.reduce((s, v) => s + v, 0) / arr.length;
+      const sampleSD = arr => {
+        const m = mean(arr);
+        return Math.sqrt(arr.reduce((s, v) => s + (v - m) * (v - m), 0) / (arr.length - 1));
+      };
+      function linearFit(xs, ys) {
+        const mx = mean(xs), my = mean(ys);
+        let sxy = 0, sxx = 0;
+        for (let i = 0; i < xs.length; i++) {
+          sxy += (xs[i] - mx) * (ys[i] - my);
+          sxx += (xs[i] - mx) * (xs[i] - mx);
+        }
+        const slope = sxy / sxx;
+        return { slope, intercept: my - slope * mx };
+      }
+      function logGamma(z) {
+        const p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+        if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+        z -= 1;
+        let x = p[0];
+        for (let i = 1; i < 9; i++) x += p[i] / (z + i);
+        const t = z + 7.5;
+        return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+      }
+      function tPDF(x, nu) {
+        return (Math.exp(logGamma((nu + 1) / 2) - logGamma(nu / 2)) / Math.sqrt(nu * Math.PI)) * Math.pow(1 + (x * x) / nu, -(nu + 1) / 2);
+      }
+      function tCDF(x, nu) {
+        const steps = 200, h = x / steps;
+        let s = tPDF(0, nu) + tPDF(x, nu);
+        for (let i = 1; i < steps; i++) s += (i % 2 === 0 ? 2 : 4) * tPDF(i * h, nu);
+        return 0.5 + (s * h) / 3;
+      }
+      function tCrit975(nu) {
+        if (!isFinite(nu) || nu > 500) return 1.96;
+        const clamped = Math.max(1.2, nu);
+        let lo = 1.9, hi = 12.0;
+        for (let i = 0; i < 45; i++) {
+          const mid = (lo + hi) / 2;
+          if (tCDF(mid, clamped) < 0.975) lo = mid; else hi = mid;
+        }
+        return (lo + hi) / 2;
+      }
+
+      const OBS_ROWS = COHORT.filter(r => r.glucose !== null);
+      const MISS_ROWS = COHORT.filter(r => r.glucose === null);
+      const OBS_FIT = linearFit(OBS_ROWS.map(r => r.age), OBS_ROWS.map(r => r.glucose));
+      const OBS_MEAN = mean(OBS_ROWS.map(r => r.glucose));
+      const OBS_SD = sampleSD(OBS_ROWS.map(r => r.glucose));
+      const OBS_SE = OBS_SD / Math.sqrt(OBS_ROWS.length);
+      const OBS_TCRIT = tCrit975(OBS_ROWS.length - 1);
+
+      const DATASET_SUMMARIES = MI_DRAWS.map((draw, idx) => {
+        let k = 0;
+        const vals = COHORT.map(r => (r.glucose !== null ? r.glucose : draw[k++]));
+        const mVal = mean(vals), sdVal = sampleSD(vals), seVal = sdVal / Math.sqrt(vals.length);
+        const fit = linearFit(COHORT.map(r => r.age), vals);
+        const tCrit = tCrit975(19);
+        return {
+          index: idx + 1, label: 'D' + (idx + 1), values: vals, draw,
+          mean: mVal, sd: sdVal, se: seVal, varSE: seVal * seVal,
+          slope: fit.slope, intercept: fit.intercept,
+          ciLo: mVal - tCrit * seVal, ciHi: mVal + tCrit * seVal
+        };
+      });
+
+      function computeRubin(bScale) {
+        const m = DATASET_SUMMARIES.length;
+        const thetaBar = mean(DATASET_SUMMARIES.map(d => d.mean));
+        const W = mean(DATASET_SUMMARIES.map(d => d.varSE));
+        const rawB = DATASET_SUMMARIES.reduce((s, d) => s + Math.pow(d.mean - thetaBar, 2), 0) / (m - 1);
+        const B = rawB * bScale * bScale;
+        const bTerm = (1 + 1 / m) * B;
+        const T = W + bTerm;
+        const se = Math.sqrt(T);
+        const r = bTerm / W;
+        const nuOld = (m - 1) * Math.pow(1 + 1 / Math.max(r, 1e-6), 2);
+        const nuCom = 19, gamma = bTerm / T;
+        const nuObs = ((nuCom + 1) / (nuCom + 3)) * nuCom * (1 - gamma);
+        const nuBR = (nuOld * nuObs) / (nuOld + nuObs);
+        const tCrit = tCrit975(nuBR);
+        const fmi = (r + 2 / (nuBR + 3)) / (r + 1);
+        return {
+          m, thetaBar, W, B, bTerm, T, se, r, nuBR, tCrit, fmi,
+          ciLo: thetaBar - tCrit * se, ciHi: thetaBar + tCrit * se,
+          withinPct: (100 * W) / T, betweenPct: (100 * bTerm) / T
+        };
+      }
+      const RUBIN_BASE = computeRubin(1);
+
+      // 3. STATE & DOM
+      const initialState = () => ({
+        screen: 'start', stage: 1, unlockedStage: 1,
+        s1Grouped: false, s1SortCol: null, s1HighlightPattern: null,
+        s1Q1aChoice: null, s1Q1aSolved: false, s1Q1bChoice: null, s1Q1bSolved: false,
+        s2Mode: 'observed', s2NoisePct: 0, s2ActiveDataset: 0,
+        s2Q2aChoice: null, s2Q2aSolved: false, s2Q2cChoice: null, s2Q2cSolved: false,
+        s3Q3aChoice: null, s3Q3aSolved: false, s3Q3bChoice: null, s3Q3bSolved: false,
+        s3PreviewRule: null, s3BScale: 1.0
+      });
+      let state = initialState();
+
+      const elStart = document.getElementById('screen-start');
+      const elWorkspace = document.getElementById('screen-workspace');
+      const elSummary = document.getElementById('screen-summary');
+      const elStageTitle = document.getElementById('stage-title');
+      const elStageSub = document.getElementById('stage-subtitle');
+      const elToolbar = document.getElementById('canvas-toolbar');
+      const elSvg = document.getElementById('main-svg');
+      const elTooltip = document.getElementById('svg-tooltip');
+      const elLegend = document.getElementById('legend-row');
+      const elDeckProgress = document.getElementById('deck-progress');
+      const elDeckBody = document.getElementById('deck-body');
+      const elDeckFeedback = document.getElementById('deck-feedback');
+      const elDeckControls = document.getElementById('deck-controls');
+      const elDeckFooter = document.getElementById('deck-footer');
+      const elModalBackdrop = document.getElementById('modal-backdrop');
+      const elModalDialog = document.getElementById('modal-dialog');
+      const elModalTitle = document.getElementById('modal-title');
+      const elModalBody = document.getElementById('modal-body');
+
+      // 4. NAVIGATION & SVG HELPERS
+      function updateTopNav() {
+        [1, 2, 3].forEach(n => {
+          const btn = document.getElementById('nav-stage-' + n);
+          btn.disabled = n > state.unlockedStage;
+          btn.classList.toggle('active', state.screen === 'workspace' && state.stage === n);
+        });
+      }
+      function showScreen(name) {
+        state.screen = name;
+        elStart.classList.toggle('hidden', name !== 'start');
+        elWorkspace.classList.toggle('hidden', name !== 'workspace');
+        elSummary.classList.toggle('hidden', name !== 'summary');
+        updateTopNav();
+        if (name === 'workspace') renderStage();
+      }
+      function goToStage(n) {
+        if (n > state.unlockedStage) return;
+        state.stage = n;
+        showScreen('workspace');
+      }
+      function resetAll() {
+        state = initialState();
+        closeModal();
+        showScreen('start');
+      }
+      function showTooltip(evt, html) {
+        const frame = document.getElementById('svg-frame');
+        const rect = frame.getBoundingClientRect();
+        elTooltip.innerHTML = html;
+        elTooltip.classList.add('visible');
+        let x = evt.clientX - rect.left + 12;
+        let y = evt.clientY - rect.top - 12;
+        if (x + 210 > rect.width) x = Math.max(8, evt.clientX - rect.left - 210);
+        if (y + 80 > rect.height) y = Math.max(8, evt.clientY - rect.top - 80);
+        elTooltip.style.left = x + 'px';
+        elTooltip.style.top = Math.max(8, y) + 'px';
+      }
+      function hideTooltip() { elTooltip.classList.remove('visible'); }
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      function svgEl(tag, attrs, text) {
+        const node = document.createElementNS(SVG_NS, tag);
+        if (attrs) for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+      function addSharedDefs(svg) {
+        const defs = svgEl('defs');
+        const pat = svgEl('pattern', { id: 'hatch-missing', width: '8', height: '8', patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+        pat.appendChild(svgEl('rect', { width: '8', height: '8', fill: '#FFF7ED' }));
+        pat.appendChild(svgEl('line', { x1: '0', y1: '0', x2: '0', y2: '8', stroke: '#FDBA74', 'stroke-width': '2.2' }));
+        defs.appendChild(pat);
+        svg.appendChild(defs);
+      }
+
+      // 5. STAGE 1: PATTERN PLOT
+      function getPatterns() {
+        const map = new Map();
+        COHORT.forEach(r => {
+          const key = VARIABLES.map(v => (r[v.key] === null ? '0' : '1')).join('');
+          if (!map.has(key)) map.set(key, { key, missingMask: VARIABLES.map(v => r[v.key] === null), rows: [] });
+          map.get(key).rows.push(r);
+        });
+        return Array.from(map.values()).sort((a, b) => b.rows.length - a.rows.length);
+      }
+
+      function renderStage1() {
+        elStageTitle.textContent = 'Stage 1: Plot the missing data pattern';
+        elStageSub.textContent = 'Inspect which variables are missing together across the 20 clinic records.';
+
+        elToolbar.innerHTML = '';
+        const grpLeft = document.createElement('div');
+        grpLeft.className = 'toolbar-group';
+        const viewSeg = document.createElement('div');
+        viewSeg.className = 'seg-group';
+
+        const btnRaw = document.createElement('button');
+        btnRaw.type = 'button';
+        btnRaw.className = 'seg-btn' + (!state.s1Grouped ? ' active' : '');
+        btnRaw.textContent = 'Raw 20 participants';
+        btnRaw.addEventListener('click', () => { state.s1Grouped = false; state.s1HighlightPattern = null; renderStage(); });
+
+        const btnGrp = document.createElement('button');
+        btnGrp.type = 'button';
+        btnGrp.className = 'seg-btn' + (state.s1Grouped ? ' active' : '');
+        btnGrp.textContent = 'Group into pattern plot';
+        btnGrp.disabled = !state.s1Q1aSolved;
+        btnGrp.addEventListener('click', () => { state.s1Grouped = true; state.s1SortCol = null; renderStage(); });
+
+        viewSeg.append(btnRaw, btnGrp);
+        grpLeft.appendChild(viewSeg);
+
+        if (!state.s1Grouped) {
+          const btnSort = document.createElement('button');
+          btnSort.type = 'button';
+          btnSort.className = 'btn-secondary' + (state.s1SortCol === 'completeness' ? ' active-toggle' : '');
+          btnSort.style.cssText = 'min-height:36px;padding:6px 12px;font-size:0.82rem;';
+          btnSort.textContent = state.s1SortCol === 'completeness' ? 'Sorted by completeness' : 'Sort by completeness';
+          btnSort.addEventListener('click', () => { state.s1SortCol = state.s1SortCol === 'completeness' ? null : 'completeness'; renderStage(); });
+          grpLeft.appendChild(btnSort);
+        }
+
+        const grpRight = document.createElement('div');
+        grpRight.className = 'toolbar-group';
+        grpRight.style.cssText = 'font-size:0.82rem;color:var(--ink-subtle);';
+        grpRight.textContent = 'Click a column header or hover cells to inspect values';
+        elToolbar.append(grpLeft, grpRight);
+
+        elSvg.setAttribute('viewBox', '0 0 760 530');
+        elSvg.innerHTML = '';
+        addSharedDefs(elSvg);
+
+        const colX = [110, 230, 350, 470], colW = 108;
+        elSvg.appendChild(svgEl('text', { x: '110', y: '26', 'font-size': '12', 'font-weight': '700', fill: '#0F172A' }, 'Missingness per variable (% of 20 participants)'));
+
+        VARIABLES.forEach((v, ci) => {
+          const x = colX[ci], maxBarH = 56, barH = (v.pct / 30) * maxBarH, baseY = 98;
+          elSvg.appendChild(svgEl('rect', { x: x + 18, y: baseY - maxBarH, width: '72', height: maxBarH, rx: '4', fill: '#F1F5F9' }));
+          if (barH > 0) elSvg.appendChild(svgEl('rect', { x: x + 18, y: baseY - barH, width: '72', height: barH, rx: '4', fill: '#EA580C' }));
+          elSvg.appendChild(svgEl('text', { x: x + 54, y: baseY - barH - 6, 'text-anchor': 'middle', 'font-size': '11.5', 'font-weight': '700', fill: v.missing > 0 ? '#C2410C' : '#047857' }, `${v.pct}% (${v.missing})`));
+
+          const hdr = svgEl('g', { style: 'cursor:pointer;' });
+          const isSorted = state.s1SortCol === v.key;
+          hdr.appendChild(svgEl('rect', { x, y: '108', width: colW, height: '34', rx: '6', fill: isSorted ? '#E0F2FE' : '#F8FAFC', stroke: isSorted ? '#0369A1' : '#CBD5E1' }));
+          hdr.appendChild(svgEl('text', { x: x + colW / 2, y: '125', 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '700', fill: '#0F172A' }, v.label));
+          hdr.appendChild(svgEl('text', { x: x + colW / 2, y: '137', 'text-anchor': 'middle', 'font-size': '9.5', fill: '#64748B' }, v.unit));
+          hdr.addEventListener('click', () => {
+            if (!state.s1Grouped) { state.s1SortCol = state.s1SortCol === v.key ? null : v.key; renderStage(); }
+          });
+          elSvg.appendChild(hdr);
+        });
+
+        if (!state.s1Grouped) {
+          let ordered = [...COHORT];
+          if (state.s1SortCol === 'completeness') {
+            ordered.sort((a, b) => VARIABLES.filter(v => a[v.key] === null).length - VARIABLES.filter(v => b[v.key] === null).length);
+          } else if (state.s1SortCol) {
+            const k = state.s1SortCol;
+            ordered.sort((a, b) => (a[k] === null ? 1 : 0) - (b[k] === null ? 1 : 0));
+          }
+
+          const startY = 152, rowH = 16.5, gap = 2;
+          ordered.forEach((row, ri) => {
+            const y = startY + ri * (rowH + gap);
+            const missCount = VARIABLES.filter(v => row[v.key] === null).length;
+            const isInc = missCount > 0;
+            elSvg.appendChild(svgEl('text', { x: '98', y: y + 12, 'text-anchor': 'end', 'font-size': '10.5', 'font-weight': isInc && state.s1Q1aSolved ? '700' : '500', fill: isInc && state.s1Q1aSolved ? '#C2410C' : '#475569' }, row.id));
+            if (state.s1Q1aSolved && isInc) {
+              elSvg.appendChild(svgEl('rect', { x: '106', y: y - 1, width: '476', height: rowH + 2, rx: '4', fill: 'none', stroke: '#EA580C', 'stroke-width': '1.2', 'stroke-dasharray': '3 2' }));
+            }
+            VARIABLES.forEach((v, ci) => {
+              const x = colX[ci], isMiss = row[v.key] === null;
+              const g = svgEl('g', { style: 'cursor:pointer;' });
+              g.appendChild(svgEl('rect', { x: x + 2, y, width: colW - 4, height: rowH, rx: '3', fill: isMiss ? 'url(#hatch-missing)' : '#E0F2FE', stroke: isMiss ? '#EA580C' : '#7DD3FC', 'stroke-width': '1' }));
+              g.appendChild(svgEl('text', { x: x + colW / 2, y: y + 11.8, 'text-anchor': 'middle', 'font-size': '10', 'font-weight': '700', fill: isMiss ? '#C2410C' : '#0369A1' }, isMiss ? '✕ Missing' : '✓ ' + row[v.key]));
+              g.addEventListener('mousemove', e => showTooltip(e, `<strong>${row.id} · ${v.label}</strong><br>${isMiss ? 'Missing value' : row[v.key] + ' ' + v.unit}`));
+              g.addEventListener('mouseleave', hideTooltip);
+              elSvg.appendChild(g);
+            });
+            elSvg.appendChild(svgEl('text', {
+              x: '592', y: y + 12, 'font-size': '10.5',
+              'font-weight': state.s1Q1aSolved ? '600' : '400',
+              fill: state.s1Q1aSolved ? (isInc ? '#C2410C' : '#047857') : '#64748B'
+            }, state.s1Q1aSolved ? (isInc ? `Dropped (${missCount} missing)` : 'Complete case') : `${4 - missCount}/4 observed`));
+          });
+          if (state.s1Q1aSolved) {
+            elSvg.appendChild(svgEl('rect', { x: '586', y: '108', width: '160', height: '34', rx: '6', fill: '#FFF7ED', stroke: '#FDBA74' }));
+            elSvg.appendChild(svgEl('text', { x: '666', y: '124', 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700', fill: '#C2410C' }, 'Complete-case loss: 40%'));
+            elSvg.appendChild(svgEl('text', { x: '666', y: '136', 'text-anchor': 'middle', 'font-size': '10', fill: '#7C2D12' }, '8 dropped · 12 kept'));
+          }
+        } else {
+          const patterns = getPatterns();
+          elSvg.appendChild(svgEl('text', { x: '594', y: '128', 'font-size': '11.5', 'font-weight': '700', fill: '#0F172A' }, 'Pattern share (% of 20)'));
+          const startY = 160, rowH = 44, gap = 12;
+          patterns.forEach((pat, pi) => {
+            const y = startY + pi * (rowH + gap), count = pat.rows.length, pct = Math.round((count / COHORT.length) * 100);
+            const isHi = state.s1HighlightPattern === pi;
+            const isCross = state.s1Q1bSolved && (pat.key === '1101' || pat.key === '1010');
+            const rg = svgEl('g', { class: 'svg-pop', style: 'cursor:pointer;' });
+            rg.appendChild(svgEl('rect', { x: '24', y: y - 4, width: '718', height: rowH + 8, rx: '8', fill: isHi ? '#F8FAFC' : (isCross ? '#FEFCE8' : 'transparent'), stroke: isHi ? '#0369A1' : (isCross ? '#CA8A04' : 'transparent'), 'stroke-width': '1.5' }));
+            rg.appendChild(svgEl('text', { x: '98', y: y + 18, 'text-anchor': 'end', 'font-size': '12', 'font-weight': '700', fill: '#0F172A' }, 'Pattern ' + (pi + 1)));
+            rg.appendChild(svgEl('text', { x: '98', y: y + 33, 'text-anchor': 'end', 'font-size': '10.5', fill: '#64748B' }, count + (count === 1 ? ' person' : ' people')));
+            VARIABLES.forEach((v, ci) => {
+              const x = colX[ci], isMiss = pat.missingMask[ci];
+              rg.appendChild(svgEl('rect', { x: x + 2, y, width: colW - 4, height: rowH, rx: '6', fill: isMiss ? 'url(#hatch-missing)' : '#E0F2FE', stroke: isMiss ? '#EA580C' : '#7DD3FC', 'stroke-width': '1.4' }));
+              rg.appendChild(svgEl('text', { x: x + colW / 2, y: y + 26, 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '700', fill: isMiss ? '#C2410C' : '#0369A1' }, isMiss ? '✕ Missing' : '✓ Observed'));
+            });
+            const barMax = 128, barW = Math.max(6, (pct / 60) * barMax);
+            rg.appendChild(svgEl('rect', { x: '594', y: y + 11, width: barMax, height: '20', rx: '4', fill: '#F1F5F9' }));
+            rg.appendChild(svgEl('rect', { x: '594', y: y + 11, width: barW, height: '20', rx: '4', fill: pi === 0 ? '#0369A1' : '#EA580C' }));
+            rg.appendChild(svgEl('text', { x: '728', y: y + 25, 'text-anchor': 'end', 'font-size': '11.5', 'font-weight': '700', fill: '#0F172A' }, pct + '%'));
+            rg.addEventListener('mousemove', e => {
+              const ids = pat.rows.map(r => r.id).join(', ');
+              const missVars = VARIABLES.filter((_, i) => pat.missingMask[i]).map(v => v.label);
+              showTooltip(e, `<strong>Pattern ${pi + 1} (${count}/20 = ${pct}%)</strong><br>Missing: ${missVars.length ? missVars.join(', ') : 'None (Complete)'}<br>IDs: ${ids}`);
+            });
+            rg.addEventListener('mouseleave', hideTooltip);
+            rg.addEventListener('click', () => { state.s1HighlightPattern = state.s1HighlightPattern === pi ? null : pi; renderStage(); });
+            elSvg.appendChild(rg);
+          });
+          if (state.s1Q1bSolved) {
+            elSvg.appendChild(svgEl('text', { x: '26', y: '506', 'font-size': '11.5', 'font-weight': '600', fill: '#854D0E' }, 'Notice Patterns 3 and 6 highlighted above: neither variable is nested inside the other, so no column order makes a monotone staircase.'));
+          }
+        }
+
+        elLegend.innerHTML = `
+          <span class="legend-item"><svg width="16" height="16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="3" fill="#E0F2FE" stroke="#7DD3FC"/></svg><span>Observed (✓)</span></span>
+          <span class="legend-item"><svg width="16" height="16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="3" fill="#FFF7ED" stroke="#EA580C"/></svg><span>Missing (✕)</span></span>
+          <span class="legend-item"><span>Total missing cells: <strong class="tabular">11 / 80 (13.8%)</strong></span></span>
+        `;
+        renderStage1Deck();
+      }
+
+      function renderStage1Deck() {
+        elDeckControls.innerHTML = '';
+        elDeckFeedback.innerHTML = '';
+
+        if (!state.s1Q1aSolved) {
+          elDeckProgress.textContent = 'Stage 1 of 3 · Question 1a: Complete-case impact';
+          elDeckBody.innerHTML = `<p class="question-title">Before grouping the rows: if we drop every participant who has any missing value (complete-case analysis), what percentage of the 20 participants will we lose?</p><div class="options-list" id="q1a-opts"></div>`;
+          const opts = [
+            { id: '13.8', letter: 'A', label: '13.8% (11 out of 80 cells are missing)' },
+            { id: '25', letter: 'B', label: '25% (the highest missingness in any one variable)' },
+            { id: '40', letter: 'C', label: '40% (8 out of 20 participants have at least one missing cell)' },
+            { id: '55', letter: 'D', label: '55% (0% + 10% + 20% + 25% added together)' }
+          ];
+          const c = document.getElementById('q1a-opts');
+          opts.forEach(o => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn' + (state.s1Q1aChoice === o.id ? ' selected-wrong' : '');
+            btn.innerHTML = `<span class="option-letter">${o.letter}</span><span>${o.label}</span>`;
+            btn.addEventListener('click', () => {
+              state.s1Q1aChoice = o.id;
+              if (o.id === '40') state.s1Q1aSolved = true;
+              renderStage();
+            });
+            c.appendChild(btn);
+          });
+          if (state.s1Q1aChoice && !state.s1Q1aSolved) {
+            const errs = {
+              '13.8': ['Cell rate vs participant loss', '13.8% (11/80) is the proportion of individual cells missing across the table. Complete-case analysis drops an entire row whenever even one cell is missing. Try sorting by completeness and counting the incomplete rows.'],
+              '25': ['Overlooking missingness in other columns', '25% (5/20) is only the missingness in Fasting Glucose. Other participants (such as P07, P12, and P17) have Fasting Glucose observed but are missing Systolic BP or BMI, so they are dropped too.'],
+              '55': ['Double-counting overlapping missingness', 'Adding 0% + 10% + 20% + 25% = 55% double-counts participants missing two variables at once (P09, P17, and P20). Count distinct participants with any missing value.']
+            };
+            const [t, m] = errs[state.s1Q1aChoice];
+            elDeckFeedback.innerHTML = `<div class="feedback-box error"><span class="feedback-label">${t}</span>${m}</div>`;
+          }
+        } else if (!state.s1Q1bSolved) {
+          elDeckProgress.textContent = 'Stage 1 of 3 · Question 1b: Pattern structure';
+          elDeckBody.innerHTML = `
+            <div class="feedback-box success" style="margin-bottom:14px;"><span class="feedback-label">Correct: 40% of participants are lost</span>Even though only 13.8% of cells are missing, 8 of 20 participants have at least one missing measurement.</div>
+            <p class="question-title">${state.s1Grouped ? 'Look at the grouped pattern plot on the left. Which description best fits this dataset?' : 'Click "Group into pattern plot" above the diagram (or below), then identify which description best fits the missingness pattern.'}</p>
+            <div class="options-list" id="q1b-opts"></div>
+          `;
+          if (!state.s1Grouped) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'btn-primary'; b.style.width = '100%';
+            b.textContent = 'Group into pattern plot';
+            b.addEventListener('click', () => { state.s1Grouped = true; renderStage(); });
+            elDeckControls.appendChild(b);
+          }
+          const opts = [
+            { id: 'monotone', letter: 'A', label: 'Monotone pattern: missingness cascades cleanly from one variable to the next' },
+            { id: 'nonmonotone', letter: 'B', label: 'Non-monotone (general) pattern: different combinations of variables are missing across participants' },
+            { id: 'univariate', letter: 'C', label: 'Univariate missingness: only Fasting Glucose has missing values' },
+            { id: 'empty', letter: 'D', label: 'Unit non-response: 40% of participants have no recorded data at all' }
+          ];
+          const c = document.getElementById('q1b-opts');
+          opts.forEach(o => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn' + (state.s1Q1bChoice === o.id ? ' selected-wrong' : '');
+            btn.innerHTML = `<span class="option-letter">${o.letter}</span><span>${o.label}</span>`;
+            btn.addEventListener('click', () => {
+              state.s1Q1bChoice = o.id;
+              if (o.id === 'nonmonotone') {
+                state.s1Q1bSolved = true; state.s1Grouped = true;
+                state.unlockedStage = Math.max(state.unlockedStage, 2);
+                updateTopNav();
+              }
+              renderStage();
+            });
+            c.appendChild(btn);
+          });
+          if (state.s1Q1bChoice && !state.s1Q1bSolved) {
+            const errs = {
+              monotone: ['Not a monotone staircase', 'In a monotone pattern, variables can be ordered so missingness in one variable guarantees missingness in all later ones. Here, Pattern 3 misses only Systolic BP while Pattern 6 misses BMI and Glucose.'],
+              univariate: ['Multiple variables have missing data', 'Check the top bar chart: BMI (10%), Systolic BP (20%), and Fasting Glucose (25%) all have missing values.'],
+              empty: ['Partial records, not empty rows', 'Age is 100% observed across all 20 participants, and incomplete participants still contribute 2 or 3 observed measurements.']
+            };
+            const [t, m] = errs[state.s1Q1bChoice];
+            elDeckFeedback.innerHTML = `<div class="feedback-box error"><span class="feedback-label">${t}</span>${m}</div>`;
+          }
+        } else {
+          elDeckProgress.textContent = 'Stage 1 of 3 · Complete';
+          elDeckBody.innerHTML = `
+            <div class="feedback-box success"><span class="feedback-label">Non-monotone pattern confirmed</span>Because missingness occurs across mixed combinations of BMI, Systolic BP, and Fasting Glucose, complete-case analysis discards 40% of participants. Multiple imputation uses all observed variables (such as Age) to impute across non-monotone patterns.</div>
+            <div class="metric-grid" style="margin-top:14px;">
+              <div class="metric-cell"><div class="metric-name">Complete cases</div><div class="metric-num tabular">12 / 20 (60%)</div></div>
+              <div class="metric-cell"><div class="metric-name">Distinct patterns</div><div class="metric-num tabular">6</div></div>
+              <div class="metric-cell"><div class="metric-name">Missing cells</div><div class="metric-num tabular">11 / 80 (13.8%)</div></div>
+            </div>
+          `;
+        }
+        elDeckFooter.innerHTML = `<span style="font-size:0.82rem;color:var(--ink-subtle);">${state.s1Q1bSolved ? 'Ready for Stage 2' : 'Complete both steps to continue'}</span><button type="button" class="btn-primary" id="btn-to-stage2" ${state.s1Q1bSolved ? '' : 'disabled'}>Continue to Stage 2</button>`;
+        document.getElementById('btn-to-stage2').addEventListener('click', () => goToStage(2));
+      }
+
+      // 6. STAGE 2: MULTIPLE IMPUTATION
+      function getStage2Points() {
+        if (state.s2Mode === 'observed') {
+          return { imputed: MISS_ROWS.map(r => ({ id: r.id, age: r.age, y: null })), mean: OBS_MEAN, sd: OBS_SD, slope: OBS_FIT.slope, intercept: OBS_FIT.intercept };
+        }
+        if (state.s2Mode === 'mean') {
+          const imp = MISS_ROWS.map(r => ({ id: r.id, age: r.age, y: OBS_MEAN }));
+          const vals = COHORT.map(r => (r.glucose !== null ? r.glucose : OBS_MEAN));
+          const fit = linearFit(COHORT.map(r => r.age), vals);
+          return { imputed: imp, mean: mean(vals), sd: sampleSD(vals), slope: fit.slope, intercept: fit.intercept };
+        }
+        if (state.s2Mode === 'stochastic') {
+          const scale = state.s2NoisePct / 100;
+          const imp = MISS_ROWS.map((r, i) => {
+            const pred = OBS_FIT.intercept + OBS_FIT.slope * r.age;
+            return { id: r.id, age: r.age, y: +(pred + scale * STOCHASTIC_RESIDUALS[i]).toFixed(2), pred };
+          });
+          let k = 0;
+          const vals = COHORT.map(r => (r.glucose !== null ? r.glucose : imp[k++].y));
+          const fit = linearFit(COHORT.map(r => r.age), vals);
+          return { imputed: imp, mean: mean(vals), sd: sampleSD(vals), slope: fit.slope, intercept: fit.intercept };
+        }
+        if (state.s2ActiveDataset === -1) {
+          return { overlay: true, mean: RUBIN_BASE.thetaBar, sd: mean(DATASET_SUMMARIES.map(d => d.sd)), slope: mean(DATASET_SUMMARIES.map(d => d.slope)), intercept: mean(DATASET_SUMMARIES.map(d => d.intercept)) };
+        }
+        const ds = DATASET_SUMMARIES[state.s2ActiveDataset];
+        return { imputed: MISS_ROWS.map((r, i) => ({ id: r.id, age: r.age, y: ds.draw[i] })), mean: ds.mean, sd: ds.sd, slope: ds.slope, intercept: ds.intercept };
+      }
+
+      function renderStage2() {
+        elStageTitle.textContent = 'Stage 2: Impute missing values using multiple imputation';
+        elStageSub.textContent = 'Compare single mean imputation against stochastic regression draws and m = 5 imputed datasets.';
+
+        elToolbar.innerHTML = '';
+        const grp = document.createElement('div');
+        grp.className = 'toolbar-group';
+        const modeSeg = document.createElement('div');
+        modeSeg.className = 'seg-group';
+        const modes = [
+          { id: 'observed', label: 'Observed only (n = 15)', enabled: true },
+          { id: 'mean', label: 'Mean imputation', enabled: state.s2Q2aSolved },
+          { id: 'stochastic', label: 'Regression + noise', enabled: state.s2Q2aSolved },
+          { id: 'mi', label: 'Multiple imputation (m = 5)', enabled: state.s2Q2cSolved }
+        ];
+        modes.forEach(m => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'seg-btn' + (state.s2Mode === m.id ? (m.id === 'mi' ? ' active-imputed' : ' active') : '');
+          b.textContent = m.label; b.disabled = !m.enabled;
+          b.addEventListener('click', () => { state.s2Mode = m.id; renderStage(); });
+          modeSeg.appendChild(b);
+        });
+        grp.appendChild(modeSeg);
+        elToolbar.appendChild(grp);
+
+        if (state.s2Mode === 'mi') {
+          const dsSeg = document.createElement('div');
+          dsSeg.className = 'seg-group';
+          for (let i = 0; i < 5; i++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'seg-btn' + (state.s2ActiveDataset === i ? ' active-imputed' : '');
+            b.textContent = 'D' + (i + 1);
+            b.addEventListener('click', () => { state.s2ActiveDataset = i; renderStage(); });
+            dsSeg.appendChild(b);
+          }
+          const bAll = document.createElement('button');
+          bAll.type = 'button';
+          bAll.className = 'seg-btn' + (state.s2ActiveDataset === -1 ? ' active-imputed' : '');
+          bAll.textContent = 'Overlay all 5';
+          bAll.addEventListener('click', () => { state.s2ActiveDataset = -1; renderStage(); });
+          dsSeg.appendChild(bAll);
+          elToolbar.appendChild(dsSeg);
+        }
+
+        renderStage2SvgOnly();
+        renderStage2Deck();
+      }
+
+      function renderStage2SvgOnly() {
+        elSvg.setAttribute('viewBox', '0 0 760 470');
+        elSvg.innerHTML = '';
+
+        const padL = 68, padT = 36, plotW = 470, plotH = 340, xMin = 25, xMax = 75, yMin = 4.0, yMax = 8.0;
+        const xPos = age => padL + ((age - xMin) / (xMax - xMin)) * plotW;
+        const yPos = g => padT + ((yMax - g) / (yMax - yMin)) * plotH;
+        const stats = getStage2Points();
+
+        for (let g = 4.0; g <= 8.01; g += 0.5) {
+          const py = yPos(g);
+          elSvg.appendChild(svgEl('line', { x1: padL, y1: py, x2: padL + plotW, y2: py, stroke: '#E2E8F0', 'stroke-width': '1' }));
+          elSvg.appendChild(svgEl('text', { x: padL - 10, y: py + 4, 'text-anchor': 'end', 'font-size': '11', fill: '#64748B' }, g.toFixed(1)));
+        }
+        for (let age = 30; age <= 75; age += 10) {
+          const px = xPos(age);
+          elSvg.appendChild(svgEl('line', { x1: px, y1: padT, x2: px, y2: padT + plotH, stroke: '#F1F5F9', 'stroke-width': '1' }));
+          elSvg.appendChild(svgEl('text', { x: px, y: padT + plotH + 20, 'text-anchor': 'middle', 'font-size': '11', fill: '#64748B' }, String(age)));
+        }
+        elSvg.appendChild(svgEl('line', { x1: padL, y1: padT + plotH, x2: padL + plotW, y2: padT + plotH, stroke: '#94A3B8', 'stroke-width': '1.5' }));
+        elSvg.appendChild(svgEl('line', { x1: padL, y1: padT, x2: padL, y2: padT + plotH, stroke: '#94A3B8', 'stroke-width': '1.5' }));
+        elSvg.appendChild(svgEl('text', { x: padL + plotW / 2, y: padT + plotH + 42, 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '600', fill: '#0F172A' }, 'Age (years) — 100% observed'));
+        elSvg.appendChild(svgEl('text', { x: '20', y: padT + plotH / 2, transform: `rotate(-90 20 ${padT + plotH / 2})`, 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '600', fill: '#0F172A' }, 'Fasting Glucose (mmol/L)'));
+
+        const yObsMean = yPos(OBS_MEAN);
+        elSvg.appendChild(svgEl('line', { x1: padL, y1: yObsMean, x2: padL + plotW, y2: yObsMean, stroke: '#94A3B8', 'stroke-width': '1.2', 'stroke-dasharray': '4 4' }));
+        elSvg.appendChild(svgEl('text', { x: padL + 6, y: yObsMean - 5, 'font-size': '10', fill: '#64748B' }, 'Observed mean = 5.50 mmol/L'));
+        elSvg.appendChild(svgEl('line', { x1: xPos(28), y1: yPos(OBS_FIT.intercept + OBS_FIT.slope * 28), x2: xPos(72), y2: yPos(OBS_FIT.intercept + OBS_FIT.slope * 72), stroke: '#0369A1', 'stroke-width': '1.6', opacity: state.s2Mode === 'observed' ? '0.9' : '0.3', 'stroke-dasharray': '6 4' }));
+
+        if (state.s2Mode !== 'observed') {
+          elSvg.appendChild(svgEl('line', { x1: xPos(28), y1: yPos(stats.intercept + stats.slope * 28), x2: xPos(72), y2: yPos(stats.intercept + stats.slope * 72), stroke: state.s2Mode === 'mean' ? '#EA580C' : '#6D28D9', 'stroke-width': '2.4' }));
+        }
+
+        if (state.s2Mode === 'observed') {
+          const railY = padT + plotH - 12;
+          elSvg.appendChild(svgEl('rect', { x: xPos(55), y: railY - 11, width: xPos(73) - xPos(55), height: '22', rx: '6', fill: '#FFF7ED', stroke: '#FDBA74' }));
+          MISS_ROWS.forEach(r => {
+            const px = xPos(r.age);
+            elSvg.appendChild(svgEl('line', { x1: px, y1: padT + 14, x2: px, y2: railY - 12, stroke: '#FDBA74', 'stroke-dasharray': '3 3', 'stroke-width': '1.2' }));
+            const g = svgEl('g', { style: 'cursor:pointer;' });
+            g.appendChild(svgEl('polygon', { points: `${px},${railY - 7} ${px + 7},${railY} ${px},${railY + 7} ${px - 7},${railY}`, fill: '#FFFFFF', stroke: '#EA580C', 'stroke-width': '2' }));
+            g.addEventListener('mousemove', e => showTooltip(e, `<strong>${r.id} (Age ${r.age})</strong><br>Fasting Glucose: Missing<br>Notice these 5 missing cases are mostly older adults.`));
+            g.addEventListener('mouseleave', hideTooltip);
+            elSvg.appendChild(g);
+          });
+          elSvg.appendChild(svgEl('text', { x: xPos(64), y: railY - 16, 'text-anchor': 'middle', 'font-size': '10.5', 'font-weight': '600', fill: '#C2410C' }, '5 missing Glucose values (older ages)'));
+        }
+
+        OBS_ROWS.forEach(r => {
+          const c = svgEl('circle', { cx: xPos(r.age), cy: yPos(r.glucose), r: '5.2', fill: '#0369A1', stroke: '#FFFFFF', 'stroke-width': '1.5', style: 'cursor:pointer;' });
+          c.addEventListener('mousemove', e => showTooltip(e, `<strong>${r.id} · Observed</strong><br>Age: ${r.age} years<br>Glucose: ${r.glucose.toFixed(1)} mmol/L`));
+          c.addEventListener('mouseleave', hideTooltip);
+          elSvg.appendChild(c);
+        });
+
+        if (state.s2Mode === 'mean' || state.s2Mode === 'stochastic') {
+          stats.imputed.forEach(pt => {
+            const px = xPos(pt.age), py = yPos(pt.y);
+            if (state.s2Mode === 'stochastic') {
+              const predY = yPos(pt.pred);
+              elSvg.appendChild(svgEl('line', { x1: px, y1: predY - 30, x2: px, y2: predY + 30, stroke: '#C4B5FD', 'stroke-width': '5', 'stroke-linecap': 'round', opacity: '0.55' }));
+              elSvg.appendChild(svgEl('line', { x1: px, y1: predY, x2: px, y2: py, stroke: '#6D28D9', 'stroke-width': '1.3', 'stroke-dasharray': '2 2' }));
+            }
+            const g = svgEl('g', { class: 'svg-pop', style: 'cursor:pointer;' });
+            g.appendChild(svgEl('polygon', { points: `${px},${py - 7} ${px + 7},${py} ${px},${py + 7} ${px - 7},${py}`, fill: state.s2Mode === 'mean' ? '#EA580C' : '#6D28D9', stroke: '#FFFFFF', 'stroke-width': '1.5' }));
+            g.addEventListener('mousemove', e => showTooltip(e, `<strong>${pt.id} · Imputed</strong><br>Age: ${pt.age} years<br>Imputed Glucose: ${pt.y.toFixed(2)} mmol/L`));
+            g.addEventListener('mouseleave', hideTooltip);
+            elSvg.appendChild(g);
+          });
+        } else if (state.s2Mode === 'mi') {
+          if (stats.overlay) {
+            DATASET_SUMMARIES.forEach((ds, di) => {
+              MISS_ROWS.forEach((r, ri) => {
+                const px = xPos(r.age) + (di - 2) * 2.2, py = yPos(ds.draw[ri]);
+                const g = svgEl('g', { style: 'cursor:pointer;' });
+                g.appendChild(svgEl('polygon', { points: `${px},${py - 5.5} ${px + 5.5},${py} ${px},${py + 5.5} ${px - 5.5},${py}`, fill: '#7C3AED', opacity: '0.55', stroke: '#FFFFFF', 'stroke-width': '1' }));
+                g.addEventListener('mousemove', e => showTooltip(e, `<strong>${r.id} · ${ds.label}</strong><br>Age: ${r.age} years<br>Imputed Glucose: ${ds.draw[ri].toFixed(1)} mmol/L`));
+                g.addEventListener('mouseleave', hideTooltip);
+                elSvg.appendChild(g);
+              });
+            });
+          } else {
+            stats.imputed.forEach(pt => {
+              const px = xPos(pt.age), py = yPos(pt.y);
+              const g = svgEl('g', { class: 'svg-pop', style: 'cursor:pointer;' });
+              g.appendChild(svgEl('polygon', { points: `${px},${py - 7.5} ${px + 7.5},${py} ${px},${py + 7.5} ${px - 7.5},${py}`, fill: '#6D28D9', stroke: '#FFFFFF', 'stroke-width': '1.6' }));
+              g.addEventListener('mousemove', e => showTooltip(e, `<strong>${pt.id} · Dataset D${state.s2ActiveDataset + 1}</strong><br>Age: ${pt.age} years<br>Imputed Glucose: ${pt.y.toFixed(1)} mmol/L`));
+              g.addEventListener('mouseleave', hideTooltip);
+              elSvg.appendChild(g);
+            });
+          }
+        }
+
+        const cardX = 556, cardY = 36, cardW = 188, cardH = 340, sdBarMax = 156;
+        elSvg.appendChild(svgEl('rect', { x: cardX, y: cardY, width: cardW, height: cardH, rx: '10', fill: '#F8FAFC', stroke: '#E2E8F0' }));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 24, 'font-size': '12', 'font-weight': '700', fill: '#0F172A' }, 'Live distribution check'));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 52, 'font-size': '10.5', fill: '#64748B' }, 'Sample mean Glucose'));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 72, 'font-size': '18', 'font-weight': '700', fill: '#0F172A' }, stats.mean.toFixed(2) + ' mmol/L'));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 88, 'font-size': '10', fill: '#475569' }, 'Observed-only: 5.50 mmol/L'));
+
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 120, 'font-size': '10.5', fill: '#64748B' }, 'Spread (Standard Deviation)'));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 140, 'font-size': '17', 'font-weight': '700', fill: state.s2Mode === 'mean' ? '#C2410C' : '#0F172A' }, stats.sd.toFixed(2) + ' mmol/L'));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 162, 'font-size': '9.5', fill: '#64748B' }, 'Observed SD (0.68)'));
+        elSvg.appendChild(svgEl('rect', { x: cardX + 14, y: cardY + 167, width: (OBS_SD / 1.0) * sdBarMax, height: '9', rx: '4', fill: '#CBD5E1' }));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 192, 'font-size': '9.5', fill: '#0F172A', 'font-weight': '600' }, `Current SD (${stats.sd.toFixed(2)})`));
+        elSvg.appendChild(svgEl('rect', { x: cardX + 14, y: cardY + 197, width: Math.min(sdBarMax, (stats.sd / 1.0) * sdBarMax), height: '11', rx: '4', fill: state.s2Mode === 'mean' ? '#EA580C' : (state.s2Mode === 'observed' ? '#0369A1' : '#6D28D9') }));
+
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 240, 'font-size': '10.5', fill: '#64748B' }, 'Age–Glucose slope (b)'));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 260, 'font-size': '16', 'font-weight': '700', fill: state.s2Mode === 'mean' ? '#C2410C' : '#0F172A' }, '+' + stats.slope.toFixed(3) + ' / yr'));
+        elSvg.appendChild(svgEl('text', { x: cardX + 14, y: cardY + 277, 'font-size': '10', fill: '#475569' }, 'Observed slope: +0.059 / yr'));
+
+        let modeNote = '5 older adults unimputed';
+        if (state.s2Mode === 'mean') modeNote = 'SD shrank & slope flattened!';
+        else if (state.s2Mode === 'stochastic') modeNote = state.s2NoisePct === 0 ? 'Zero scatter around line' : `Scatter restored (${state.s2NoisePct}% noise)`;
+        else if (state.s2Mode === 'mi') modeNote = state.s2ActiveDataset === -1 ? 'Showing all 5 plausible draws' : `Dataset ${state.s2ActiveDataset + 1} of 5 active`;
+
+        elSvg.appendChild(svgEl('rect', { x: cardX + 12, y: cardY + 295, width: cardW - 24, height: '30', rx: '6', fill: '#FFFFFF', stroke: '#E2E8F0' }));
+        elSvg.appendChild(svgEl('text', { x: cardX + cardW / 2, y: cardY + 314, 'text-anchor': 'middle', 'font-size': '10', 'font-weight': '600', fill: '#0F172A' }, modeNote));
+
+        elLegend.innerHTML = `
+          <span class="legend-item"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="#0369A1"/></svg><span>Observed participant (n = 15)</span></span>
+          <span class="legend-item"><svg width="14" height="14" aria-hidden="true"><polygon points="7,1 13,7 7,13 1,7" fill="#6D28D9"/></svg><span>Imputed value (n = 5)</span></span>
+          <span class="legend-item"><svg width="14" height="14" aria-hidden="true"><polygon points="7,1 13,7 7,13 1,7" fill="#EA580C"/></svg><span>Mean-imputed (distorted)</span></span>
+        `;
+      }
+
+      function renderStage2Deck() {
+        elDeckControls.innerHTML = '';
+        elDeckFeedback.innerHTML = '';
+
+        if (!state.s2Q2aSolved) {
+          elDeckProgress.textContent = 'Stage 2 of 3 · Question 2a: Mean imputation trap';
+          elDeckBody.innerHTML = `<p class="question-title">Notice the 5 missing Glucose participants are mostly older adults (Ages 58–71). If we fill all 5 missing values with the observed mean (5.50 mmol/L), what happens to the spread (SD) and Age–Glucose slope?</p><div class="options-list" id="q2a-opts"></div>`;
+          const opts = [
+            { id: 'stronger', letter: 'A', label: 'SD stays unchanged and the Age–Glucose slope gets steeper' },
+            { id: 'shrinks', letter: 'B', label: 'SD shrinks artificially and the Age–Glucose relationship weakens' },
+            { id: 'grows', letter: 'C', label: 'SD increases because 5 extra points add more total variation' },
+            { id: 'same', letter: 'D', label: 'Nothing changes because the mean stays 5.50 mmol/L' }
+          ];
+          const c = document.getElementById('q2a-opts');
+          opts.forEach(o => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn' + (state.s2Q2aChoice === o.id ? ' selected-wrong' : '');
+            btn.innerHTML = `<span class="option-letter">${o.letter}</span><span>${o.label}</span>`;
+            btn.addEventListener('click', () => {
+              state.s2Q2aChoice = o.id;
+              if (o.id === 'shrinks') { state.s2Q2aSolved = true; state.s2Mode = 'mean'; }
+              renderStage();
+            });
+            c.appendChild(btn);
+          });
+          if (state.s2Q2aChoice && !state.s2Q2aSolved) {
+            const errs = {
+              stronger: ['Flat values flatten slopes', 'Placing 5 older adults at 5.50 mmol/L pulls the upper-age end of the cloud downward, flattening the slope instead of steepening it.'],
+              grows: ['Adding identical points narrows spread', 'Standard deviation measures average squared distance from the mean. Adding 5 points with zero distance from 5.50 reduces the average distance, shrinking SD.'],
+              same: ['Preserving the mean does not preserve variance or slope', 'Even though the mean remains 5.50 mmol/L, piling missing points onto one constant shrinks SD and weakens relationships with Age.']
+            };
+            const [t, m] = errs[state.s2Q2aChoice];
+            elDeckFeedback.innerHTML = `<div class="feedback-box error"><span class="feedback-label">${t}</span>${m}</div>`;
+          }
+        } else if (!state.s2Q2cSolved) {
+          elDeckProgress.textContent = 'Stage 2 of 3 · Step 2b & Question 2c: Regression noise to Multiple Imputation';
+          elDeckBody.innerHTML = `<div class="feedback-box success" style="margin-bottom:12px;"><span class="feedback-label">Mean imputation flattens the slope (+0.059 → +0.033)</span>SD also dropped from 0.68 to 0.58 mmol/L, and the mean stayed biased low at 5.50 mmol/L.</div>`;
+
+          const sliderBlock = document.createElement('div');
+          sliderBlock.className = 'slider-block';
+          sliderBlock.innerHTML = `
+            <div class="slider-head"><label for="noise-slider" class="slider-label">Test regression + residual noise (ε)</label><span class="slider-val tabular" id="noise-val">${state.s2NoisePct}%</span></div>
+            <input id="noise-slider" type="range" min="0" max="100" step="25" value="${state.s2NoisePct}" />
+            <div class="slider-ticks"><span>0% (On slope line)</span><span>50%</span><span>100% (Full scatter)</span></div>
+          `;
+          elDeckControls.appendChild(sliderBlock);
+          sliderBlock.querySelector('#noise-slider').addEventListener('input', e => {
+            state.s2NoisePct = Number(e.target.value);
+            state.s2Mode = 'stochastic';
+            sliderBlock.querySelector('#noise-val').textContent = state.s2NoisePct + '%';
+            elToolbar.querySelectorAll('.seg-btn').forEach((btn, idx) => btn.classList.toggle('active', idx === 2));
+            renderStage2SvgOnly();
+          });
+
+          const qWrap = document.createElement('div');
+          qWrap.style.marginTop = '12px';
+          qWrap.innerHTML = `<p class="question-title">Even with 100% noise in one draw, why does Multiple Imputation generate <span class="math">m</span> separate completed datasets (such as <span class="math">m</span> = 5) instead of just 1?</p><div class="options-list" id="q2c-opts"></div>`;
+          elDeckControls.appendChild(qWrap);
+          const opts = [
+            { id: 'exact', letter: 'A', label: 'To recover the exact true blood glucose values of those 5 people' },
+            { id: 'uncertainty', letter: 'B', label: 'To reflect uncertainty about what the missing values could plausibly have been' },
+            { id: 'power', letter: 'C', label: 'To multiply our sample size from n = 20 to n = 100 for extra statistical power' },
+            { id: 'onevar', letter: 'D', label: 'Because each dataset can only impute one missing variable at a time' }
+          ];
+          const c = qWrap.querySelector('#q2c-opts');
+          opts.forEach(o => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn' + (state.s2Q2cChoice === o.id ? ' selected-wrong' : '');
+            btn.innerHTML = `<span class="option-letter">${o.letter}</span><span>${o.label}</span>`;
+            btn.addEventListener('click', () => {
+              state.s2Q2cChoice = o.id;
+              if (o.id === 'uncertainty') {
+                state.s2Q2cSolved = true; state.s2Mode = 'mi'; state.s2ActiveDataset = 0;
+                state.unlockedStage = Math.max(state.unlockedStage, 3);
+                updateTopNav();
+              }
+              renderStage();
+            });
+            c.appendChild(btn);
+          });
+          if (state.s2Q2cChoice && !state.s2Q2cSolved) {
+            const errs = {
+              exact: ['Imputation cannot recover lost true values', 'Missing measurements are unknown. Imputation models plausible draws from observed relationships, not exact individual truth.'],
+              power: ['Classic sample-size trap (n stays 20)', 'Creating m = 5 datasets does NOT give you 100 independent participants. Every analysis still has n = 20, and variation across the 5 datasets increases standard errors rather than shrinking them.'],
+              onevar: ['Each dataset is fully completed', 'Every one of the m completed datasets imputes all missing variables so standard complete-data analysis can run on each dataset.']
+            };
+            const [t, m] = errs[state.s2Q2cChoice];
+            elDeckFeedback.innerHTML = `<div class="feedback-box error"><span class="feedback-label">${t}</span>${m}</div>`;
+          }
+        } else {
+          elDeckProgress.textContent = 'Stage 2 of 3 · Multiple imputation active (m = 5)';
+          const activeLabel = state.s2ActiveDataset === -1 ? 'All 5 overlaid' : 'Dataset D' + (state.s2ActiveDataset + 1);
+          const stats = getStage2Points();
+          elDeckBody.innerHTML = `
+            <div class="feedback-box success"><span class="feedback-label">Multiple imputation preserves trend and uncertainty</span>Use the <strong>D1–D5</strong> and <strong>Overlay all 5</strong> buttons above the chart to watch the 5 imputed points shift across plausible draws while the 15 observed points remain anchored.</div>
+            <div class="metric-grid" style="margin-top:14px;">
+              <div class="metric-cell"><div class="metric-name">Active view</div><div class="metric-num">${activeLabel}</div></div>
+              <div class="metric-cell"><div class="metric-name">Mean Glucose</div><div class="metric-num tabular">${stats.mean.toFixed(2)}</div></div>
+              <div class="metric-cell"><div class="metric-name">Age slope</div><div class="metric-num tabular">+${stats.slope.toFixed(3)}</div></div>
+            </div>
+          `;
+        }
+        elDeckFooter.innerHTML = `<span style="font-size:0.82rem;color:var(--ink-subtle);">${state.s2Q2cSolved ? 'Ready for Stage 3' : 'Complete both steps to continue'}</span><button type="button" class="btn-primary" id="btn-to-stage3" ${state.s2Q2cSolved ? '' : 'disabled'}>Continue to Stage 3</button>`;
+        document.getElementById('btn-to-stage3').addEventListener('click', () => goToStage(3));
+      }
+
+      // 7. STAGE 3: RUBIN'S RULES
+      function renderStage3() {
+        elStageTitle.textContent = "Stage 3: Combine analyses using Rubin's rules";
+        elStageSub.textContent = 'Pool the 5 dataset means and standard errors for Fasting Glucose (mmol/L) without underestimating uncertainty.';
+
+        const rubin = computeRubin(state.s3BScale);
+        elToolbar.innerHTML = '';
+        const grp = document.createElement('div');
+        grp.className = 'toolbar-group';
+        grp.innerHTML = `<span style="font-size:0.85rem;font-weight:600;color:var(--ink);">Estimand: Mean Fasting Glucose (<span class="math">θ</span>, mmol/L) across <span class="math">m</span> = 5 datasets (<span class="math">n</span> = 20 each)</span>`;
+        elToolbar.appendChild(grp);
+
+        if (state.s3Q3bSolved) {
+          const btnResetScale = document.createElement('button');
+          btnResetScale.type = 'button'; btnResetScale.id = 'btn-reset-bscale';
+          btnResetScale.className = 'btn-secondary';
+          btnResetScale.style.cssText = 'min-height:34px;padding:5px 10px;font-size:0.8rem;';
+          btnResetScale.textContent = 'Reset to cohort values';
+          btnResetScale.disabled = state.s3BScale === 1.0;
+          btnResetScale.addEventListener('click', () => { state.s3BScale = 1.0; renderStage(); });
+          elToolbar.appendChild(btnResetScale);
+        }
+
+        renderStage3SvgOnly(rubin);
+        renderStage3Deck(rubin);
+      }
+
+      function renderStage3SvgOnly(rubin) {
+        elSvg.setAttribute('viewBox', '0 0 760 510');
+        elSvg.innerHTML = '';
+
+        const xMin = 4.9, xMax = 6.6, plotL = 165, plotR = 610, plotW = plotR - plotL;
+        const xVal = v => plotL + ((v - xMin) / (xMax - xMin)) * plotW;
+
+        elSvg.appendChild(svgEl('text', { x: '24', y: '26', 'font-size': '12.5', 'font-weight': '700', fill: '#0F172A' }, 'Forest plot of 95% confidence intervals (mmol/L)'));
+        elSvg.appendChild(svgEl('text', { x: '630', y: '26', 'font-size': '11.5', 'font-weight': '700', fill: '#0F172A' }, 'Mean (SE)'));
+
+        for (let tick = 5.0; tick <= 6.51; tick += 0.25) {
+          const px = xVal(tick);
+          elSvg.appendChild(svgEl('line', { x1: px, y1: '40', x2: px, y2: '286', stroke: '#E2E8F0', 'stroke-width': '1' }));
+          elSvg.appendChild(svgEl('text', { x: px, y: '302', 'text-anchor': 'middle', 'font-size': '10.5', fill: '#64748B' }, tick.toFixed(2)));
+        }
+
+        const obsY = 56;
+        elSvg.appendChild(svgEl('text', { x: '150', y: obsY + 4, 'text-anchor': 'end', 'font-size': '11', fill: '#64748B' }, 'Observed only (n=15)'));
+        elSvg.appendChild(svgEl('line', { x1: xVal(OBS_MEAN - OBS_TCRIT * OBS_SE), y1: obsY, x2: xVal(OBS_MEAN + OBS_TCRIT * OBS_SE), y2: obsY, stroke: '#94A3B8', 'stroke-width': '2', 'stroke-dasharray': '3 2' }));
+        elSvg.appendChild(svgEl('circle', { cx: xVal(OBS_MEAN), cy: obsY, r: '4.5', fill: '#94A3B8' }));
+        elSvg.appendChild(svgEl('text', { x: '630', y: obsY + 4, 'font-size': '11', fill: '#64748B' }, `${OBS_MEAN.toFixed(2)} (${OBS_SE.toFixed(3)})`));
+        elSvg.appendChild(svgEl('line', { x1: '24', y1: '74', x2: '736', y2: '74', stroke: '#E2E8F0' }));
+
+        const baseTheta = RUBIN_BASE.thetaBar, tCrit19 = tCrit975(19);
+        DATASET_SUMMARIES.forEach((ds, idx) => {
+          const y = 96 + idx * 32;
+          const adjMean = baseTheta + (ds.mean - baseTheta) * state.s3BScale;
+          const lo = adjMean - tCrit19 * ds.se, hi = adjMean + tCrit19 * ds.se;
+          const g = svgEl('g', { style: 'cursor:pointer;' });
+          g.appendChild(svgEl('text', { x: '150', y: y + 4, 'text-anchor': 'end', 'font-size': '11.5', 'font-weight': '600', fill: '#0F172A' }, `Dataset ${ds.label} (n=20)`));
+          g.appendChild(svgEl('line', { x1: xVal(lo), y1: y, x2: xVal(hi), y2: y, stroke: '#0369A1', 'stroke-width': '2' }));
+          g.appendChild(svgEl('line', { x1: xVal(lo), y1: y - 4, x2: xVal(lo), y2: y + 4, stroke: '#0369A1', 'stroke-width': '1.5' }));
+          g.appendChild(svgEl('line', { x1: xVal(hi), y1: y - 4, x2: xVal(hi), y2: y + 4, stroke: '#0369A1', 'stroke-width': '1.5' }));
+          g.appendChild(svgEl('circle', { cx: xVal(adjMean), cy: y, r: '5', fill: '#0369A1', stroke: '#FFFFFF', 'stroke-width': '1.2' }));
+          g.appendChild(svgEl('text', { x: '630', y: y + 4, 'font-size': '11', fill: '#0F172A' }, `${adjMean.toFixed(2)} (${ds.se.toFixed(3)})`));
+          g.addEventListener('mousemove', e => showTooltip(e, `<strong>Imputed ${ds.label}</strong><br>Mean θ̂ = ${adjMean.toFixed(3)} mmol/L<br>SE = ${ds.se.toFixed(3)} mmol/L<br>Within variance SE² = ${ds.varSE.toFixed(4)}`));
+          g.addEventListener('mouseleave', hideTooltip);
+          elSvg.appendChild(g);
+        });
+
+        if (state.s3Q3aSolved) {
+          const pxPool = xVal(rubin.thetaBar), poolY = 266;
+          elSvg.appendChild(svgEl('line', { x1: pxPool, y1: '40', x2: pxPool, y2: '286', stroke: '#6D28D9', 'stroke-width': '1.8', 'stroke-dasharray': '5 3' }));
+
+          let displaySE = rubin.se, displayLo = rubin.ciLo, displayHi = rubin.ciHi, poolColor = '#6D28D9', poolLabel = "Rubin's pooled result";
+          if (!state.s3Q3bSolved && state.s3PreviewRule) {
+            poolColor = '#EA580C';
+            if (state.s3PreviewRule === 'W_only') {
+              displaySE = Math.sqrt(rubin.W); displayLo = rubin.thetaBar - 2.093 * displaySE; displayHi = rubin.thetaBar + 2.093 * displaySE;
+              poolLabel = 'Flawed: W only (too narrow)';
+            } else if (state.s3PreviewRule === 'W_div_5') {
+              displaySE = Math.sqrt(rubin.W / 5); displayLo = rubin.thetaBar - 1.984 * displaySE; displayHi = rubin.thetaBar + 1.984 * displaySE;
+              poolLabel = 'Flawed: W / 5 (n=100 error!)';
+            } else if (state.s3PreviewRule === 'B_only') {
+              displaySE = Math.sqrt(rubin.B); displayLo = rubin.thetaBar - 2.776 * displaySE; displayHi = rubin.thetaBar + 2.776 * displaySE;
+              poolLabel = 'Flawed: B only (ignores W)';
+            }
+          }
+
+          if (state.s3Q3bSolved || state.s3PreviewRule) {
+            elSvg.appendChild(svgEl('text', { x: '150', y: poolY + 4, 'text-anchor': 'end', 'font-size': '11.5', 'font-weight': '700', fill: poolColor }, poolLabel));
+            elSvg.appendChild(svgEl('line', { x1: xVal(displayLo), y1: poolY, x2: xVal(displayHi), y2: poolY, stroke: poolColor, 'stroke-width': '3.5' }));
+            elSvg.appendChild(svgEl('polygon', { points: `${pxPool},${poolY - 7} ${pxPool + 8},${poolY} ${pxPool},${poolY + 7} ${pxPool - 8},${poolY}`, fill: poolColor }));
+            elSvg.appendChild(svgEl('text', { x: '630', y: poolY + 4, 'font-size': '11.5', 'font-weight': '700', fill: poolColor }, `${rubin.thetaBar.toFixed(2)} (${displaySE.toFixed(3)})`));
+          } else {
+            elSvg.appendChild(svgEl('text', { x: '150', y: poolY + 4, 'text-anchor': 'end', 'font-size': '11.5', 'font-weight': '700', fill: '#6D28D9' }, 'Pooled mean θ̄ = 5.74'));
+            elSvg.appendChild(svgEl('polygon', { points: `${pxPool},${poolY - 7} ${pxPool + 8},${poolY} ${pxPool},${poolY + 7} ${pxPool - 8},${poolY}`, fill: '#6D28D9' }));
+            elSvg.appendChild(svgEl('text', { x: pxPool + 14, y: poolY + 4, 'font-size': '10.5', fill: '#6D28D9' }, 'Now solve Step 3b to add the pooled 95% CI'));
+          }
+        }
+
+        const boxY = 326, barX = 42, barY = boxY + 50, maxBarW = 676, barH = 38;
+        elSvg.appendChild(svgEl('rect', { x: '24', y: boxY, width: '712', height: '166', rx: '10', fill: '#F8FAFC', stroke: '#E2E8F0' }));
+        elSvg.appendChild(svgEl('text', { x: '42', y: boxY + 26, 'font-size': '12.5', 'font-weight': '700', fill: '#0F172A' }, 'Variance decomposition: T = W + (1 + 1/m)B'));
+
+        const scaleMaxT = Math.max(0.085, rubin.T * 1.15);
+        const wWidth = Math.max(12, (rubin.W / scaleMaxT) * maxBarW);
+        const bWidth = Math.max(8, (rubin.bTerm / scaleMaxT) * maxBarW);
+        elSvg.appendChild(svgEl('rect', { x: barX, y: barY, width: maxBarW, height: barH, rx: '6', fill: '#E2E8F0' }));
+        elSvg.appendChild(svgEl('rect', { x: barX, y: barY, width: wWidth, height: barH, rx: '6', fill: '#0369A1' }));
+        if (wWidth > 95) elSvg.appendChild(svgEl('text', { x: barX + wWidth / 2, y: barY + 23, 'text-anchor': 'middle', 'font-size': '11.5', 'font-weight': '700', fill: '#FFFFFF' }, `W = ${rubin.W.toFixed(4)} (${rubin.withinPct.toFixed(0)}%)`));
+
+        if (state.s3Q3bSolved) {
+          elSvg.appendChild(svgEl('rect', { x: barX + wWidth, y: barY, width: bWidth, height: barH, rx: '4', fill: '#7C3AED' }));
+          if (bWidth > 85) elSvg.appendChild(svgEl('text', { x: barX + wWidth + bWidth / 2, y: barY + 23, 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700', fill: '#FFFFFF' }, `1.2B = ${rubin.bTerm.toFixed(4)}`));
+        } else {
+          const warn = state.s3PreviewRule === 'W_only' || state.s3PreviewRule === 'W_div_5';
+          elSvg.appendChild(svgEl('rect', { x: barX + wWidth + 2, y: barY + 2, width: bWidth - 2, height: barH - 4, rx: '4', fill: warn ? '#FFF7ED' : '#F5F3FF', stroke: warn ? '#EA580C' : '#7C3AED', 'stroke-width': '2', 'stroke-dasharray': '4 3' }));
+          elSvg.appendChild(svgEl('text', { x: barX + wWidth + bWidth / 2, y: barY + 23, 'text-anchor': 'middle', 'font-size': '10.5', 'font-weight': '700', fill: warn ? '#C2410C' : '#6D28D9' }, '? Between'));
+        }
+
+        const statsY = boxY + 114;
+        elSvg.appendChild(svgEl('text', { x: '42', y: statsY, 'font-size': '11.5', fill: '#0369A1', 'font-weight': '700' }, `Within variance (W): ${rubin.W.toFixed(4)}`));
+        elSvg.appendChild(svgEl('text', { x: '272', y: statsY, 'font-size': '11.5', fill: '#6D28D9', 'font-weight': '700' }, `Between (B): ${rubin.B.toFixed(4)} · (1 + 1/5)B: ${rubin.bTerm.toFixed(4)}`));
+        if (state.s3Q3bSolved) {
+          elSvg.appendChild(svgEl('text', { x: '42', y: statsY + 24, 'font-size': '12', fill: '#0F172A', 'font-weight': '700' }, `Total variance T = ${rubin.T.toFixed(4)}   ·   Pooled SE = √T = ${rubin.se.toFixed(3)} mmol/L`));
+          elSvg.appendChild(svgEl('text', { x: '42', y: statsY + 42, 'font-size': '11', fill: '#475569' }, `Barnard–Rubin df = ${rubin.nuBR.toFixed(1)} (t = ${rubin.tCrit.toFixed(2)})   ·   95% CI: [${rubin.ciLo.toFixed(2)}, ${rubin.ciHi.toFixed(2)}] mmol/L   ·   FMI = ${(rubin.fmi * 100).toFixed(1)}%`));
+        } else {
+          elSvg.appendChild(svgEl('text', { x: '42', y: statsY + 26, 'font-size': '11', fill: '#64748B' }, 'Solve Steps 3a and 3b on the right to unlock the exact pooled Total variance T and 95% confidence interval.'));
+        }
+
+        elLegend.innerHTML = `
+          <span class="legend-item"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="#0369A1"/></svg><span>Individual dataset (D1–D5)</span></span>
+          <span class="legend-item"><svg width="14" height="14" aria-hidden="true"><polygon points="7,1 13,7 7,13 1,7" fill="#6D28D9"/></svg><span>Rubin's pooled estimate</span></span>
+          <span class="legend-item"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="#94A3B8"/></svg><span>Observed-only reference (biased low)</span></span>
+        `;
+      }
+
+      function renderStage3Deck(rubin) {
+        elDeckControls.innerHTML = '';
+        elDeckFeedback.innerHTML = '';
+
+        if (!state.s3Q3aSolved) {
+          elDeckProgress.textContent = 'Stage 3 of 3 · Question 3a: Pool the point estimate';
+          elDeckBody.innerHTML = `<p class="question-title">The 5 imputed dataset means are <span class="tabular">5.665, 5.810, 5.625, 5.865, 5.725</span> mmol/L. What is Rubin's pooled point estimate (<span class="math">θ̄</span>)?</p><div class="options-list" id="q3a-opts"></div>`;
+          const opts = [
+            { id: '5.50', letter: 'A', label: '5.50 mmol/L (use the observed-only mean)' },
+            { id: '5.74', letter: 'B', label: '5.74 mmol/L (average of the 5 dataset means: 28.69 / 5)' },
+            { id: '5.87', letter: 'C', label: '5.87 mmol/L (choose the highest dataset estimate D4)' },
+            { id: '28.69', letter: 'D', label: '28.69 mmol/L (sum all 5 dataset means)' }
+          ];
+          const c = document.getElementById('q3a-opts');
+          opts.forEach(o => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn' + (state.s3Q3aChoice === o.id ? ' selected-wrong' : '');
+            btn.innerHTML = `<span class="option-letter">${o.letter}</span><span>${o.label}</span>`;
+            btn.addEventListener('click', () => {
+              state.s3Q3aChoice = o.id;
+              if (o.id === '5.74') state.s3Q3aSolved = true;
+              renderStage();
+            });
+            c.appendChild(btn);
+          });
+          if (state.s3Q3aChoice && !state.s3Q3aSolved) {
+            const errs = {
+              '5.50': ['Discards all imputed information', '5.50 mmol/L is the biased observed-only mean. Under Rubin\'s rules, we average the m completed-dataset estimates.'],
+              '5.87': ['Cherry-picking one dataset', '5.87 mmol/L is only Dataset D4. Each imputed dataset is equally plausible, so we take the arithmetic mean across all m = 5 estimates.'],
+              '28.69': ['Forgot to divide by m = 5', '28.69 mmol/L is the sum of the 5 means. Divide by m = 5 to obtain θ̄.']
+            };
+            const [t, m] = errs[state.s3Q3aChoice];
+            elDeckFeedback.innerHTML = `<div class="feedback-box error"><span class="feedback-label">${t}</span>${m}</div>`;
+          }
+        } else if (!state.s3Q3bSolved) {
+          elDeckProgress.textContent = "Stage 3 of 3 · Question 3b: Pool the variance (Rubin's rules)";
+          elDeckBody.innerHTML = `
+            <div class="feedback-box success" style="margin-bottom:12px;"><span class="feedback-label">Pooled mean θ̄ = 5.74 mmol/L</span>Notice θ̄ is higher than the observed-only 5.50 mmol/L because imputation accounted for older missing participants.</div>
+            <p class="question-title">How should we combine uncertainty across the <span class="math">m</span> = 5 datasets to get Total Variance (<span class="math">T</span>)?</p>
+            <div class="options-list" id="q3b-opts"></div>
+          `;
+          const opts = [
+            { id: 'W_only', letter: 'A', label: 'Use only the average within-imputation variance W' },
+            { id: 'W_div_5', letter: 'B', label: 'Divide W by 5 because we now have 5 × 20 = 100 observations' },
+            { id: 'rubin', letter: 'C', label: 'Add within-imputation variance W and (1 + 1/m) × between-imputation variance B' },
+            { id: 'B_only', letter: 'D', label: 'Use only the between-imputation variance B across the 5 means' }
+          ];
+          const c = document.getElementById('q3b-opts');
+          opts.forEach(o => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn' + (state.s3Q3bChoice === o.id ? ' selected-wrong' : '');
+            btn.innerHTML = `<span class="option-letter">${o.letter}</span><span>${o.label}</span>`;
+            btn.addEventListener('click', () => {
+              state.s3Q3bChoice = o.id;
+              if (o.id === 'rubin') { state.s3Q3bSolved = true; state.s3PreviewRule = 'rubin'; }
+              else state.s3PreviewRule = o.id;
+              renderStage();
+            });
+            c.appendChild(btn);
+          });
+          if (state.s3Q3bChoice && !state.s3Q3bSolved) {
+            const errs = {
+              W_only: ['Ignores uncertainty between imputations', 'Averaging only W (SE = 0.168) treats imputed values as if they were real measurements, ignoring how much D1–D5 disagree with each other.'],
+              W_div_5: ['Overconfident sample-size illusion (SE = 0.075)', 'Look at the collapsed orange CI on the plot! Five imputed copies of the same 20 people are NOT 100 independent participants.'],
+              B_only: ['Ignores sampling variability within each dataset', 'B only measures how much the 5 imputed means differ from each other (SE = 0.100); it ignores sampling variability within a cohort of n = 20.']
+            };
+            const [t, m] = errs[state.s3Q3bChoice];
+            elDeckFeedback.innerHTML = `<div class="feedback-box error"><span class="feedback-label">${t}</span>${m}</div>`;
+          }
+        } else {
+          elDeckProgress.textContent = "Stage 3 of 3 · Explore Rubin's variance sensitivity";
+          elDeckBody.innerHTML = `
+            <div class="feedback-box success" style="margin-bottom:12px;"><span class="feedback-label">Rubin's rules applied: T = W + (1 + 1/m)B</span>Combining within-imputation variance (<span class="tabular">W</span>) and between-imputation variance (<span class="tabular">1.2B</span>) gives a properly calibrated confidence interval.</div>
+            <div class="formula-box" id="rubin-formula-box">
+              <strong>Live calculation (<span class="math">m</span> = 5):</strong><br>
+              <span class="tabular">W = ${rubin.W.toFixed(5)}</span><br>
+              <span class="tabular">B = ${rubin.B.toFixed(5)}</span><br>
+              <span class="tabular">T = ${rubin.W.toFixed(5)} + 1.2 × ${rubin.B.toFixed(5)} = ${rubin.T.toFixed(5)}</span><br>
+              <span class="tabular">SE = √T = ${rubin.se.toFixed(3)} mmol/L</span>
+            </div>
+          `;
+          const sliderBlock = document.createElement('div');
+          sliderBlock.className = 'slider-block';
+          sliderBlock.innerHTML = `
+            <div class="slider-head"><label for="bscale-slider" class="slider-label">Simulate imputation disagreement (B scale)</label><span class="slider-val tabular" id="bscale-val">${state.s3BScale.toFixed(1)}×</span></div>
+            <input id="bscale-slider" type="range" min="0.2" max="2.2" step="0.2" value="${state.s3BScale}" />
+            <div class="slider-ticks"><span>0.2× (High agreement)</span><span>1.0× (Cohort)</span><span>2.2× (High uncertainty)</span></div>
+          `;
+          elDeckControls.appendChild(sliderBlock);
+          sliderBlock.querySelector('#bscale-slider').addEventListener('input', e => {
+            state.s3BScale = Number(e.target.value);
+            const u = computeRubin(state.s3BScale);
+            sliderBlock.querySelector('#bscale-val').textContent = state.s3BScale.toFixed(1) + '×';
+            const rBtn = document.getElementById('btn-reset-bscale');
+            if (rBtn) rBtn.disabled = state.s3BScale === 1.0;
+            const fBox = document.getElementById('rubin-formula-box');
+            if (fBox) fBox.innerHTML = `<strong>Live calculation (<span class="math">m</span> = 5):</strong><br><span class="tabular">W = ${u.W.toFixed(5)}</span><br><span class="tabular">B = ${u.B.toFixed(5)}</span><br><span class="tabular">T = ${u.W.toFixed(5)} + 1.2 × ${u.B.toFixed(5)} = ${u.T.toFixed(5)}</span><br><span class="tabular">SE = √T = ${u.se.toFixed(3)} mmol/L</span>`;
+            renderStage3SvgOnly(u);
+          });
+        }
+        elDeckFooter.innerHTML = `<span style="font-size:0.82rem;color:var(--ink-subtle);">${state.s3Q3bSolved ? 'Module complete' : 'Complete both steps to finish'}</span><button type="button" class="btn-primary" id="btn-to-summary" ${state.s3Q3bSolved ? '' : 'disabled'}>View summary</button>`;
+        document.getElementById('btn-to-summary').addEventListener('click', () => showScreen('summary'));
+      }
+
+      function renderStage() {
+        hideTooltip();
+        if (state.stage === 1) renderStage1();
+        else if (state.stage === 2) renderStage2();
+        else renderStage3();
+      }
+
+      // 8. MODALS
+      function openModal(title, html, small) {
+        elModalTitle.textContent = title;
+        elModalBody.innerHTML = html;
+        elModalDialog.classList.toggle('small', Boolean(small));
+        elModalBackdrop.classList.remove('hidden');
+        document.getElementById('btn-modal-close').focus();
+      }
+      function closeModal() { elModalBackdrop.classList.add('hidden'); }
+
+      function openDataModal() {
+        const rowsHtml = COHORT.map(r => `<tr><td class="tabular">${r.id}</td><td class="tabular">${r.age}</td><td class="tabular">${r.bmi !== null ? r.bmi.toFixed(1) : '<span style="color:#C2410C;font-weight:700;">Missing</span>'}</td><td class="tabular">${r.sbp !== null ? r.sbp : '<span style="color:#C2410C;font-weight:700;">Missing</span>'}</td><td class="tabular">${r.glucose !== null ? r.glucose.toFixed(1) : '<span style="color:#C2410C;font-weight:700;">Missing</span>'}</td></tr>`).join('');
+        openModal('Data description: Public Health Screening Cohort', `
+          <h4>Study overview</h4>
+          <p>Simulated baseline dataset representing <strong>20 adult participants</strong> attending a regional Australian preventive cardiovascular and metabolic screening clinic. Four clinical variables were collected at baseline, with missing values occurring when participants declined anthropometry, skipped cuff rest measurements, or missed fasting blood collection.</p>
+          <h4>Variables and missingness summary</h4>
+          <table class="data-table"><thead><tr><th>Variable</th><th>Unit</th><th>Observed</th><th>Missing</th><th>Description</th></tr></thead><tbody>
+            ${VARIABLES.map(v => `<tr><td><strong>${v.label}</strong></td><td>${v.unit}</td><td class="tabular">${20 - v.missing} / 20</td><td class="tabular">${v.missing} (${v.pct}%)</td><td>${v.desc}</td></tr>`).join('')}
+          </tbody></table>
+          <h4>Full participant dataset (n = 20)</h4>
+          <table class="data-table"><thead><tr><th>ID</th><th>Age (years)</th><th>BMI (kg/m²)</th><th>Systolic BP (mmHg)</th><th>Fasting Glucose (mmol/L)</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+        `, false);
+      }
+
+      function openGlossaryModal() {
+        const terms = [
+          ['Missing Data Pattern', 'The layout showing which variables are observed and which are missing across rows in a dataset (for example, plotted with R VIM::aggr() or mice::md.pattern()).'],
+          ['Complete-Case Analysis (Listwise Deletion)', 'Analysing only participants with zero missing values. In datasets with spread-out missingness, this can discard a large share of participants and bias results.'],
+          ['Monotone vs Non-Monotone Pattern', 'A pattern is monotone if variables can be ordered so that missingness in one variable guarantees missingness in all subsequent variables. Non-monotone (general) patterns have mixed combinations across rows.'],
+          ['Missing at Random (MAR)', 'Missingness depends on observed variables (such as Age) rather than the unobserved value itself after conditioning on observed data.'],
+          ['Single Mean Imputation', 'Replacing every missing value with the observed sample mean. This preserves the observed mean but artificially shrinks variance and weakens correlations with other variables.'],
+          ['Stochastic Regression Imputation', 'Predicting a missing value from a regression model on observed predictors plus a random residual draw to restore natural scatter.'],
+          ['Multiple Imputation (m)', 'Generating m separate plausible completed datasets (for example m = 5), analysing each identically, and pooling the results so imputation uncertainty is included.'],
+          ['Within-Imputation Variance (W)', 'The average squared standard error across the m completed datasets: W = (1/m) Σ SE_d².'],
+          ['Between-Imputation Variance (B)', 'The sample variance of the m point estimates around the pooled mean: B = (1/(m − 1)) Σ (θ̂_d − θ̄)².'],
+          ["Rubin's Rules", 'Formulas for pooling multiple imputation analyses: pooled mean θ̄ = (1/m) Σ θ̂_d and total variance T = W + (1 + 1/m)B, with pooled SE = √T.']
+        ];
+        openModal('Glossary of key terms', `<div class="glossary-list">${terms.map(([t, d]) => `<div class="glossary-entry"><div class="glossary-term">${t}</div><div>${d}</div></div>`).join('')}</div>`, false);
+      }
+
+      function openHelpModal() {
+        openModal('How to use this learning tool', `
+          <h4>Step-by-step instructions</h4>
+          <ol style="padding-left:20px;margin:8px 0 0;display:grid;gap:10px;">
+            <li><strong>Start and inspect data:</strong> Click <em>Start module</em>. Use the <em>Data</em> button in the top bar anytime to read variable descriptions and inspect all 20 clinic records.</li>
+            <li><strong>Predict before you see:</strong> In each stage, select your answer to the prediction question before unlocking the full visual simulation. If you make an error, read why it occurred and try again.</li>
+            <li><strong>Manipulate the visual directly:</strong>
+              <ul style="padding-left:18px;margin-top:6px;">
+                <li><em>Stage 1:</em> Click column headers to sort rows, hover cells to inspect values, and toggle <em>Group into pattern plot</em> to aggregate the 6 patterns.</li>
+                <li><em>Stage 2:</em> Compare <em>Observed only</em>, <em>Mean imputation</em>, the <em>Residual noise slider</em>, and the <em>D1–D5 / Overlay all 5</em> buttons.</li>
+                <li><em>Stage 3:</em> Hover the forest plot rows and adjust the <em>Imputation disagreement (B scale)</em> slider to see how between-imputation spread widens the pooled confidence interval.</li>
+              </ul>
+            </li>
+            <li><strong>Review or reset:</strong> Use the numbered stage tabs at the top to revisit completed stages, or click <em>Reset</em> to start fresh. No student data is stored or sent.</li>
+          </ol>
+        `, false);
+      }
+
+      function openResetModal() {
+        openModal('Reset module?', `
+          <p style="margin-top:0;">This will clear your current progress across all three stages and return to the start screen.</p>
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+            <button type="button" class="btn-secondary" id="btn-cancel-reset">Cancel</button>
+            <button type="button" class="btn-primary" id="btn-confirm-reset" style="background:var(--missing);">Reset module</button>
+          </div>
+        `, true);
+        document.getElementById('btn-cancel-reset').addEventListener('click', closeModal);
+        document.getElementById('btn-confirm-reset').addEventListener('click', resetAll);
+      }
+
+      // 9. EVENT WIRING
+      document.getElementById('btn-start').addEventListener('click', () => goToStage(1));
+      document.getElementById('btn-summary-restart').addEventListener('click', resetAll);
+      document.getElementById('btn-data').addEventListener('click', openDataModal);
+      document.getElementById('btn-glossary').addEventListener('click', openGlossaryModal);
+      document.getElementById('btn-help').addEventListener('click', openHelpModal);
+      document.getElementById('btn-reset').addEventListener('click', openResetModal);
+      document.getElementById('btn-modal-close').addEventListener('click', closeModal);
+      elModalBackdrop.addEventListener('click', e => { if (e.target === elModalBackdrop) closeModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !elModalBackdrop.classList.contains('hidden')) closeModal(); });
+      [1, 2, 3].forEach(n => document.getElementById('nav-stage-' + n).addEventListener('click', () => goToStage(n)));
+      document.querySelectorAll('[data-jump-stage]').forEach(btn => btn.addEventListener('click', () => goToStage(Number(btn.getAttribute('data-jump-stage')))));
+      updateTopNav();
+    })();
+  </script>
+</body>
+</html>

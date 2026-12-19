@@ -1,0 +1,3418 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Week 8: Mixed Models – I</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --surface-subtle: #f1f5f9;
+    --surface-tint: #f0fdfa;
+    --border: #dde3ea;
+    --border-strong: #c2ccd6;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-soft: #64748b;
+    --accent: #0f766e;
+    --accent-hover: #0d5f59;
+    --accent-soft: #ccfbf1;
+    --support: #2563eb;
+    --support-soft: #eff6ff;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-border: #fcd34d;
+    --err: #be123c;
+    --err-bg: #fff1f2;
+    --err-border: #fda4af;
+    --ok: #0f766e;
+    --ok-bg: #f0fdfa;
+    --ok-border: #5eead4;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 28px rgba(15, 23, 42, 0.045);
+    --radius: 14px;
+    --radius-sm: 9px;
+    --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --font-math: Georgia, "Cambria Math", "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  button, input, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid var(--support);
+    outline-offset: 2px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+  .math { font-family: var(--font-math); font-style: italic; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand-title {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    white-space: nowrap;
+    background: none;
+    border: none;
+    padding: 4px 2px;
+    cursor: pointer;
+  }
+  .topbar-center {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--surface-subtle);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .stage-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 180ms var(--ease), color 180ms var(--ease);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stage-btn:hover:not(:disabled) { color: var(--text); background: rgba(255,255,255,0.6); }
+  .stage-btn[aria-current="step"] {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow-sm);
+  }
+  .stage-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+  .stage-btn .check-icon {
+    width: 13px;
+    height: 13px;
+    color: var(--accent);
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 36px;
+    transition: border-color 160ms var(--ease), background 160ms var(--ease);
+  }
+  .icon-btn:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+  .icon-btn svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--text-muted); }
+
+  /* Main Container */
+  .container {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 20px 56px;
+  }
+
+  /* Views */
+  .view { display: none; animation: fadeIn 240ms var(--ease); }
+  .view.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 9px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 42px;
+    transition: background 160ms var(--ease), transform 120ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  .btn:active:not(:disabled) { transform: scale(0.985); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    min-height: 36px;
+  }
+  .btn-ghost:hover:not(:disabled) { color: var(--text); background: var(--surface-subtle); }
+  .btn-sm { padding: 7px 13px; min-height: 36px; font-size: 13px; }
+
+  /* Start Screen */
+  .start-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 36px;
+    align-items: center;
+    min-height: calc(100vh - 150px);
+    padding: 20px 0;
+  }
+  .start-kicker {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+  .start-title {
+    margin: 0 0 16px;
+    font-size: clamp(2rem, 3.6vw, 3rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  .start-desc {
+    margin: 0 0 28px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    max-width: 52ch;
+  }
+  .outcomes-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 32px;
+    display: grid;
+    gap: 12px;
+  }
+  .outcomes-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    color: var(--text);
+    font-size: 14.5px;
+  }
+  .outcome-num {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--surface-tint);
+    border: 1px solid #99f6e4;
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+  .start-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .start-meta {
+    font-size: 13px;
+    color: var(--text-soft);
+  }
+  .start-visual-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--border);
+    padding: 20px;
+  }
+  .start-visual-caption {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    color: var(--text-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* Stage Heading Bar */
+  .stage-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .stage-meta {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 0 0 4px;
+  }
+  .stage-title {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .stage-sub {
+    margin: 5px 0 0;
+    font-size: 14.5px;
+    color: var(--text-muted);
+    max-width: 66ch;
+  }
+
+  /* Two-Zone Sandbox Layout */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 20px;
+  }
+  .panel-tight { padding: 16px 18px; }
+  .panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .panel-note {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--text-soft);
+  }
+
+  /* Scenario / Tab Segmented Strip */
+  .seg-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .seg-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 160ms var(--ease);
+  }
+  .seg-btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+  .seg-btn[aria-pressed="true"] {
+    background: var(--surface-tint);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .seg-btn.done { border-color: #99f6e4; }
+  .seg-btn .done-mark { color: var(--accent); font-weight: 700; }
+
+  /* SVG Plot */
+  .plot-wrap {
+    width: 100%;
+    position: relative;
+  }
+  .plot-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+    touch-action: none;
+  }
+  .plot-svg .drag-handle { cursor: ns-resize; }
+  .plot-svg .drag-handle-slope { cursor: grab; }
+  .plot-svg .drag-handle-slope:active { cursor: grabbing; }
+  .plot-svg .data-pt { cursor: pointer; transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+  .plot-svg .anim-line { transition: stroke-opacity 240ms var(--ease), opacity 240ms var(--ease); }
+
+  .plot-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .point-inspector {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+    min-height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Controls & Options */
+  .question-label {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 6px;
+  }
+  .question-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+  .choice-group {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .choice-btn {
+    text-align: left;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 11px 14px;
+    cursor: pointer;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--text);
+    transition: border-color 150ms var(--ease), background 150ms var(--ease);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-subtle); }
+  .choice-btn[aria-pressed="true"] {
+    border-color: var(--support);
+    background: var(--support-soft);
+    color: #1e3a8a;
+  }
+  .choice-btn.is-correct {
+    border-color: var(--ok);
+    background: var(--ok-bg);
+    color: #115e59;
+  }
+  .choice-btn.is-wrong {
+    border-color: var(--err);
+    background: var(--err-bg);
+    color: #881337;
+  }
+  .choice-radio {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    margin-top: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .choice-btn[aria-pressed="true"] .choice-radio { border-color: var(--support); }
+  .choice-btn[aria-pressed="true"] .choice-radio::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--support);
+  }
+  .choice-btn.is-correct .choice-radio { border-color: var(--ok); }
+  .choice-btn.is-correct .choice-radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .choice-btn.is-wrong .choice-radio { border-color: var(--err); }
+  .choice-btn.is-wrong .choice-radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--err); }
+
+  /* Feedback Box */
+  .feedback {
+    margin-top: 14px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .feedback.ok { background: var(--ok-bg); border-color: var(--ok-border); color: #115e59; }
+  .feedback.err { background: var(--err-bg); border-color: var(--err-border); color: #881337; }
+  .feedback.info { background: var(--support-soft); border-color: #bfdbfe; color: #1e3a8a; }
+  .feedback-head {
+    font-weight: 700;
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .feedback p { margin: 0; }
+  .feedback p + p { margin-top: 6px; }
+
+  /* Divider */
+  .hr {
+    height: 1px;
+    background: var(--border);
+    margin: 16px 0;
+    border: 0;
+  }
+
+  /* Sliders */
+  .slider-row { margin-bottom: 14px; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .slider-label { font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .slider-val {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #dbe3eb;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin: 6px 0 2px;
+  }
+  .slider-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Toggle Switch Row */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .toggle-row strong { display: block; font-size: 13.5px; color: var(--text); }
+  .toggle-row span { display: block; font-size: 12px; color: var(--text-muted); }
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    background: #cbd5e1;
+    border-radius: 999px;
+    transition: background 180ms var(--ease);
+  }
+  .switch-track::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    transition: transform 180ms var(--ease);
+  }
+  .switch input:checked + .switch-track { background: var(--accent); }
+  .switch input:checked + .switch-track::before { transform: translateX(20px); }
+  .switch input:focus-visible + .switch-track { outline: 3px solid var(--support); outline-offset: 2px; }
+
+  /* Metrics Grid */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .metric-cell {
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+  .metric-label { font-size: 11.5px; color: var(--text-soft); display: block; }
+  .metric-value {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-sub { font-size: 11.5px; color: var(--text-muted); display: block; }
+
+  /* Equation Strip */
+  .eq-strip {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: var(--font-math);
+    font-size: 18px;
+  }
+  .eq-term {
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 3px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--font-math);
+    font-size: 18px;
+    transition: background 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .eq-term:hover, .eq-term[aria-pressed="true"] {
+    background: var(--surface-tint);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .eq-term.term-b1:hover, .eq-term.term-b1[aria-pressed="true"] {
+    background: var(--support-soft);
+    border-color: var(--support);
+    color: #1d4ed8;
+  }
+  .eq-term.term-u:hover, .eq-term.term-u[aria-pressed="true"] {
+    background: #fef3c7;
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+  .eq-term.term-e:hover, .eq-term.term-e[aria-pressed="true"] {
+    background: var(--err-bg);
+    border-color: var(--err);
+    color: var(--err);
+  }
+  .eq-explain {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    min-height: 22px;
+  }
+
+  /* Data Description Disclosure */
+  details.data-desc {
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fafbfc;
+    overflow: hidden;
+  }
+  details.data-desc summary {
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.data-desc summary::-webkit-details-marker { display: none; }
+  details.data-desc summary::after {
+    content: "Show";
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  details.data-desc[open] summary::after { content: "Hide"; }
+  .data-desc-body {
+    padding: 0 14px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  .data-table-wrap {
+    max-height: 220px;
+    overflow: auto;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.data-table th, table.data-table td {
+    padding: 6px 10px;
+    text-align: left;
+    border-bottom: 1px solid #eef2f6;
+  }
+  table.data-table th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-subtle);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* Comparison Table (Stage 3 & Summary) */
+  table.compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    margin-top: 8px;
+  }
+  table.compare-table th, table.compare-table td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  table.compare-table th {
+    font-weight: 700;
+    color: var(--text-muted);
+    font-size: 12px;
+    background: #fafbfc;
+  }
+  table.compare-table tr.active-row td {
+    background: var(--surface-tint);
+    font-weight: 600;
+  }
+
+  /* Step Sub-Tabs inside Stage 2 / 3 */
+  .sub-nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .sub-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 150ms var(--ease), color 150ms var(--ease);
+  }
+  .sub-btn:hover:not(:disabled) { background: var(--surface-subtle); color: var(--text); }
+  .sub-btn[aria-pressed="true"] { background: var(--surface-tint); color: var(--accent); }
+  .sub-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Summary Screen */
+  .summary-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .summary-hero h2 {
+    margin: 0 0 12px;
+    font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+    letter-spacing: -0.02em;
+  }
+  .summary-key-idea {
+    font-size: 16.5px;
+    line-height: 1.65;
+    color: var(--text);
+    max-width: 74ch;
+    margin: 0;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .summary-card h3 {
+    margin: 0 0 8px;
+    font-size: 15.5px;
+    color: var(--text);
+  }
+  .summary-card p {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+  .summary-formula {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    font-family: var(--font-math);
+    font-size: 15px;
+    text-align: center;
+    color: var(--text);
+  }
+
+  /* Bottom Stage Navigation */
+  .stage-footer {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Modal Dialog */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 60;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+    width: 100%;
+    max-width: 580px;
+    max-height: 85vh;
+    overflow: auto;
+    padding: 24px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .modal-head h2 { margin: 0; font-size: 18px; }
+  .modal-close {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+  }
+  .modal-close:hover { background: var(--surface-subtle); color: var(--text); }
+  .glossary-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .glossary-item:last-child { border-bottom: 0; }
+  .glossary-item dt { font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .glossary-item dd { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+
+  .help-steps {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .help-steps strong { color: var(--text); }
+
+  /* Inline Variance Bar */
+  .icc-bar-wrap { margin: 10px 0 6px; }
+  .icc-bar {
+    height: 14px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    display: flex;
+  }
+  .icc-bar-u { background: var(--accent); transition: width 320ms var(--ease); }
+  .icc-bar-e { background: #94a3b8; transition: width 320ms var(--ease); }
+  .icc-bar-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .start-grid { grid-template-columns: 1fr; min-height: auto; padding-top: 10px; gap: 24px; }
+    .workspace { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .topbar-inner { padding: 10px 14px; gap: 10px; }
+    .topbar-center { order: 3; width: 100%; justify-content: space-between; overflow-x: auto; }
+    .stage-btn { padding: 6px 9px; font-size: 12.5px; }
+    .container { padding: 16px 14px 44px; }
+    .panel { padding: 15px; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .icon-btn span.lbl { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar" role="banner">
+  <div class="topbar-inner">
+    <button type="button" class="brand-title" id="btnHome" aria-label="Return to start screen">
+      Week 8: Mixed Models – I
+    </button>
+
+    <nav class="topbar-center" aria-label="Learning stages">
+      <button type="button" class="stage-btn" data-nav="stage1" id="navStage1">
+        1. Correlated data
+      </button>
+      <button type="button" class="stage-btn" data-nav="stage2" id="navStage2">
+        2. Random intercept
+      </button>
+      <button type="button" class="stage-btn" data-nav="stage3" id="navStage3">
+        3. Fixed vs mixed
+      </button>
+      <button type="button" class="stage-btn" data-nav="summary" id="navSummary">
+        Summary
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btnHelp" aria-haspopup="dialog" aria-controls="modalHelp">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span class="lbl">Help</span>
+      </button>
+      <button type="button" class="icon-btn" id="btnGlossary" aria-haspopup="dialog" aria-controls="modalGlossary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span class="lbl">Glossary</span>
+      </button>
+      <button type="button" class="icon-btn" id="btnReset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+        </svg>
+        <span class="lbl">Reset</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="mainContent">
+
+  <!-- ==================== START SCREEN ==================== -->
+  <section class="view active" id="viewStart" aria-labelledby="startHeading">
+    <div class="start-grid">
+      <div>
+        <p class="start-kicker">Week 8</p>
+        <h1 class="start-title" id="startHeading">Mixed Models – I</h1>
+        <p class="start-desc">
+          Explore correlated public health data, fit and interpret a random intercept mixed model by hand, and see how mixed effects differ from fixed effects models.
+        </p>
+
+        <ul class="outcomes-list">
+          <li>
+            <span class="outcome-num">1</span>
+            <span><strong>Identify correlated data</strong> across clustered clinic, school, and repeated-measures studies.</span>
+          </li>
+          <li>
+            <span class="outcome-num">2</span>
+            <span><strong>Fit and interpret a random intercept model</strong> by manipulating fixed and random components directly.</span>
+          </li>
+          <li>
+            <span class="outcome-num">3</span>
+            <span><strong>Compare fixed and mixed effects models</strong>, including shrinkage, variance, and generalisability.</span>
+          </li>
+        </ul>
+
+        <div class="start-cta-row">
+          <button type="button" class="btn btn-primary" id="btnStart">
+            Start learning
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+          <span class="start-meta">Three hands-on stages · Works offline · No data collected</span>
+        </div>
+      </div>
+
+      <div class="start-visual-card" aria-hidden="true">
+        <svg id="startPreviewSvg" viewBox="0 0 460 320" class="plot-svg"></svg>
+        <div class="start-visual-caption">
+          <span>Preview: grouped observations with shared slope and clinic-level intercepts</span>
+          <span class="num" style="color: var(--accent); font-weight: 600;">5 clusters</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 1 ==================== -->
+  <section class="view" id="viewStage1" aria-labelledby="s1Heading">
+    <div class="stage-header">
+      <div>
+        <p class="stage-meta">Stage 1 of 3 · Learning outcome 1</p>
+        <h2 class="stage-title" id="s1Heading">Identify correlated data</h2>
+        <p class="stage-sub">
+          Inspect each public health study design, click points to inspect their record, and decide whether the observations are independent or correlated before revealing the group structure.
+        </p>
+      </div>
+      <div class="start-meta num" id="s1ProgressText">0 of 4 studies completed</div>
+    </div>
+
+    <div class="seg-bar" id="s1StudyTabs" role="group" aria-label="Select a public health study"></div>
+
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3 class="panel-title" id="s1PlotTitle">Study plot</h3>
+            <p class="panel-note" id="s1PlotSubtitle">Click any data point to inspect its record.</p>
+          </div>
+          <span class="start-meta num" id="s1IccBadge">Group view hidden until you answer</span>
+        </div>
+
+        <div class="plot-wrap">
+          <svg id="s1Svg" viewBox="0 0 640 400" class="plot-svg" role="img" aria-label="Interactive scatter plot for identifying correlated observations"></svg>
+        </div>
+
+        <div class="point-inspector" id="s1Inspector">
+          <span>Select a point on the chart to inspect its observation details.</span>
+        </div>
+
+        <div class="plot-legend" id="s1Legend"></div>
+
+        <details class="data-desc" id="s1DataDetails">
+          <summary>Data description &amp; full dataset (<span class="num">n = 25</span>)</summary>
+          <div class="data-desc-body" id="s1DataDescBody"></div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <p class="question-label" id="s1StudyName">Study</p>
+        <p class="question-hint" id="s1StudyBrief"></p>
+
+        <hr class="hr" />
+
+        <p class="question-label">Are these 25 observations independent or correlated?</p>
+        <p class="question-hint">Choose the single best answer and reasoning before revealing the groups.</p>
+
+        <div class="choice-group" id="s1Choices" role="group" aria-label="Correlation answer choices"></div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="s1CheckBtn" disabled>Check prediction</button>
+          <button type="button" class="btn btn-secondary" id="s1NextStudyBtn" style="display:none;">Next study</button>
+        </div>
+
+        <div id="s1Feedback" aria-live="polite"></div>
+
+        <div class="stage-footer">
+          <span class="start-meta" id="s1UnlockNote">Complete all 4 studies to unlock Stage 2.</span>
+          <button type="button" class="btn btn-primary btn-sm" id="s1ToStage2" disabled>Go to Stage 2</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 2 ==================== -->
+  <section class="view" id="viewStage2" aria-labelledby="s2Heading">
+    <div class="stage-header">
+      <div>
+        <p class="stage-meta">Stage 2 of 3 · Learning outcome 2</p>
+        <h2 class="stage-title" id="s2Heading">Fit and interpret a random intercept model</h2>
+        <p class="stage-sub">
+          Use the community clinic blood pressure study (<span class="num">5 clinics × 5 adults = 25 observations</span>) to predict, manipulate, and interpret a random intercept mixed effects model.
+        </p>
+      </div>
+      <div class="start-meta num" id="s2ProgressText">Step 1 of 3</div>
+    </div>
+
+    <div class="sub-nav" role="group" aria-label="Stage 2 activities">
+      <button type="button" class="sub-btn" id="s2TabA" aria-pressed="true">A. Predict the slope</button>
+      <button type="button" class="sub-btn" id="s2TabB" aria-pressed="false" disabled>B. Fit the model</button>
+      <button type="button" class="sub-btn" id="s2TabC" aria-pressed="false" disabled>C. Interpret estimates</button>
+    </div>
+
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3 class="panel-title">Systolic blood pressure vs weekly brisk walking</h3>
+            <p class="panel-note" id="s2PlotNote">Points are shown without clinic colours first. Make your prediction on the right.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="s2ToggleShrinkBtn" style="display:none;" aria-pressed="false">
+            Show FE intercepts
+          </button>
+        </div>
+
+        <div class="plot-wrap">
+          <svg id="s2Svg" viewBox="0 0 640 420" class="plot-svg" role="img" aria-label="Interactive scatter plot for fitting a random intercept model"></svg>
+        </div>
+
+        <!-- Interactive Model Equation -->
+        <div class="eq-strip" role="group" aria-label="Random intercept model equation terms" id="s2Equation" style="display:none;">
+          <span class="math">Y<sub>ij</sub></span>
+          <span>=</span>
+          <button type="button" class="eq-term" data-term="b0" aria-pressed="false">&beta;<sub>0</sub></button>
+          <span>+</span>
+          <button type="button" class="eq-term term-b1" data-term="b1" aria-pressed="false">&beta;<sub>1</sub>X<sub>ij</sub></button>
+          <span>+</span>
+          <button type="button" class="eq-term term-u" data-term="u" aria-pressed="false">u<sub>j</sub></button>
+          <span>+</span>
+          <button type="button" class="eq-term term-e" data-term="e" aria-pressed="false">&epsilon;<sub>ij</sub></button>
+        </div>
+        <div class="eq-explain" id="s2EqExplain"></div>
+
+        <div class="plot-legend" id="s2Legend"></div>
+
+        <details class="data-desc">
+          <summary>Data description &amp; full dataset (Community clinic walking study, <span class="num">n = 25</span>)</summary>
+          <div class="data-desc-body" id="s2DataDescBody"></div>
+        </details>
+      </div>
+
+      <!-- Stage 2 Right Panel -->
+      <div class="panel">
+        <!-- Part 2A -->
+        <div id="s2PanelA">
+          <p class="question-label">Predict before fitting</p>
+          <p class="question-hint">
+            Each point is one adult enrolled at one of 5 community clinics. Higher-risk clinics also referred patients to walk more hours per week. If we fit <strong>one single straight line ignoring clinics</strong>, what will the slope of weekly walking look like?
+          </p>
+
+          <div class="choice-group" id="s2AChoices" role="group" aria-label="Predict the pooled OLS slope"></div>
+
+          <button type="button" class="btn btn-primary" id="s2ACheckBtn" disabled>Reveal pooled line</button>
+          <div id="s2AFeedback" aria-live="polite"></div>
+
+          <div class="stage-footer">
+            <span class="start-meta">Illustrative teaching dataset</span>
+            <button type="button" class="btn btn-primary btn-sm" id="s2AToB" style="display:none;">Next: Fit the model</button>
+          </div>
+        </div>
+
+        <!-- Part 2B -->
+        <div id="s2PanelB" style="display:none;">
+          <p class="question-label">Fit the random intercept model</p>
+          <p class="question-hint">
+            Turn on random intercepts, then drag the sliders (or drag the two handles on the chart) to minimise residual error.
+          </p>
+
+          <label class="toggle-row" for="s2RandToggle">
+            <div>
+              <strong>Allow random intercepts (<span class="math">u<sub>j</sub></span>)</strong>
+              <span>Give each clinic its own parallel offset from <span class="math">&beta;<sub>0</sub></span></span>
+            </div>
+            <span class="switch">
+              <input type="checkbox" id="s2RandToggle" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <label class="slider-label" for="s2Beta0Slider">Fixed intercept (<span class="math">&beta;<sub>0</sub></span>, mmHg at 0 hrs/wk)</label>
+              <span class="slider-val" id="s2Beta0Val">120.0</span>
+            </div>
+            <input type="range" id="s2Beta0Slider" min="105" max="165" step="0.5" value="120" />
+            <div class="slider-scale"><span>105</span><span>135</span><span>165</span></div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <label class="slider-label" for="s2Beta1Slider">Fixed slope (<span class="math">&beta;<sub>1</sub></span>, mmHg per hr/wk)</label>
+              <span class="slider-val" id="s2Beta1Val">+2.0</span>
+            </div>
+            <input type="range" id="s2Beta1Slider" min="-8" max="5" step="0.1" value="2.0" />
+            <div class="slider-scale"><span>−8.0</span><span>−1.5</span><span>+5.0</span></div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-cell">
+              <span class="metric-label">Residual sum of squares</span>
+              <span class="metric-value" id="s2MetricRSS">—</span>
+              <span class="metric-sub" id="s2MetricRSSNote">lower is tighter fit</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Conditional ICC</span>
+              <span class="metric-value" id="s2MetricICC">—</span>
+              <span class="metric-sub">between ÷ total variance</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Between-clinic <span class="math">&sigma;<sub>u</sub><sup>2</sup></span></span>
+              <span class="metric-value" id="s2MetricS2u">—</span>
+              <span class="metric-sub" id="s2MetricSdU">SD: —</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Within-clinic <span class="math">&sigma;<sub>e</sub><sup>2</sup></span></span>
+              <span class="metric-value" id="s2MetricS2e">—</span>
+              <span class="metric-sub" id="s2MetricSdE">SD: —</span>
+            </div>
+          </div>
+
+          <div class="icc-bar-wrap" id="s2IccBarWrap" style="display:none;">
+            <div class="icc-bar" role="img" aria-label="Variance decomposition between clinics and within clinics">
+              <div class="icc-bar-u" id="s2IccBarU" style="width:0%"></div>
+              <div class="icc-bar-e" id="s2IccBarE" style="width:100%"></div>
+            </div>
+            <div class="icc-bar-legend">
+              <span id="s2IccLegU">Between clinics: —</span>
+              <span id="s2IccLegE">Within clinics: —</span>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="s2CheckFitBtn">Check my fit</button>
+            <button type="button" class="btn btn-secondary" id="s2SnapRemlBtn" style="display:none;">Snap to REML fit</button>
+          </div>
+
+          <div id="s2BFeedback" aria-live="polite"></div>
+
+          <div class="stage-footer">
+            <span class="start-meta" id="s2BHint">Try switching on <span class="math">u<sub>j</sub></span> first.</span>
+            <button type="button" class="btn btn-primary btn-sm" id="s2BToC" style="display:none;">Next: Interpret estimates</button>
+          </div>
+        </div>
+
+        <!-- Part 2C -->
+        <div id="s2PanelC" style="display:none;">
+          <p class="question-label">Interpret the exact REML model</p>
+          <p class="question-hint" id="s2CFittedLineSummary"></p>
+
+          <p class="question-label" style="font-size:13.5px; margin-top:10px;">1. What does <span class="math">&beta;&#770;<sub>1</sub> = −3.66</span> mean?</p>
+          <div class="choice-group" id="s2C1Choices" role="group" aria-label="Interpret fixed slope beta 1"></div>
+          <div id="s2C1Feedback" aria-live="polite"></div>
+
+          <hr class="hr" />
+
+          <p class="question-label" style="font-size:13.5px;">2. What does conditional <span class="mono">ICC = 0.85</span> tell you?</p>
+          <div class="choice-group" id="s2C2Choices" role="group" aria-label="Interpret conditional ICC"></div>
+          <div id="s2C2Feedback" aria-live="polite"></div>
+
+          <div class="stage-footer">
+            <span class="start-meta" id="s2CStatus">Answer both correctly to unlock Stage 3.</span>
+            <button type="button" class="btn btn-primary btn-sm" id="s2ToStage3" disabled>Go to Stage 3</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 3 ==================== -->
+  <section class="view" id="viewStage3" aria-labelledby="s3Heading">
+    <div class="stage-header">
+      <div>
+        <p class="stage-meta">Stage 3 of 3 · Learning outcome 3</p>
+        <h2 class="stage-title" id="s3Heading">Fixed effects vs mixed effects models</h2>
+        <p class="stage-sub">
+          Compare all three modelling approaches on the same data, test what happens when a sparse new clinic joins, and choose the right model for three public health questions.
+        </p>
+      </div>
+      <div class="start-meta num" id="s3ProgressText">0 of 3 challenges solved</div>
+    </div>
+
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3 class="panel-title">Compare models &amp; residual patterns</h3>
+            <p class="panel-note">Switch models to watch fitted lines and clinic residuals update live.</p>
+          </div>
+        </div>
+
+        <div class="seg-bar" role="group" aria-label="Select model to display">
+          <button type="button" class="seg-btn" data-model="ols" aria-pressed="true">Pooled OLS (fixed)</button>
+          <button type="button" class="seg-btn" data-model="fe" aria-pressed="false">Clinic dummies (FE / LSDV)</button>
+          <button type="button" class="seg-btn" data-model="lmm" aria-pressed="false">Random intercept (LMM)</button>
+        </div>
+
+        <label class="toggle-row" for="s3SparseToggle" style="margin-bottom:10px;">
+          <div>
+            <strong>Add sparse Clinic F (<span class="num">n = 1</span> participant: 3.5 hrs/wk, 164 mmHg)</strong>
+            <span>Compare FE (no borrowing) vs LMM (partial pooling / shrinkage)</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="s3SparseToggle" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <div class="plot-wrap">
+          <svg id="s3Svg" viewBox="0 0 640 315" class="plot-svg" role="img" aria-label="Model comparison scatter plot"></svg>
+        </div>
+
+        <div style="margin-top:8px;">
+          <p class="panel-note" style="margin:0 0 4px;"><strong>Residuals by clinic</strong> — check whether each clinic's residuals scatter evenly around 0:</p>
+          <svg id="s3ResSvg" viewBox="0 0 640 155" class="plot-svg" role="img" aria-label="Residuals by clinic plot"></svg>
+        </div>
+
+        <div id="s3SparseCallout" aria-live="polite"></div>
+
+        <table class="compare-table" aria-label="Comparison of fitted model parameters">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Slope <span class="math">&beta;&#770;<sub>1</sub></span> (SE)</th>
+              <th>Extra params</th>
+              <th>Clinic-level predictor?</th>
+              <th>Generalise to new clinics?</th>
+            </tr>
+          </thead>
+          <tbody id="s3CompareBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <p class="question-label">Model selection &amp; inference challenges</p>
+        <p class="question-hint">Choose the best model for each public health scenario. Mixed models are not always the automatic answer.</p>
+
+        <div class="seg-bar" id="s3ChallengeTabs" role="group" aria-label="Choose scenario challenge"></div>
+
+        <p class="question-label" id="s3PromptTitle" style="font-size:14px;"></p>
+        <p class="question-hint" id="s3PromptText"></p>
+
+        <div class="choice-group" id="s3Choices" role="group" aria-label="Model selection choices"></div>
+
+        <button type="button" class="btn btn-primary" id="s3CheckBtn" disabled>Check choice</button>
+        <div id="s3Feedback" aria-live="polite"></div>
+
+        <div class="stage-footer">
+          <span class="start-meta" id="s3StatusNote">Solve all 3 scenarios to open the summary.</span>
+          <button type="button" class="btn btn-primary btn-sm" id="s3ToSummary" disabled>View summary</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SUMMARY SCREEN ==================== -->
+  <section class="view" id="viewSummary" aria-labelledby="sumHeading">
+    <div class="summary-hero">
+      <p class="stage-meta">Module summary · Week 8: Mixed Models – I</p>
+      <h2 id="sumHeading">What to remember</h2>
+      <p class="summary-key-idea">
+        When public health observations are grouped within clusters or repeated on the same person, they are correlated rather than independent, and ignoring that correlation biases slopes or underestimates uncertainty. A random intercept mixed model accounts for clustering by giving each group its own baseline offset around the shared fixed effect, separating between-group variance from within-group variance so estimates generalise to the wider population of groups.
+      </p>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <h3>1. Correlated data</h3>
+        <p>Repeated measures on one person and single measures grouped inside clinics or classrooms violate independence. Check the study design first, then quantify clustering with the ICC.</p>
+        <div class="summary-formula">ICC = &sigma;<sub>u</sub><sup>2</sup> / (&sigma;<sub>u</sub><sup>2</sup> + &sigma;<sub>e</sub><sup>2</sup>)</div>
+      </div>
+      <div class="summary-card">
+        <h3>2. Random intercept model</h3>
+        <p>Every group shares one fixed slope (<span class="math">&beta;<sub>1</sub></span>) while receiving its own baseline shift (<span class="math">u<sub>j</sub></span>) drawn from a normal distribution with mean 0 and variance <span class="math">&sigma;<sub>u</sub><sup>2</sup></span>.</p>
+        <div class="summary-formula">Y<sub>ij</sub> = &beta;<sub>0</sub> + &beta;<sub>1</sub>X<sub>ij</sub> + u<sub>j</sub> + &epsilon;<sub>ij</sub></div>
+      </div>
+      <div class="summary-card">
+        <h3>3. Fixed vs mixed effects</h3>
+        <p>Fixed-effect dummies estimate separate constants for only the sampled groups and absorb group-level predictors. Mixed models borrow strength (shrinkage), keep group-level predictors, and generalise beyond the sample.</p>
+        <div class="summary-formula">&theta;<sub>j</sub> = n<sub>j</sub>&sigma;<sub>u</sub><sup>2</sup> / (n<sub>j</sub>&sigma;<sub>u</sub><sup>2</sup> + &sigma;<sub>e</sub><sup>2</sup>)</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Reference results from the community clinic dataset (<span class="num">N = 25, G = 5</span>)</h3>
+          <p class="panel-note">All values computed directly from the illustrative dataset shown in Stages 2 and 3.</p>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="compare-table" aria-label="Summary of fitted clinic models">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Intercept <span class="math">&beta;&#770;<sub>0</sub></span></th>
+              <th>Slope <span class="math">&beta;&#770;<sub>1</sub></span> (SE)</th>
+              <th><span class="math">&sigma;&#770;<sub>u</sub><sup>2</sup></span></th>
+              <th><span class="math">&sigma;&#770;<sub>e</sub><sup>2</sup></span></th>
+              <th>Cond. ICC</th>
+              <th>Residual SS</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="stage-footer">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="stage1">Review Stage 1</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="stage2">Review Stage 2</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="stage3">Review Stage 3</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnRestartSummary">Restart module</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== HELP MODAL ==================== -->
+<div class="modal-backdrop" id="modalHelp" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="helpTitle">How to use this module</h2>
+      <button type="button" class="modal-close" data-close="modalHelp" aria-label="Close help">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <ol class="help-steps">
+      <li><strong>Stage 1 — Identify correlated data:</strong> Work through all 4 public health studies. Click any point on the scatter plot to inspect its record, pick whether observations are independent or correlated, then select <em>Check prediction</em> to reveal the group structure and ICC.</li>
+      <li><strong>Stage 2 — Fit a random intercept model:</strong> First predict the pooled slope ignoring clinics. Then turn on random intercepts (<span class="math">u<sub>j</sub></span>) and adjust the sliders—or drag the two circular handles directly on the chart—to reduce residual error. Hover or click any term in the equation to highlight it on the plot. Finish by interpreting <span class="math">&beta;&#770;<sub>1</sub></span> and the conditional ICC.</li>
+      <li><strong>Stage 3 — Fixed vs mixed effects:</strong> Toggle between Pooled OLS, Clinic Dummies (FE), and Random Intercept (LMM) to inspect how fitted lines and residuals shift. Turn on <em>Add sparse Clinic F</em> to observe shrinkage when a new clinic has only one observation. Complete all 3 selection challenges to unlock the Summary.</li>
+      <li><strong>Keyboard and accessibility:</strong> Every button, slider, tab, and dialog is keyboard accessible. Press <strong>Escape</strong> to close Help or Glossary. No student data is stored or sent anywhere—closing or refreshing resets the module.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ==================== GLOSSARY MODAL ==================== -->
+<div class="modal-backdrop" id="modalGlossary" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="glossaryTitle">Glossary of key terms</h2>
+      <button type="button" class="modal-close" data-close="modalGlossary" aria-label="Close glossary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <dl style="margin:0;">
+      <div class="glossary-item">
+        <dt>Correlated data (clustered or repeated measures)</dt>
+        <dd>Observations that share a common grouping—such as patients inside the same clinic, students inside the same classroom, or repeated readings taken from the same person—and therefore tend to be more similar to each other than to observations in other groups.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Fixed effect (<span class="math">&beta;<sub>0</sub>, &beta;<sub>1</sub></span>)</dt>
+        <dd>A population-average parameter assumed to be constant across all groups in the study (for example, the overall slope linking weekly walking hours to systolic blood pressure).</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Random intercept (<span class="math">u<sub>j</sub></span>)</dt>
+        <dd>A group-specific vertical shift from the population intercept <span class="math">&beta;<sub>0</sub></span>, modelled as coming from a normal distribution <span class="math">N(0, &sigma;<sub>u</sub><sup>2</sup>)</span>. All groups keep parallel slopes in a random intercept model.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Intraclass Correlation Coefficient (ICC)</dt>
+        <dd>The proportion of total (or unexplained residual) variance lying between groups: <span class="math">&sigma;<sub>u</sub><sup>2</sup> / (&sigma;<sub>u</sub><sup>2</sup> + &sigma;<sub>e</sub><sup>2</sup>)</span>. It also equals the correlation between two observations from the same group.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Partial pooling (shrinkage)</dt>
+        <dd>In a mixed model, each group's estimated random intercept is pulled toward the overall mean <span class="math">&beta;<sub>0</sub></span>. Groups with fewer observations shrink more strongly because the model borrows information from the other groups.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>REML (Restricted Maximum Likelihood)</dt>
+        <dd>The standard estimation method for linear mixed models. It produces less biased estimates of variance components (<span class="math">&sigma;<sub>u</sub><sup>2</sup></span> and <span class="math">&sigma;<sub>e</sub><sup>2</sup></span>) by accounting for the degrees of freedom used to estimate fixed effects.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Simpson's paradox (confounding by cluster)</dt>
+        <dd>A reversal or distortion in an observed relationship when grouped data are pooled together. Ignoring clinic differences can make a beneficial intervention appear neutral or harmful.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Residual (<span class="math">&epsilon;<sub>ij</sub></span>)</dt>
+        <dd>The unexplained difference between an observed value <span class="math">Y<sub>ij</sub></span> and the model's predicted value for that observation inside its group.</dd>
+      </div>
+    </dl>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  /* -------------------------------------------------------------
+     EXACT DATASETS (Illustrative public health teaching data)
+     ------------------------------------------------------------- */
+  const CLINIC_COLORS = {
+    A: "#0f766e",
+    B: "#2563eb",
+    C: "#7c3aed",
+    D: "#b45309",
+    E: "#be123c",
+    F: "#0369a1"
+  };
+
+  const GROUP_SHAPES = ["circle", "square", "diamond", "triangle", "hex", "star"];
+
+  const CLINIC_DATA = [
+    { id: "A1", g: "A", label: "Clinic A", x: 1.0, y: 129 },
+    { id: "A2", g: "A", label: "Clinic A", x: 1.8, y: 113 },
+    { id: "A3", g: "A", label: "Clinic A", x: 2.6, y: 123 },
+    { id: "A4", g: "A", label: "Clinic A", x: 3.4, y: 108 },
+    { id: "A5", g: "A", label: "Clinic A", x: 4.2, y: 115 },
+    { id: "B1", g: "B", label: "Clinic B", x: 2.0, y: 133 },
+    { id: "B2", g: "B", label: "Clinic B", x: 2.8, y: 118 },
+    { id: "B3", g: "B", label: "Clinic B", x: 3.6, y: 127 },
+    { id: "B4", g: "B", label: "Clinic B", x: 4.4, y: 112 },
+    { id: "B5", g: "B", label: "Clinic B", x: 5.2, y: 119 },
+    { id: "C1", g: "C", label: "Clinic C", x: 3.0, y: 139 },
+    { id: "C2", g: "C", label: "Clinic C", x: 3.8, y: 123 },
+    { id: "C3", g: "C", label: "Clinic C", x: 4.6, y: 133 },
+    { id: "C4", g: "C", label: "Clinic C", x: 5.4, y: 118 },
+    { id: "C5", g: "C", label: "Clinic C", x: 6.2, y: 125 },
+    { id: "D1", g: "D", label: "Clinic D", x: 4.0, y: 146 },
+    { id: "D2", g: "D", label: "Clinic D", x: 4.8, y: 131 },
+    { id: "D3", g: "D", label: "Clinic D", x: 5.6, y: 140 },
+    { id: "D4", g: "D", label: "Clinic D", x: 6.4, y: 125 },
+    { id: "D5", g: "D", label: "Clinic D", x: 7.2, y: 132 },
+    { id: "E1", g: "E", label: "Clinic E", x: 5.0, y: 153 },
+    { id: "E2", g: "E", label: "Clinic E", x: 5.8, y: 138 },
+    { id: "E3", g: "E", label: "Clinic E", x: 6.6, y: 147 },
+    { id: "E4", g: "E", label: "Clinic E", x: 7.4, y: 132 },
+    { id: "E5", g: "E", label: "Clinic E", x: 8.2, y: 139 }
+  ];
+
+  const CLINIC_F_POINT = { id: "F1", g: "F", label: "Clinic F", x: 3.5, y: 164 };
+
+  const STAGE1_STUDIES = [
+    {
+      id: "clinics",
+      tab: "1. Walking clinics",
+      title: "Community clinic blood pressure programme",
+      brief: "25 adults enrolled across 5 regional health clinics (5 adults per clinic). Each adult has systolic blood pressure (mmHg) and weekly brisk walking (hours/week) recorded once.",
+      xLabel: "Weekly brisk walking (hours/week)",
+      yLabel: "Systolic BP (mmHg)",
+      xMin: 0, xMax: 9, yMin: 102, yMax: 162,
+      connectLines: false,
+      groupName: "Clinic",
+      data: CLINIC_DATA.map(d => ({ ...d })),
+      desc: "Illustrative teaching dataset (N = 25). Five participants are nested within each of 5 community clinics serving different risk catchments (Clinic A = lowest baseline risk; Clinic E = highest baseline risk, where clinicians also encouraged more walking). Outcome Y: systolic blood pressure (mmHg). Predictor X: weekly brisk walking (hours/week).",
+      correctId: "corr_cluster",
+      choices: [
+        { id: "indep_diff", text: "Independent — because each measurement comes from a different adult." },
+        { id: "corr_cluster", text: "Correlated — because adults attending the same clinic share catchment, care, and risk characteristics." },
+        { id: "corr_xy", text: "Correlated — because blood pressure is associated with walking hours." },
+        { id: "indep_suburb", text: "Independent — because the 5 clinics are located in different suburbs." }
+      ],
+      feedback: {
+        indep_diff: {
+          title: "Common misconception: different people does not guarantee independence",
+          body: "Even though each patient is measured only once, patients attending the same clinic share local demographics, prescribing patterns, and baseline risk. Click reveal on the plot: each clinic forms its own vertical band (unconditional ICC = 0.54; conditional ICC = 0.85)."
+        },
+        corr_xy: {
+          title: "Common misconception: X–Y association is not clustering correlation",
+          body: "Regression assumes the <em>residuals</em> (not X and Y!) are independent across observations. Here, correlation arises from patients being grouped inside clinics—two patients from the same clinic have more similar blood pressure than two from different clinics."
+        },
+        indep_suburb: {
+          title: "Not quite — distance between clinics creates grouping, not independence",
+          body: "Separate clinics may be independent of <em>each other</em>, but patients <em>within</em> the same clinic still share characteristics and form a correlated cluster."
+        },
+        corr_cluster: {
+          title: "Correct — clustered observations are correlated",
+          body: "Observations nested inside the same clinic share unmeasured clinic and catchment factors. When revealed, the 5 clinics clearly separate vertically (unconditional null ICC = 0.543; after adjusting for walking in Stage 2, conditional ICC rises to 0.846)."
+        }
+      }
+    },
+    {
+      id: "asthma",
+      tab: "2. Asthma trial",
+      title: "Longitudinal asthma inhaler trial",
+      brief: "5 adult patients with moderate asthma are assessed at weeks 0, 3, 6, 9, and 12 (25 total lung-function readings of FEV₁ % predicted).",
+      xLabel: "Follow-up time (weeks)",
+      yLabel: "FEV₁ (% predicted)",
+      xMin: -1, xMax: 13, yMin: 50, yMax: 95,
+      connectLines: true,
+      groupName: "Patient",
+      data: [
+        { id: "P1-0", g: "P1", label: "Patient 1", x: 0, y: 62 },
+        { id: "P1-3", g: "P1", label: "Patient 1", x: 3, y: 65 },
+        { id: "P1-6", g: "P1", label: "Patient 1", x: 6, y: 68 },
+        { id: "P1-9", g: "P1", label: "Patient 1", x: 9, y: 70 },
+        { id: "P1-12", g: "P1", label: "Patient 1", x: 12, y: 72 },
+        { id: "P2-0", g: "P2", label: "Patient 2", x: 0, y: 71 },
+        { id: "P2-3", g: "P2", label: "Patient 2", x: 3, y: 73 },
+        { id: "P2-6", g: "P2", label: "Patient 2", x: 6, y: 77 },
+        { id: "P2-9", g: "P2", label: "Patient 2", x: 9, y: 78 },
+        { id: "P2-12", g: "P2", label: "Patient 2", x: 12, y: 81 },
+        { id: "P3-0", g: "P3", label: "Patient 3", x: 0, y: 54 },
+        { id: "P3-3", g: "P3", label: "Patient 3", x: 3, y: 58 },
+        { id: "P3-6", g: "P3", label: "Patient 3", x: 6, y: 60 },
+        { id: "P3-9", g: "P3", label: "Patient 3", x: 9, y: 63 },
+        { id: "P3-12", g: "P3", label: "Patient 3", x: 12, y: 66 },
+        { id: "P4-0", g: "P4", label: "Patient 4", x: 0, y: 80 },
+        { id: "P4-3", g: "P4", label: "Patient 4", x: 3, y: 82 },
+        { id: "P4-6", g: "P4", label: "Patient 4", x: 6, y: 85 },
+        { id: "P4-9", g: "P4", label: "Patient 4", x: 9, y: 87 },
+        { id: "P4-12", g: "P4", label: "Patient 4", x: 12, y: 90 },
+        { id: "P5-0", g: "P5", label: "Patient 5", x: 0, y: 67 },
+        { id: "P5-3", g: "P5", label: "Patient 5", x: 3, y: 69 },
+        { id: "P5-6", g: "P5", label: "Patient 5", x: 6, y: 71 },
+        { id: "P5-9", g: "P5", label: "Patient 5", x: 9, y: 74 },
+        { id: "P5-12", g: "P5", label: "Patient 5", x: 12, y: 76 }
+      ],
+      desc: "Illustrative longitudinal teaching dataset (N = 25 observations on 5 participants). Each participant has 5 repeated FEV₁ (% predicted) readings taken every 3 weeks across a 12-week inhaler trial. Higher FEV₁ indicates better lung function.",
+      correctId: "corr_repeat",
+      choices: [
+        { id: "indep_time", text: "Independent — because each reading was recorded in a different week." },
+        { id: "corr_repeat", text: "Correlated — because each patient contributes 5 repeated measurements over time." },
+        { id: "indep_same_drug", text: "Independent — because all 5 patients received the same inhaler." },
+        { id: "corr_order", text: "Independent — as long as time in weeks is entered into the model." }
+      ],
+      feedback: {
+        indep_time: {
+          title: "Common misconception: different dates do not make repeated readings independent",
+          body: "Patient 4 starts high (80%) and stays highest across all 12 weeks; Patient 3 starts low (54%) and stays lowest. Those 5 readings come from the same lungs and are strongly correlated (null ICC = 0.833)."
+        },
+        indep_same_drug: {
+          title: "Not quite — treatment protocol does not remove within-person similarity",
+          body: "Even on the exact same inhaler, individuals keep very different baseline lung capacities across all visits. Repeated measures on one person are positively correlated."
+        },
+        corr_order: {
+          title: "Common misconception: adding time does not remove person-level correlation",
+          body: "Including week as a fixed predictor captures the average upward trend, but Patient 4's residuals stay above average and Patient 3's stay below average at every visit. A random intercept for patient is still needed."
+        },
+        corr_repeat: {
+          title: "Correct — repeated measures on the same person are correlated",
+          body: "Here the person is the cluster. Connecting each patient's 5 visits reveals 5 nearly parallel upward trajectories starting at very different baselines (null ICC = 0.833)."
+        }
+      }
+    },
+    {
+      id: "phone",
+      tab: "3. Telephone survey",
+      title: "Statewide random-digit telephone survey",
+      brief: "25 unrelated adults selected independently across the state by random-digit dialling (one sleep-duration measurement per person, no shared household). Calls were randomly assigned across Mon–Fri.",
+      xLabel: "Respondent index within call day (1–5)",
+      yLabel: "Nightly sleep duration (hours)",
+      xMin: 0.4, xMax: 5.6, yMin: 5.8, yMax: 8.4,
+      connectLines: false,
+      groupName: "Call day",
+      data: [
+        { id: "Mon1", g: "Mon", label: "Monday", x: 1, y: 7.1 },
+        { id: "Mon2", g: "Mon", label: "Monday", x: 2, y: 6.5 },
+        { id: "Mon3", g: "Mon", label: "Monday", x: 3, y: 7.8 },
+        { id: "Mon4", g: "Mon", label: "Monday", x: 4, y: 6.9 },
+        { id: "Mon5", g: "Mon", label: "Monday", x: 5, y: 7.4 },
+        { id: "Tue1", g: "Tue", label: "Tuesday", x: 1, y: 6.6 },
+        { id: "Tue2", g: "Tue", label: "Tuesday", x: 2, y: 7.6 },
+        { id: "Tue3", g: "Tue", label: "Tuesday", x: 3, y: 6.8 },
+        { id: "Tue4", g: "Tue", label: "Tuesday", x: 4, y: 7.2 },
+        { id: "Tue5", g: "Tue", label: "Tuesday", x: 5, y: 6.7 },
+        { id: "Wed1", g: "Wed", label: "Wednesday", x: 1, y: 7.5 },
+        { id: "Wed2", g: "Wed", label: "Wednesday", x: 2, y: 6.8 },
+        { id: "Wed3", g: "Wed", label: "Wednesday", x: 3, y: 7.2 },
+        { id: "Wed4", g: "Wed", label: "Wednesday", x: 4, y: 6.5 },
+        { id: "Wed5", g: "Wed", label: "Wednesday", x: 5, y: 7.7 },
+        { id: "Thu1", g: "Thu", label: "Thursday", x: 1, y: 6.7 },
+        { id: "Thu2", g: "Thu", label: "Thursday", x: 2, y: 7.3 },
+        { id: "Thu3", g: "Thu", label: "Thursday", x: 3, y: 6.6 },
+        { id: "Thu4", g: "Thu", label: "Thursday", x: 4, y: 7.6 },
+        { id: "Thu5", g: "Thu", label: "Thursday", x: 5, y: 7.0 },
+        { id: "Fri1", g: "Fri", label: "Friday", x: 1, y: 7.3 },
+        { id: "Fri2", g: "Fri", label: "Friday", x: 2, y: 6.9 },
+        { id: "Fri3", g: "Fri", label: "Friday", x: 3, y: 7.5 },
+        { id: "Fri4", g: "Fri", label: "Friday", x: 4, y: 6.7 },
+        { id: "Fri5", g: "Fri", label: "Friday", x: 5, y: 7.1 }
+      ],
+      desc: "Illustrative simple random sample (N = 25 unrelated adults). Each respondent was contacted once by random-digit dialling with call weekday assigned at random (5 calls per weekday Mon–Fri). Outcome Y: self-reported average nightly sleep duration (hours).",
+      correctId: "indep_srs",
+      choices: [
+        { id: "corr_state", text: "Correlated — because all 25 adults live in the same state." },
+        { id: "corr_day", text: "Correlated — because calls were logged across 5 weekdays (Mon–Fri)." },
+        { id: "indep_srs", text: "Independent — unrelated adults sampled randomly once each, with call day randomly assigned." },
+        { id: "corr_small", text: "Correlated — because a sample size of 25 is too small to be independent." }
+      ],
+      feedback: {
+        corr_state: {
+          title: "Common misconception: over-diagnosing correlation",
+          body: "Being drawn from one target population (the state) is normal sampling, not clustering. Observations are independent when each person is randomly selected without sharing households, clinics, or repeated visits."
+        },
+        corr_day: {
+          title: "Not quite — an arbitrary label does not create clustering",
+          body: "Because weekday was randomly assigned to independent phone calls, the means across Mon–Fri sit right on top of each other (null ICC = 0.000). A mixed model is unnecessary here."
+        },
+        corr_small: {
+          title: "Common misconception: confusing sample size with independence",
+          body: "Sample size affects precision and power, not whether observations are independent. You can have a small independent sample or a huge correlated sample."
+        },
+        indep_srs: {
+          title: "Correct — these observations are independent",
+          body: "Simple random sampling of unrelated adults once each yields independent observations. When revealed, Mon–Fri overlap completely with null ICC = 0.000, so standard fixed-effect regression is appropriate."
+        }
+      }
+    },
+    {
+      id: "school",
+      tab: "4. School nutrition",
+      title: "School vegetable intake programme",
+      brief: "25 Year 5 students measured once each for daily vegetable serves. Students were sampled in intact groups of 5 from 5 different classrooms across the district.",
+      xLabel: "Student index within classroom (1–5)",
+      yLabel: "Daily vegetable serves",
+      xMin: 0.4, xMax: 5.6, yMin: 1.0, yMax: 6.0,
+      connectLines: false,
+      groupName: "Classroom",
+      data: [
+        { id: "R1-1", g: "Room 1", label: "Room 1", x: 1, y: 1.6 },
+        { id: "R1-2", g: "Room 1", label: "Room 1", x: 2, y: 2.8 },
+        { id: "R1-3", g: "Room 1", label: "Room 1", x: 3, y: 1.9 },
+        { id: "R1-4", g: "Room 1", label: "Room 1", x: 4, y: 2.4 },
+        { id: "R1-5", g: "Room 1", label: "Room 1", x: 5, y: 2.1 },
+        { id: "R2-1", g: "Room 2", label: "Room 2", x: 1, y: 3.1 },
+        { id: "R2-2", g: "Room 2", label: "Room 2", x: 2, y: 4.2 },
+        { id: "R2-3", g: "Room 2", label: "Room 2", x: 3, y: 3.4 },
+        { id: "R2-4", g: "Room 2", label: "Room 2", x: 4, y: 3.9 },
+        { id: "R2-5", g: "Room 2", label: "Room 2", x: 5, y: 3.3 },
+        { id: "R3-1", g: "Room 3", label: "Room 3", x: 1, y: 4.2 },
+        { id: "R3-2", g: "Room 3", label: "Room 3", x: 2, y: 5.4 },
+        { id: "R3-3", g: "Room 3", label: "Room 3", x: 3, y: 4.5 },
+        { id: "R3-4", g: "Room 3", label: "Room 3", x: 4, y: 5.1 },
+        { id: "R3-5", g: "Room 3", label: "Room 3", x: 5, y: 4.7 },
+        { id: "R4-1", g: "Room 4", label: "Room 4", x: 1, y: 2.2 },
+        { id: "R4-2", g: "Room 4", label: "Room 4", x: 2, y: 3.5 },
+        { id: "R4-3", g: "Room 4", label: "Room 4", x: 3, y: 2.6 },
+        { id: "R4-4", g: "Room 4", label: "Room 4", x: 4, y: 3.1 },
+        { id: "R4-5", g: "Room 4", label: "Room 4", x: 5, y: 2.9 },
+        { id: "R5-1", g: "Room 5", label: "Room 5", x: 1, y: 3.6 },
+        { id: "R5-2", g: "Room 5", label: "Room 5", x: 2, y: 4.8 },
+        { id: "R5-3", g: "Room 5", label: "Room 5", x: 3, y: 4.0 },
+        { id: "R5-4", g: "Room 5", label: "Room 5", x: 4, y: 4.3 },
+        { id: "R5-5", g: "Room 5", label: "Room 5", x: 5, y: 3.8 }
+      ],
+      desc: "Illustrative cluster-sampled teaching dataset (N = 25 Year 5 students, 5 students per classroom across 5 classrooms). Each student is measured once only. Outcome Y: average daily vegetable serves recorded in a 3-day food diary.",
+      correctId: "corr_room",
+      choices: [
+        { id: "indep_once", text: "Independent — because each student is only measured once." },
+        { id: "indep_equal", text: "Independent — because every classroom has the same number of students (5)." },
+        { id: "corr_room", text: "Correlated — students in the same classroom share teacher, canteen, and school context." },
+        { id: "corr_age", text: "Correlated — only because all students are in Year 5." }
+      ],
+      feedback: {
+        indep_once: {
+          title: "Common misconception: thinking correlation only happens with repeated measures",
+          body: "Cross-sectional data measured once per student can still be strongly correlated! Students nested in the same classroom share the same teacher, canteen, and peer norms (null ICC = 0.820)."
+        },
+        indep_equal: {
+          title: "Not quite — balanced group sizes do not eliminate correlation",
+          body: "Having 5 students in every classroom makes the design balanced, which is tidy to analyse, but students inside each room are still correlated."
+        },
+        corr_age: {
+          title: "Not quite — sharing one age band is not what separates these points",
+          body: "All students are Year 5, yet Room 1 averages 2.16 serves while Room 3 averages 4.78 serves. The strong correlation comes from classroom membership (null ICC = 0.820)."
+        },
+        corr_room: {
+          title: "Correct — single measures can still be clustered",
+          body: "Even though each student appears only once, classroom clustering creates strong correlation between classmates' vegetable intake (null ICC = 0.820)."
+        }
+      }
+    }
+  ];
+
+  /* -------------------------------------------------------------
+     EXACT STATISTICAL SOLVERS (OLS, LSDV/FE, REML LMM, Null ICC)
+     ------------------------------------------------------------- */
+  function solveOLS(data) {
+    const n = data.length;
+    const mx = data.reduce((s, d) => s + d.x, 0) / n;
+    const my = data.reduce((s, d) => s + d.y, 0) / n;
+    let sxx = 0, sxy = 0, syy = 0;
+    for (const d of data) {
+      sxx += (d.x - mx) * (d.x - mx);
+      sxy += (d.x - mx) * (d.y - my);
+      syy += (d.y - my) * (d.y - my);
+    }
+    const b1 = sxy / sxx;
+    const b0 = my - b1 * mx;
+    const rss = data.reduce((s, d) => s + Math.pow(d.y - (b0 + b1 * d.x), 2), 0);
+    const s2e = rss / (n - 2);
+    const se0 = Math.sqrt(s2e * (1 / n + (mx * mx) / sxx));
+    const se1 = Math.sqrt(s2e / sxx);
+    const r2 = 1 - rss / syy;
+    return { b0, b1, se0, se1, s2e, s2u: 0, icc: 0, rss, r2 };
+  }
+
+  function solveLSDV(data) {
+    const groups = [...new Set(data.map(d => d.g))];
+    const gm = {};
+    for (const g of groups) {
+      const pts = data.filter(d => d.g === g);
+      gm[g] = {
+        n: pts.length,
+        mx: pts.reduce((s, d) => s + d.x, 0) / pts.length,
+        my: pts.reduce((s, d) => s + d.y, 0) / pts.length
+      };
+    }
+    let sxx = 0, sxy = 0;
+    for (const d of data) {
+      sxx += (d.x - gm[d.g].mx) * (d.x - gm[d.g].mx);
+      sxy += (d.x - gm[d.g].mx) * (d.y - gm[d.g].my);
+    }
+    const b1 = sxy / sxx;
+    const alpha = {};
+    for (const g of groups) alpha[g] = gm[g].my - b1 * gm[g].mx;
+    const b0 = groups.reduce((s, g) => s + alpha[g], 0) / groups.length;
+    const rss = data.reduce((s, d) => s + Math.pow(d.y - (alpha[d.g] + b1 * d.x), 2), 0);
+    const df = data.length - groups.length - 1;
+    const s2e = rss / df;
+    const se1 = Math.sqrt(s2e / sxx);
+    return { b0, b1, se1, alpha, rss, s2e, df, groups };
+  }
+
+  function solveREML(data) {
+    const groups = [...new Set(data.map(d => d.g))];
+    const N = data.length, p = 2;
+    const byG = groups.map(g => data.filter(d => d.g === g));
+
+    function evalGamma(gamma) {
+      let a00 = 0, a01 = 0, a11 = 0, c0 = 0, c1 = 0, logDetV = 0;
+      for (const pts of byG) {
+        const nj = pts.length;
+        const w = gamma / (1 + nj * gamma);
+        logDetV += Math.log(1 + nj * gamma);
+        let sx = 0, sy = 0, sxx = 0, sxy = 0;
+        for (const d of pts) {
+          sx += d.x; sy += d.y; sxx += d.x * d.x; sxy += d.x * d.y;
+        }
+        a00 += nj - w * nj * nj;
+        a01 += sx - w * nj * sx;
+        a11 += sxx - w * sx * sx;
+        c0 += sy - w * nj * sy;
+        c1 += sxy - w * sx * sy;
+      }
+      const detA = a00 * a11 - a01 * a01;
+      const b0 = (a11 * c0 - a01 * c1) / detA;
+      const b1 = (-a01 * c0 + a00 * c1) / detA;
+      let S = 0;
+      for (const pts of byG) {
+        const nj = pts.length;
+        const w = gamma / (1 + nj * gamma);
+        let sr = 0, srr = 0;
+        for (const d of pts) {
+          const r = d.y - (b0 + b1 * d.x);
+          sr += r; srr += r * r;
+        }
+        S += srr - w * sr * sr;
+      }
+      const s2e = S / (N - p);
+      const s2u = gamma * s2e;
+      const remlLL = -0.5 * ((N - p) * Math.log(s2e) + (N - p) + logDetV + Math.log(detA));
+      const se0 = Math.sqrt((s2e * a11) / detA);
+      const se1 = Math.sqrt((s2e * a00) / detA);
+      const u = {}, theta = {};
+      for (let k = 0; k < groups.length; k++) {
+        const g = groups[k], pts = byG[k], nj = pts.length;
+        const th = (nj * gamma) / (1 + nj * gamma);
+        const mr = pts.reduce((s, d) => s + (d.y - (b0 + b1 * d.x)), 0) / nj;
+        theta[g] = th;
+        u[g] = th * mr;
+      }
+      const condRSS = data.reduce((s, d) => s + Math.pow(d.y - (b0 + b1 * d.x + u[d.g]), 2), 0);
+      return {
+        gamma, b0, b1, se0, se1, s2u, s2e,
+        sdU: Math.sqrt(s2u), sdE: Math.sqrt(s2e),
+        icc: s2u / (s2u + s2e),
+        remlLL, u, theta, condRSS, groups
+      };
+    }
+
+    let bestG = 0, bestLL = evalGamma(0).remlLL;
+    for (let i = -60; i <= 60; i++) {
+      const g = Math.exp(i * 0.15);
+      const ll = evalGamma(g).remlLL;
+      if (ll > bestLL) { bestLL = ll; bestG = g; }
+    }
+    let lo = bestG === 0 ? 0 : Math.max(0, bestG * 0.5);
+    let hi = bestG === 0 ? 0.05 : bestG * 2.0;
+    const phi = (Math.sqrt(5) - 1) / 2;
+    for (let iter = 0; iter < 80; iter++) {
+      const m1 = hi - phi * (hi - lo);
+      const m2 = lo + phi * (hi - lo);
+      if (evalGamma(m1).remlLL < evalGamma(m2).remlLL) lo = m1;
+      else hi = m2;
+    }
+    const cand = evalGamma((lo + hi) / 2);
+    const zero = evalGamma(0);
+    return cand.remlLL >= zero.remlLL ? cand : zero;
+  }
+
+  function solveNullICC(data) {
+    const groups = [...new Set(data.map(d => d.g))];
+    const N = data.length;
+    const byG = groups.map(g => data.filter(d => d.g === g));
+    function evalG(gamma) {
+      let a = 0, c = 0, logDetV = 0;
+      for (const pts of byG) {
+        const nj = pts.length, w = gamma / (1 + nj * gamma);
+        logDetV += Math.log(1 + nj * gamma);
+        const sy = pts.reduce((s, d) => s + d.y, 0);
+        a += nj - w * nj * nj;
+        c += sy - w * nj * sy;
+      }
+      const b0 = c / a;
+      let S = 0;
+      for (const pts of byG) {
+        const nj = pts.length, w = gamma / (1 + nj * gamma);
+        let sr = 0, srr = 0;
+        for (const d of pts) { const r = d.y - b0; sr += r; srr += r * r; }
+        S += srr - w * sr * sr;
+      }
+      const s2e = S / (N - 1);
+      const s2u = gamma * s2e;
+      const ll = -0.5 * ((N - 1) * Math.log(s2e) + (N - 1) + logDetV + Math.log(a));
+      return { gamma, b0, s2u, s2e, icc: s2u / (s2u + s2e), ll };
+    }
+    let bestG = 0, bestLL = evalG(0).ll;
+    for (let i = -60; i <= 60; i++) {
+      const g = Math.exp(i * 0.15);
+      const ll = evalG(g).ll;
+      if (ll > bestLL) { bestLL = ll; bestG = g; }
+    }
+    let lo = bestG === 0 ? 0 : Math.max(0, bestG * 0.5);
+    let hi = bestG === 0 ? 0.05 : bestG * 2.0;
+    const phi = (Math.sqrt(5) - 1) / 2;
+    for (let i = 0; i < 80; i++) {
+      const m1 = hi - phi * (hi - lo), m2 = lo + phi * (hi - lo);
+      if (evalG(m1).ll < evalG(m2).ll) lo = m1; else hi = m2;
+    }
+    const cand = evalG((lo + hi) / 2);
+    const zero = evalG(0);
+    return cand.ll >= zero.ll ? cand : zero;
+  }
+
+  /* Compute exact user-slider variance decomposition for Stage 2B */
+  function evalUserFit(data, b0, b1, useRandom) {
+    const groups = [...new Set(data.map(d => d.g))];
+    if (!useRandom) {
+      const rss = data.reduce((s, d) => s + Math.pow(d.y - (b0 + b1 * d.x), 2), 0);
+      return {
+        rss,
+        s2u: 0,
+        s2e: rss / (data.length - 2),
+        icc: 0,
+        u: Object.fromEntries(groups.map(g => [g, 0]))
+      };
+    }
+    // Group mean residuals from user's fixed line (b0 + b1*x)
+    const u = {};
+    const groupMeans = [];
+    for (const g of groups) {
+      const pts = data.filter(d => d.g === g);
+      const mr = pts.reduce((s, d) => s + (d.y - (b0 + b1 * d.x)), 0) / pts.length;
+      u[g] = mr;
+      groupMeans.push(mr);
+    }
+    // Conditional RSS using group random intercepts u_j
+    const rss = data.reduce((s, d) => s + Math.pow(d.y - (b0 + b1 * d.x + u[d.g]), 2), 0);
+    const s2e = rss / (data.length - groups.length - 1);
+    const meanU = groupMeans.reduce((s, v) => s + v, 0) / groupMeans.length;
+    const rawBetween = groupMeans.reduce((s, v) => s + Math.pow(v - meanU, 2), 0) / (groups.length - 1);
+    const nj = data.length / groups.length;
+    const s2u = Math.max(0, rawBetween - s2e / nj);
+    const icc = s2u + s2e > 0 ? s2u / (s2u + s2e) : 0;
+    return { rss, s2u, s2e, icc, u };
+  }
+
+  /* Precomputed reference fits */
+  const OLS_CLINIC = solveOLS(CLINIC_DATA);
+  const FE_CLINIC = solveLSDV(CLINIC_DATA);
+  const REML_CLINIC = solveREML(CLINIC_DATA);
+  const NULL_CLINIC = solveNullICC(CLINIC_DATA);
+
+  const CLINIC_WITH_F = [...CLINIC_DATA, CLINIC_F_POINT];
+  const OLS_WITH_F = solveOLS(CLINIC_WITH_F);
+  const FE_WITH_F = solveLSDV(CLINIC_WITH_F);
+  const REML_WITH_F = solveREML(CLINIC_WITH_F);
+
+  /* -------------------------------------------------------------
+     STAGE 3 CHALLENGES
+     ------------------------------------------------------------- */
+  const STAGE3_CHALLENGES = [
+    {
+      id: "rural",
+      tab: "Scenario 1",
+      title: "Evaluating a clinic-level funding variable",
+      text: "A public health team samples 30 clinics across Australia and wants to test whether a clinic-level predictor (Metro vs Rural funding model) is associated with patients' systolic blood pressure, while accounting for clustering inside clinics.",
+      correctId: "lmm",
+      choices: [
+        { id: "ols", text: "Pooled OLS (single fixed intercept and slope, ignoring clinics)." },
+        { id: "fe", text: "Fixed effects model with 29 clinic dummy variables." },
+        { id: "lmm", text: "Random intercept mixed effects model (with clinic as a random intercept)." }
+      ],
+      feedback: {
+        ols: {
+          title: "Incorrect — ignoring clinic clustering invalidates inference",
+          body: "Patients within the same clinic are correlated. Pooled OLS treats them as independent, distorting standard errors and risking false-positive conclusions."
+        },
+        fe: {
+          title: "Common misconception — clinic dummies absorb clinic-level predictors",
+          body: "Because every patient in a clinic shares the same funding model (Metro or Rural), the funding variable is perfectly collinear with the clinic dummy variables and cannot be estimated."
+        },
+        lmm: {
+          title: "Correct — mixed models retain clinic-level predictors",
+          body: "A random intercept model accounts for within-clinic correlation using only one variance parameter (σᵤ²) rather than 29 fixed dummies, so the Metro vs Rural fixed effect can be cleanly estimated and generalised."
+        }
+      }
+    },
+    {
+      id: "generalise",
+      tab: "Scenario 2",
+      title: "Generalising across clinics in the state",
+      text: "You analyse data from 12 randomly selected community clinics (4 to 20 patients per clinic) to estimate the effect of weekly walking on blood pressure, and you want valid standard errors and predictions for clinics outside your sample.",
+      correctId: "lmm",
+      choices: [
+        { id: "ols", text: "Pooled OLS ignoring clinics (standard errors are safe because n is large)." },
+        { id: "fe", text: "Fixed effects model with 11 clinic dummy variables." },
+        { id: "lmm", text: "Random intercept mixed effects model." }
+      ],
+      feedback: {
+        ols: {
+          title: "Common misconception: large total sample size does not fix clustering",
+          body: "Clustering violates independence regardless of total n. Ignoring it biases slopes (as in Simpson's paradox) and produces inaccurate standard errors."
+        },
+        fe: {
+          title: "Not the best fit — fixed dummies cannot generalise to new clinics",
+          body: "Clinic dummy variables estimate exact contrasts only for those 12 clinics, waste degrees of freedom, and give unstable estimates for clinics with only 4 patients."
+        },
+        lmm: {
+          title: "Correct — random intercepts borrow strength and generalise",
+          body: "By modelling clinic intercepts as random draws from N(0, σᵤ²), the mixed model shrinks noisy estimates from small clinics toward the population mean and yields valid inference for the wider population of clinics."
+        }
+      }
+    },
+    {
+      id: "threehosp",
+      tab: "Scenario 3",
+      title: "Comparing 3 specific named hospitals",
+      text: "A state health department evaluates wait times inside its only 3 tertiary hospitals (Hospital X, Y, and Z; 200 patients each). There are no other hospitals to generalise to, and the department specifically wants to estimate the exact contrast between Hospital X, Y, and Z.",
+      correctId: "fe",
+      choices: [
+        { id: "ols", text: "Pooled OLS ignoring which hospital each patient visited." },
+        { id: "fe", text: "Fixed effects model with 2 hospital dummy variables." },
+        { id: "lmm", text: "Random intercept mixed effects model (with only 3 hospitals as random)." }
+      ],
+      feedback: {
+        ols: {
+          title: "Incorrect — ignoring hospital ignores known differences",
+          body: "Hospital wait times clearly differ by site, and you explicitly want to estimate those hospital-specific contrasts. Pooled OLS discards that information."
+        },
+        lmm: {
+          title: "Good thinking, but a mixed model is poorly suited here",
+          body: "With only 3 groups, the between-group variance σᵤ² is very poorly estimated, and the 3 hospitals are the entire target population—not a random sample of a larger population."
+        },
+        fe: {
+          title: "Correct — fixed effects dummies excel here",
+          body: "When the number of clusters is very small (e.g., 3), there is no wish to generalise beyond them, and you want exact comparisons among those specific sites, fixed-effect dummy variables are the more direct and reliable choice."
+        }
+      }
+    }
+  ];
+
+  /* -------------------------------------------------------------
+     APPLICATION STATE (Zero persistence — resets on refresh/Reset)
+     ------------------------------------------------------------- */
+  function createInitialState() {
+    return {
+      view: "start",
+      s1StudyIdx: 0,
+      s1Selected: {},
+      s1Solved: {},
+      s1InspectId: null,
+      s2Sub: "A",
+      s2ASelected: null,
+      s2ARevealed: false,
+      s2UseRandom: false,
+      s2Beta0: 120,
+      s2Beta1: 2.0,
+      s2FitChecked: false,
+      s2ShowFE: false,
+      s2ActiveTerm: null,
+      s2C1Selected: null,
+      s2C1Solved: false,
+      s2C2Selected: null,
+      s2C2Solved: false,
+      s3Model: "ols",
+      s3Sparse: false,
+      s3ChallengeIdx: 0,
+      s3Selected: {},
+      s3Solved: {}
+    };
+  }
+
+  let state = createInitialState();
+  let lastFocusedBeforeModal = null;
+
+  /* -------------------------------------------------------------
+     SVG HELPER FUNCTIONS
+     ------------------------------------------------------------- */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs = {}, textContent = null) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+    }
+    if (textContent !== null) node.textContent = textContent;
+    return node;
+  }
+
+  function drawShape(shape, cx, cy, r, fill, stroke, sw = 1.6, extra = {}) {
+    if (shape === "square") {
+      return el("rect", { x: cx - r * 0.85, y: cy - r * 0.85, width: r * 1.7, height: r * 1.7, rx: 1.5, fill, stroke, "stroke-width": sw, ...extra });
+    }
+    if (shape === "diamond") {
+      const d = r * 1.2;
+      return el("polygon", { points: `${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`, fill, stroke, "stroke-width": sw, ...extra });
+    }
+    if (shape === "triangle") {
+      const d = r * 1.22;
+      return el("polygon", { points: `${cx},${cy - d} ${cx + d * 0.95},${cy + d * 0.82} ${cx - d * 0.95},${cy + d * 0.82}`, fill, stroke, "stroke-width": sw, ...extra });
+    }
+    if (shape === "hex") {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 3) * i - Math.PI / 6;
+        pts.push(`${(cx + r * 1.1 * Math.cos(ang)).toFixed(1)},${(cy + r * 1.1 * Math.sin(ang)).toFixed(1)}`);
+      }
+      return el("polygon", { points: pts.join(" "), fill, stroke, "stroke-width": sw, ...extra });
+    }
+    if (shape === "star") {
+      const pts = [];
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? r * 1.45 : r * 0.65;
+        const ang = (Math.PI / 5) * i - Math.PI / 2;
+        pts.push(`${(cx + rad * Math.cos(ang)).toFixed(1)},${(cy + rad * Math.sin(ang)).toFixed(1)}`);
+      }
+      return el("polygon", { points: pts.join(" "), fill, stroke, "stroke-width": sw, ...extra });
+    }
+    return el("circle", { cx, cy, r, fill, stroke, "stroke-width": sw, ...extra });
+  }
+
+  function makeScales(xMin, xMax, yMin, yMax, pad, W, H) {
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+    return {
+      x: v => pad.l + ((v - xMin) / (xMax - xMin)) * pw,
+      y: v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph,
+      invX: px => xMin + ((px - pad.l) / pw) * (xMax - xMin),
+      invY: py => yMin + (1 - (py - pad.t) / ph) * (yMax - yMin),
+      pw, ph
+    };
+  }
+
+  function drawAxes(svg, sc, xMin, xMax, yMin, yMax, xTicks, yTicks, xLabel, yLabel, pad, W, H) {
+    // Grid & ticks
+    for (const yt of yTicks) {
+      const py = sc.y(yt);
+      svg.appendChild(el("line", { x1: pad.l, y1: py, x2: W - pad.r, y2: py, stroke: "#e9eef3", "stroke-width": 1 }));
+      svg.appendChild(el("text", { x: pad.l - 9, y: py + 4, "text-anchor": "end", fill: "#64748b", "font-size": 11.5 }, Number.isInteger(yt) ? String(yt) : yt.toFixed(1)));
+    }
+    for (const xt of xTicks) {
+      const px = sc.x(xt);
+      svg.appendChild(el("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#f1f5f9", "stroke-width": 1 }));
+      svg.appendChild(el("text", { x: px, y: H - pad.b + 17, "text-anchor": "middle", fill: "#64748b", "font-size": 11.5 }, Number.isInteger(xt) ? String(xt) : xt.toFixed(1)));
+    }
+    // Axes lines
+    svg.appendChild(el("line", { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, stroke: "#94a3b8", "stroke-width": 1.3 }));
+    svg.appendChild(el("line", { x1: pad.l, y1: H - pad.b, x2: W - pad.r, y2: H - pad.b, stroke: "#94a3b8", "stroke-width": 1.3 }));
+    // Labels
+    svg.appendChild(el("text", { x: pad.l + sc.pw / 2, y: H - 8, "text-anchor": "middle", fill: "#334155", "font-size": 12.5, "font-weight": 600 }, xLabel));
+    const ly = pad.t + sc.ph / 2;
+    svg.appendChild(el("text", {
+      x: 16, y: ly, "text-anchor": "middle", fill: "#334155", "font-size": 12.5, "font-weight": 600,
+      transform: `rotate(-90 16 ${ly})`
+    }, yLabel));
+  }
+
+  function niceColor(idx) {
+    return ["#0f766e", "#2563eb", "#7c3aed", "#b45309", "#be123c", "#0369a1"][idx % 6];
+  }
+
+  function fmt(v, d = 2) {
+    return (v >= 0 ? "" : "−") + Math.abs(v).toFixed(d);
+  }
+  function fmtSigned(v, d = 2) {
+    return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+  }
+
+  function renderDataTable(container, data, xHeader, yHeader, descText) {
+    container.innerHTML = "";
+    const p = document.createElement("p");
+    p.style.margin = "0";
+    p.textContent = descText;
+    container.appendChild(p);
+
+    const wrap = document.createElement("div");
+    wrap.className = "data-table-wrap";
+    const tbl = document.createElement("table");
+    tbl.className = "data-table";
+    const thead = document.createElement("thead");
+    thead.innerHTML = `<tr><th>ID</th><th>Group</th><th>${xHeader}</th><th>${yHeader}</th></tr>`;
+    tbl.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    for (const d of data) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${d.id}</td><td>${d.label}</td><td>${d.x}</td><td>${d.y}</td>`;
+      tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    container.appendChild(wrap);
+  }
+
+  /* -------------------------------------------------------------
+     START PREVIEW SVG
+     ------------------------------------------------------------- */
+  function renderStartPreview() {
+    const svg = document.getElementById("startPreviewSvg");
+    svg.innerHTML = "";
+    const W = 460, H = 320, pad = { l: 48, r: 22, t: 18, b: 40 };
+    const sc = makeScales(0, 9, 102, 162, pad, W, H);
+    drawAxes(svg, sc, 0, 9, 102, 162, [0, 2, 4, 6, 8], [110, 125, 140, 155], "Weekly walking (hrs/wk)", "Systolic BP (mmHg)", pad, W, H);
+
+    // Pooled OLS dashed line
+    svg.appendChild(el("line", {
+      x1: sc.x(0.4), y1: sc.y(OLS_CLINIC.b0 + OLS_CLINIC.b1 * 0.4),
+      x2: sc.x(8.6), y2: sc.y(OLS_CLINIC.b0 + OLS_CLINIC.b1 * 8.6),
+      stroke: "#dc2626", "stroke-width": 2, "stroke-dasharray": "6 5", opacity: 0.72
+    }));
+
+    // Clinic parallel random intercept lines
+    const groups = REML_CLINIC.groups;
+    groups.forEach((g, idx) => {
+      const pts = CLINIC_DATA.filter(d => d.g === g);
+      const xmin = Math.min(...pts.map(p => p.x)) - 0.35;
+      const xmax = Math.max(...pts.map(p => p.x)) + 0.35;
+      const intercept = REML_CLINIC.b0 + REML_CLINIC.u[g];
+      svg.appendChild(el("line", {
+        x1: sc.x(xmin), y1: sc.y(intercept + REML_CLINIC.b1 * xmin),
+        x2: sc.x(xmax), y2: sc.y(intercept + REML_CLINIC.b1 * xmax),
+        stroke: CLINIC_COLORS[g], "stroke-width": 2.4, "stroke-linecap": "round"
+      }));
+      pts.forEach(pt => {
+        svg.appendChild(drawShape(GROUP_SHAPES[idx], sc.x(pt.x), sc.y(pt.y), 4.8, CLINIC_COLORS[g], "#ffffff", 1.3));
+      });
+    });
+
+    svg.appendChild(el("text", { x: sc.x(8.6), y: sc.y(OLS_CLINIC.b0 + OLS_CLINIC.b1 * 8.6) - 8, "text-anchor": "end", fill: "#b91c1c", "font-size": 10.5, "font-weight": 700 }, "Pooled OLS (biased +)"));
+    svg.appendChild(el("text", { x: sc.x(0.8), y: sc.y(155), "text-anchor": "start", fill: "#0f766e", "font-size": 10.5, "font-weight": 700 }, "Random intercepts (−3.66 / hr)"));
+  }
+
+  /* -------------------------------------------------------------
+     NAVIGATION & PROGRESS
+     ------------------------------------------------------------- */
+  function isStage1Done() {
+    return STAGE1_STUDIES.every(st => Boolean(state.s1Solved[st.id]));
+  }
+  function isStage2Done() {
+    return state.s2ARevealed && state.s2FitChecked && state.s2C1Solved && state.s2C2Solved;
+  }
+  function isStage3Done() {
+    return STAGE3_CHALLENGES.every(ch => Boolean(state.s3Solved[ch.id]));
+  }
+
+  function updateNav() {
+    const s1d = isStage1Done();
+    const s2d = isStage2Done();
+    const s3d = isStage3Done();
+
+    const map = [
+      { id: "navStage1", view: "stage1", unlocked: true, done: s1d, label: "1. Correlated data" },
+      { id: "navStage2", view: "stage2", unlocked: s1d, done: s2d, label: "2. Random intercept" },
+      { id: "navStage3", view: "stage3", unlocked: s2d, done: s3d, label: "3. Fixed vs mixed" },
+      { id: "navSummary", view: "summary", unlocked: s3d, done: false, label: "Summary" }
+    ];
+
+    for (const item of map) {
+      const btn = document.getElementById(item.id);
+      btn.disabled = !item.unlocked;
+      if (state.view === item.view) btn.setAttribute("aria-current", "step");
+      else btn.removeAttribute("aria-current");
+      btn.innerHTML = item.done
+        ? `${item.label} <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`
+        : item.label;
+    }
+  }
+
+  function goToView(v) {
+    state.view = v;
+    document.querySelectorAll(".view").forEach(sec => sec.classList.remove("active"));
+    const idMap = { start: "viewStart", stage1: "viewStage1", stage2: "viewStage2", stage3: "viewStage3", summary: "viewSummary" };
+    document.getElementById(idMap[v]).classList.add("active");
+    updateNav();
+    if (v === "stage1") renderStage1();
+    if (v === "stage2") renderStage2();
+    if (v === "stage3") renderStage3();
+    if (v === "summary") renderSummary();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* -------------------------------------------------------------
+     STAGE 1 RENDERING
+     ------------------------------------------------------------- */
+  function renderStage1() {
+    const doneCount = STAGE1_STUDIES.filter(s => state.s1Solved[s.id]).length;
+    document.getElementById("s1ProgressText").textContent = `${doneCount} of ${STAGE1_STUDIES.length} studies completed`;
+
+    // Study tabs
+    const tabs = document.getElementById("s1StudyTabs");
+    tabs.innerHTML = "";
+    STAGE1_STUDIES.forEach((st, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "seg-btn" + (state.s1Solved[st.id] ? " done" : "");
+      b.setAttribute("aria-pressed", String(idx === state.s1StudyIdx));
+      b.innerHTML = state.s1Solved[st.id] ? `${st.tab} <span class="done-mark" aria-label="completed">✓</span>` : st.tab;
+      b.addEventListener("click", () => {
+        state.s1StudyIdx = idx;
+        state.s1InspectId = null;
+        renderStage1();
+      });
+      tabs.appendChild(b);
+    });
+
+    const st = STAGE1_STUDIES[state.s1StudyIdx];
+    const revealed = Boolean(state.s1Solved[st.id]);
+    const nullFit = solveNullICC(st.data);
+
+    document.getElementById("s1PlotTitle").textContent = st.title;
+    document.getElementById("s1PlotSubtitle").textContent = revealed
+      ? `Revealed by ${st.groupName.toLowerCase()} — horizontal lines show each group mean.`
+      : "Points start ungrouped so colours do not give away the answer. Click a point to inspect it.";
+    document.getElementById("s1IccBadge").textContent = revealed
+      ? `Null ICC = ${nullFit.icc.toFixed(3)}`
+      : "Groups hidden until answered";
+
+    // Render SVG
+    const svg = document.getElementById("s1Svg");
+    svg.innerHTML = "";
+    const W = 640, H = 400, pad = { l: 58, r: 24, t: 20, b: 48 };
+    const sc = makeScales(st.xMin, st.xMax, st.yMin, st.yMax, pad, W, H);
+    const xTicks = st.id === "clinics" ? [0, 2, 4, 6, 8] : st.id === "asthma" ? [0, 3, 6, 9, 12] : [1, 2, 3, 4, 5];
+    const yTicks = st.id === "clinics" ? [110, 120, 130, 140, 150, 160]
+      : st.id === "asthma" ? [50, 60, 70, 80, 90]
+      : st.id === "phone" ? [6.0, 6.5, 7.0, 7.5, 8.0]
+      : [1, 2, 3, 4, 5, 6];
+    drawAxes(svg, sc, st.xMin, st.xMax, st.yMin, st.yMax, xTicks, yTicks, st.xLabel, st.yLabel, pad, W, H);
+
+    const groups = [...new Set(st.data.map(d => d.g))];
+    if (revealed) {
+      // Grand mean line
+      const grandMean = st.data.reduce((s, d) => s + d.y, 0) / st.data.length;
+      svg.appendChild(el("line", {
+        x1: pad.l, y1: sc.y(grandMean), x2: W - pad.r, y2: sc.y(grandMean),
+        stroke: "#64748b", "stroke-width": 1.4, "stroke-dasharray": "5 5"
+      }));
+      groups.forEach((g, idx) => {
+        const pts = st.data.filter(d => d.g === g).sort((a, b) => a.x - b.x);
+        const col = niceColor(idx);
+        if (st.connectLines) {
+          const dStr = pts.map((p, i) => `${i === 0 ? "M" : "L"}${sc.x(p.x).toFixed(1)},${sc.y(p.y).toFixed(1)}`).join(" ");
+          svg.appendChild(el("path", { d: dStr, fill: "none", stroke: col, "stroke-width": 2.4, opacity: 0.88 }));
+        } else {
+          const meanY = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+          const x1 = Math.min(...pts.map(p => p.x)) - 0.18;
+          const x2 = Math.max(...pts.map(p => p.x)) + 0.18;
+          svg.appendChild(el("line", {
+            x1: sc.x(Math.max(st.xMin + 0.05, x1)), y1: sc.y(meanY),
+            x2: sc.x(Math.min(st.xMax - 0.05, x2)), y2: sc.y(meanY),
+            stroke: col, "stroke-width": 2.4, opacity: 0.72
+          }));
+        }
+      });
+    }
+
+    // Points
+    st.data.forEach(pt => {
+      const gIdx = groups.indexOf(pt.g);
+      const col = revealed ? niceColor(gIdx) : "#475569";
+      const shape = revealed ? GROUP_SHAPES[gIdx] : "circle";
+      const isSel = state.s1InspectId === pt.id;
+      const node = drawShape(shape, sc.x(pt.x), sc.y(pt.y), isSel ? 7.8 : 5.8, col, isSel ? "#0f172a" : "#ffffff", isSel ? 2.4 : 1.5, {
+        class: "data-pt",
+        role: "button",
+        tabindex: "0",
+        "aria-label": `Observation ${pt.id}, x = ${pt.x}, y = ${pt.y}`
+      });
+      const inspect = () => {
+        state.s1InspectId = pt.id;
+        renderStage1();
+      };
+      node.addEventListener("click", inspect);
+      node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inspect(); } });
+      svg.appendChild(node);
+    });
+
+    // Inspector text
+    const insp = document.getElementById("s1Inspector");
+    const foundPt = st.data.find(d => d.id === state.s1InspectId);
+    insp.innerHTML = foundPt
+      ? `<span><strong>Selected:</strong> ${foundPt.id} · ${revealed ? foundPt.label : st.groupName + " hidden until answered"} · <span class="mono">X = ${foundPt.x}</span>, <span class="mono">Y = ${foundPt.y}</span></span>`
+      : `<span>Click any point on the chart to inspect its observation details.</span>`;
+
+    // Legend
+    const leg = document.getElementById("s1Legend");
+    if (revealed) {
+      leg.innerHTML = groups.map((g, i) => {
+        const col = niceColor(i);
+        const label = st.data.find(d => d.g === g).label;
+        return `<span class="legend-item"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">${drawShape(GROUP_SHAPES[i], 8, 8, 4.8, col, "#fff", 1.2).outerHTML}</svg>${label}</span>`;
+      }).join("") + `<span class="legend-item"><svg width="18" height="8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Grand mean</span>`;
+    } else {
+      leg.innerHTML = `<span class="legend-item">Points are intentionally shown in one neutral colour until you commit to an answer.</span>`;
+    }
+
+    // Data description table
+    renderDataTable(document.getElementById("s1DataDescBody"), st.data, st.xLabel, st.yLabel, st.desc);
+
+    // Right panel question
+    document.getElementById("s1StudyName").textContent = st.title;
+    document.getElementById("s1StudyBrief").textContent = st.brief;
+
+    const chosen = state.s1Selected[st.id] || null;
+    const grp = document.getElementById("s1Choices");
+    grp.innerHTML = "";
+    st.choices.forEach(c => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-btn";
+      if (revealed && c.id === st.correctId) btn.classList.add("is-correct");
+      btn.setAttribute("aria-pressed", String(chosen === c.id));
+      btn.innerHTML = `<span class="choice-radio" aria-hidden="true"></span><span>${c.text}</span>`;
+      btn.addEventListener("click", () => {
+        if (revealed) return;
+        state.s1Selected[st.id] = c.id;
+        document.getElementById("s1Feedback").innerHTML = "";
+        renderStage1();
+      });
+      grp.appendChild(btn);
+    });
+
+    const checkBtn = document.getElementById("s1CheckBtn");
+    const nextBtn = document.getElementById("s1NextStudyBtn");
+    checkBtn.style.display = revealed ? "none" : "inline-flex";
+    checkBtn.disabled = !chosen;
+    nextBtn.style.display = (revealed && state.s1StudyIdx < STAGE1_STUDIES.length - 1) ? "inline-flex" : "none";
+
+    // Feedback area if solved
+    if (revealed) {
+      const fb = st.feedback[st.correctId];
+      document.getElementById("s1Feedback").innerHTML = `
+        <div class="feedback ok">
+          <div class="feedback-head">✓ ${fb.title}</div>
+          <p>${fb.body}</p>
+        </div>`;
+    } else if (!document.getElementById("s1Feedback").dataset.keepFor || document.getElementById("s1Feedback").dataset.keepFor !== st.id) {
+      document.getElementById("s1Feedback").innerHTML = "";
+    }
+
+    const to2 = document.getElementById("s1ToStage2");
+    const allDone = isStage1Done();
+    to2.disabled = !allDone;
+    document.getElementById("s1UnlockNote").textContent = allDone
+      ? "All 4 studies completed. Stage 2 is unlocked."
+      : `Complete ${4 - doneCount} more ${4 - doneCount === 1 ? "study" : "studies"} to unlock Stage 2.`;
+    updateNav();
+  }
+
+  document.getElementById("s1CheckBtn").addEventListener("click", () => {
+    const st = STAGE1_STUDIES[state.s1StudyIdx];
+    const chosen = state.s1Selected[st.id];
+    if (!chosen) return;
+    const fb = st.feedback[chosen];
+    const fbEl = document.getElementById("s1Feedback");
+    if (chosen === st.correctId) {
+      state.s1Solved[st.id] = true;
+      fbEl.dataset.keepFor = "";
+      renderStage1();
+    } else {
+      fbEl.dataset.keepFor = st.id;
+      fbEl.innerHTML = `
+        <div class="feedback err">
+          <div class="feedback-head">✕ ${fb.title}</div>
+          <p>${fb.body}</p>
+          <p><strong>Try again:</strong> choose another option above.</p>
+        </div>`;
+      // Highlight wrong selection
+      const buttons = document.querySelectorAll("#s1Choices .choice-btn");
+      st.choices.forEach((c, idx) => {
+        if (c.id === chosen && buttons[idx]) buttons[idx].classList.add("is-wrong");
+      });
+    }
+  });
+
+  document.getElementById("s1NextStudyBtn").addEventListener("click", () => {
+    if (state.s1StudyIdx < STAGE1_STUDIES.length - 1) {
+      state.s1StudyIdx++;
+      state.s1InspectId = null;
+      document.getElementById("s1Feedback").innerHTML = "";
+      renderStage1();
+    }
+  });
+
+  document.getElementById("s1ToStage2").addEventListener("click", () => goToView("stage2"));
+
+  /* -------------------------------------------------------------
+     STAGE 2 RENDERING & DIRECT MANIPULATION
+     ------------------------------------------------------------- */
+  const EQ_EXPLAINS = {
+    b0: "β₀ (fixed intercept): the predicted mean SBP when weekly walking = 0 hours/week across the population of clinics (highlighted square at x = 0).",
+    b1: "β₁Xᵢⱼ (fixed slope): the within-clinic change in SBP for every +1 hour/week of brisk walking, shared by all 5 clinics.",
+    u: "uⱼ (random intercept): each clinic's vertical shift above or below β₀, shown as dashed amber arrows. Assumed to follow N(0, σᵤ²).",
+    e: "εᵢⱼ (within-clinic residual): the unexplained vertical gap between each patient's observed SBP and their clinic's fitted line."
+  };
+
+  function renderStage2() {
+    // Sub-nav
+    document.getElementById("s2TabA").setAttribute("aria-pressed", String(state.s2Sub === "A"));
+    document.getElementById("s2TabB").setAttribute("aria-pressed", String(state.s2Sub === "B"));
+    document.getElementById("s2TabB").disabled = !state.s2ARevealed;
+    document.getElementById("s2TabC").setAttribute("aria-pressed", String(state.s2Sub === "C"));
+    document.getElementById("s2TabC").disabled = !state.s2FitChecked;
+
+    document.getElementById("s2PanelA").style.display = state.s2Sub === "A" ? "block" : "none";
+    document.getElementById("s2PanelB").style.display = state.s2Sub === "B" ? "block" : "none";
+    document.getElementById("s2PanelC").style.display = state.s2Sub === "C" ? "block" : "none";
+
+    document.getElementById("s2ProgressText").textContent =
+      state.s2Sub === "A" ? "Step 1 of 3 · Predict"
+      : state.s2Sub === "B" ? "Step 2 of 3 · Fit hands-on"
+      : "Step 3 of 3 · Interpret";
+
+    document.getElementById("s2Equation").style.display = state.s2Sub === "A" ? "none" : "flex";
+    document.getElementById("s2ToggleShrinkBtn").style.display = (state.s2Sub !== "A" && state.s2UseRandom) ? "inline-flex" : "none";
+    document.getElementById("s2ToggleShrinkBtn").setAttribute("aria-pressed", String(state.s2ShowFE));
+    document.getElementById("s2ToggleShrinkBtn").textContent = state.s2ShowFE ? "Hide FE intercepts" : "Compare FE intercepts";
+
+    // Data description
+    renderDataTable(
+      document.getElementById("s2DataDescBody"),
+      CLINIC_DATA,
+      "Walking (hrs/wk)",
+      "SBP (mmHg)",
+      "Illustrative public health teaching dataset: 25 adults enrolled in a brisk walking programme across 5 community clinics (5 per clinic). Higher-risk clinics (D, E) have higher baseline SBP and clinicians also encouraged greater weekly walking hours. Every fitted estimate below is calculated live from these 25 rows."
+    );
+
+    if (state.s2Sub === "A") renderStage2A();
+    if (state.s2Sub === "B") renderStage2B();
+    if (state.s2Sub === "C") renderStage2C();
+    renderStage2SVG();
+    updateNav();
+  }
+
+  function renderStage2A() {
+    document.getElementById("s2PlotNote").textContent = state.s2ARevealed
+      ? "Surprise! The pooled line slopes UP (+2.10 mmHg/hr), yet within every clinic walking reduces SBP."
+      : "Points are shown without clinic colours first. Predict the pooled slope on the right.";
+
+    const choices = [
+      { id: "neg", text: "Negative — more walking will clearly lower blood pressure in the pooled line." },
+      { id: "flat", text: "Nearly flat (close to 0) — the clinics will cancel each other out." },
+      { id: "pos", text: "Positive — ignoring clinics will make walking look linked to higher blood pressure." }
+    ];
+    const grp = document.getElementById("s2AChoices");
+    grp.innerHTML = "";
+    choices.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      if (state.s2ARevealed && c.id === "pos") b.classList.add("is-correct");
+      b.setAttribute("aria-pressed", String(state.s2ASelected === c.id));
+      b.innerHTML = `<span class="choice-radio" aria-hidden="true"></span><span>${c.text}</span>`;
+      b.addEventListener("click", () => {
+        if (state.s2ARevealed) return;
+        state.s2ASelected = c.id;
+        renderStage2A();
+      });
+      grp.appendChild(b);
+    });
+    document.getElementById("s2ACheckBtn").disabled = !state.s2ASelected || state.s2ARevealed;
+    document.getElementById("s2ACheckBtn").style.display = state.s2ARevealed ? "none" : "inline-flex";
+    document.getElementById("s2AToB").style.display = state.s2ARevealed ? "inline-flex" : "none";
+
+    if (state.s2ARevealed) {
+      const right = state.s2ASelected === "pos";
+      document.getElementById("s2AFeedback").innerHTML = `
+        <div class="feedback ${right ? "ok" : "info"}">
+          <div class="feedback-head">${right ? "✓ Spot on — Simpson's paradox in action" : "Look closely at the revealed clinics"}</div>
+          <p>The pooled OLS slope is <strong>+${OLS_CLINIC.b1.toFixed(2)} mmHg per hour/week</strong> (dashed red line), making walking appear harmful! Once clinic colours appear, you see the opposite: inside <em>every</em> clinic, more walking lowers blood pressure.</p>
+          <p>Because higher-risk clinics (D and E) started with higher baseline SBP <em>and</em> had more walking hours, ignoring clinic differences confuses baseline risk with walking effect.</p>
+        </div>`;
+    }
+  }
+
+  function renderStage2B() {
+    document.getElementById("s2PlotNote").textContent = state.s2UseRandom
+      ? "Drag the teal intercept handle (x = 0) or blue slope handle (x = 7) directly on the chart, or use the sliders."
+      : "With random intercepts OFF, one line fits all 25 patients. Toggle random intercepts ON to shift each clinic separately.";
+
+    document.getElementById("s2RandToggle").checked = state.s2UseRandom;
+    document.getElementById("s2Beta0Slider").value = state.s2Beta0;
+    document.getElementById("s2Beta1Slider").value = state.s2Beta1;
+    document.getElementById("s2Beta0Val").textContent = state.s2Beta0.toFixed(1);
+    document.getElementById("s2Beta1Val").textContent = fmtSigned(state.s2Beta1, 1);
+
+    const fit = evalUserFit(CLINIC_DATA, state.s2Beta0, state.s2Beta1, state.s2UseRandom);
+    document.getElementById("s2MetricRSS").textContent = fit.rss.toFixed(1);
+    document.getElementById("s2MetricRSSNote").textContent = state.s2UseRandom
+      ? `REML target: ${REML_CLINIC.condRSS.toFixed(1)}`
+      : `OLS best: ${OLS_CLINIC.rss.toFixed(1)}`;
+    document.getElementById("s2MetricICC").textContent = state.s2UseRandom ? fit.icc.toFixed(3) : "0.000";
+    document.getElementById("s2MetricS2u").textContent = state.s2UseRandom ? fit.s2u.toFixed(1) : "0.0";
+    document.getElementById("s2MetricSdU").textContent = `SD: ${Math.sqrt(fit.s2u).toFixed(1)} mmHg`;
+    document.getElementById("s2MetricS2e").textContent = fit.s2e.toFixed(1);
+    document.getElementById("s2MetricSdE").textContent = `SD: ${Math.sqrt(fit.s2e).toFixed(1)} mmHg`;
+
+    const barWrap = document.getElementById("s2IccBarWrap");
+    barWrap.style.display = state.s2UseRandom ? "block" : "none";
+    const pctU = Math.round(fit.icc * 100);
+    document.getElementById("s2IccBarU").style.width = pctU + "%";
+    document.getElementById("s2IccBarE").style.width = (100 - pctU) + "%";
+    document.getElementById("s2IccLegU").textContent = `Between clinics (σᵤ²): ${pctU}%`;
+    document.getElementById("s2IccLegE").textContent = `Within clinics (σₑ²): ${100 - pctU}%`;
+
+    document.getElementById("s2SnapRemlBtn").style.display = state.s2FitChecked ? "inline-flex" : "none";
+    document.getElementById("s2BToC").style.display = state.s2FitChecked ? "inline-flex" : "none";
+    document.getElementById("s2BHint").textContent = state.s2FitChecked
+      ? "Try clicking the equation terms below the chart."
+      : "Turn on uⱼ and aim for a slope near −3.6 mmHg/hr.";
+  }
+
+  function renderStage2C() {
+    document.getElementById("s2PlotNote").textContent = "Showing the exact REML random intercept fit (β̂₀ = 145.57, β̂₁ = −3.66, ICC = 0.846).";
+    document.getElementById("s2CFittedLineSummary").innerHTML =
+      `Exact REML fit: <span class="mono">SBP = 145.57 − 3.66 × walking + uⱼ + εᵢⱼ</span>, with <span class="mono">σ̂ᵤ² = 235.84</span>, <span class="mono">σ̂ₑ² = 42.81</span>, conditional <span class="mono">ICC = 0.846</span>.`;
+
+    const c1 = [
+      { id: "c1_wrong_pooled", text: "Across the whole population regardless of clinic, each extra hour of walking reduces SBP by 3.66 mmHg." },
+      { id: "c1_right", text: "Comparing two adults in the same clinic, each extra hour of brisk walking per week is associated with 3.66 mmHg lower SBP on average." },
+      { id: "c1_wrong_causal", text: "Walking 1 hour/week guarantees every patient's SBP will fall by exactly 3.66 mmHg." }
+    ];
+    const g1 = document.getElementById("s2C1Choices");
+    g1.innerHTML = "";
+    c1.forEach(item => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      if (state.s2C1Solved && item.id === "c1_right") b.classList.add("is-correct");
+      else if (!state.s2C1Solved && state.s2C1Selected === item.id) b.classList.add("is-wrong");
+      b.setAttribute("aria-pressed", String(state.s2C1Selected === item.id));
+      b.innerHTML = `<span class="choice-radio" aria-hidden="true"></span><span>${item.text}</span>`;
+      b.addEventListener("click", () => {
+        if (state.s2C1Solved) return;
+        state.s2C1Selected = item.id;
+        const fb = document.getElementById("s2C1Feedback");
+        if (item.id === "c1_right") {
+          state.s2C1Solved = true;
+          fb.innerHTML = `<div class="feedback ok"><div class="feedback-head">✓ Correct interpretation</div><p>In a random intercept model, β̂₁ is a <em>conditional</em> (within-clinic) association: holding clinic constant, +1 hour/week of walking corresponds to 3.66 mmHg lower expected SBP.</p></div>`;
+        } else if (item.id === "c1_wrong_pooled") {
+          fb.innerHTML = `<div class="feedback err"><div class="feedback-head">✕ Missing the "same clinic" condition</div><p>When you ignore clinic, the pooled slope was actually +2.10 mmHg/hr. The −3.66 estimate describes change <em>within the same clinic</em> (holding uⱼ constant). Try again.</p></div>`;
+        } else {
+          fb.innerHTML = `<div class="feedback err"><div class="feedback-head">✕ Common misconception: confusing average association with deterministic individual change</div><p>This is an observational cross-sectional study with residual SD ≈ 6.5 mmHg, not a guaranteed individual drop. Try again.</p></div>`;
+        }
+        renderStage2C();
+        updateNav();
+      });
+      g1.appendChild(b);
+    });
+
+    const c2 = [
+      { id: "c2_wrong_r2", text: "Weekly walking explains 84.6% of the variation in systolic blood pressure." },
+      { id: "c2_wrong_corr", text: "The correlation between walking hours and blood pressure is 0.846." },
+      { id: "c2_right", text: "After accounting for walking hours, 84.6% of the remaining unexplained variance lies between clinics (and two residuals in the same clinic correlate at 0.846)." }
+    ];
+    const g2 = document.getElementById("s2C2Choices");
+    g2.innerHTML = "";
+    c2.forEach(item => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      if (state.s2C2Solved && item.id === "c2_right") b.classList.add("is-correct");
+      else if (!state.s2C2Solved && state.s2C2Selected === item.id) b.classList.add("is-wrong");
+      b.setAttribute("aria-pressed", String(state.s2C2Selected === item.id));
+      b.innerHTML = `<span class="choice-radio" aria-hidden="true"></span><span>${item.text}</span>`;
+      b.addEventListener("click", () => {
+        if (state.s2C2Solved) return;
+        state.s2C2Selected = item.id;
+        const fb = document.getElementById("s2C2Feedback");
+        if (item.id === "c2_right") {
+          state.s2C2Solved = true;
+          fb.innerHTML = `<div class="feedback ok"><div class="feedback-head">✓ Correct interpretation</div><p>Conditional ICC = σ̂ᵤ² / (σ̂ᵤ² + σ̂ₑ²) = 235.84 / (235.84 + 42.81) = 0.846. Clinic-level differences account for 84.6% of residual variance.</p></div>`;
+        } else if (item.id === "c2_wrong_r2") {
+          fb.innerHTML = `<div class="feedback err"><div class="feedback-head">✕ Common misconception: confusing ICC with R²</div><p>R² measures variance explained by predictors. ICC measures the proportion of <em>residual</em> variance that belongs between clusters (clinics) rather than within them. Try again.</p></div>`;
+        } else {
+          fb.innerHTML = `<div class="feedback err"><div class="feedback-head">✕ Not quite — ICC is not the X–Y correlation</div><p>ICC describes the similarity between two observations from the <em>same clinic</em> after accounting for walking, not the correlation between X and Y. Try again.</p></div>`;
+        }
+        renderStage2C();
+        updateNav();
+      });
+      g2.appendChild(b);
+    });
+
+    const ready = state.s2C1Solved && state.s2C2Solved;
+    document.getElementById("s2ToStage3").disabled = !ready;
+    document.getElementById("s2CStatus").textContent = ready
+      ? "Both interpretations correct. Stage 3 is unlocked."
+      : "Answer both questions correctly to unlock Stage 3.";
+  }
+
+  function renderStage2SVG() {
+    const svg = document.getElementById("s2Svg");
+    svg.innerHTML = "";
+    const W = 640, H = 420, pad = { l: 58, r: 26, t: 22, b: 48 };
+    const xMin = 0, xMax = 9, yMin = 102, yMax = 172;
+    const sc = makeScales(xMin, xMax, yMin, yMax, pad, W, H);
+    drawAxes(svg, sc, xMin, xMax, yMin, yMax, [0, 2, 4, 6, 8], [110, 120, 130, 140, 150, 160, 170], "Weekly brisk walking (hours/week)", "Systolic BP (mmHg)", pad, W, H);
+
+    const showGroups = state.s2ARevealed || state.s2Sub !== "A";
+    const term = state.s2ActiveTerm;
+    const groups = REML_CLINIC.groups;
+
+    // Pooled OLS line when revealed in A or muted ghost in B
+    if (state.s2Sub === "A" && state.s2ARevealed) {
+      svg.appendChild(el("line", {
+        x1: sc.x(0), y1: sc.y(OLS_CLINIC.b0),
+        x2: sc.x(8.8), y2: sc.y(OLS_CLINIC.b0 + OLS_CLINIC.b1 * 8.8),
+        stroke: "#dc2626", "stroke-width": 2.8, "stroke-dasharray": "7 5"
+      }));
+      svg.appendChild(el("text", { x: sc.x(8.6), y: sc.y(OLS_CLINIC.b0 + OLS_CLINIC.b1 * 8.6) - 10, "text-anchor": "end", fill: "#b91c1c", "font-size": 12, "font-weight": 700 }, `Pooled OLS: +${OLS_CLINIC.b1.toFixed(2)} mmHg/hr`));
+    }
+
+    // Active model parameters for B or C
+    const isB = state.s2Sub === "B";
+    const isC = state.s2Sub === "C";
+    if (isB || isC) {
+      const b0 = isC ? REML_CLINIC.b0 : state.s2Beta0;
+      const b1 = isC ? REML_CLINIC.b1 : state.s2Beta1;
+      const useR = isC ? true : state.s2UseRandom;
+      const fit = isC ? { u: REML_CLINIC.u } : evalUserFit(CLINIC_DATA, b0, b1, useR);
+
+      // Ghost FE lines for comparison
+      if (useR && state.s2ShowFE) {
+        groups.forEach(g => {
+          const pts = CLINIC_DATA.filter(d => d.g === g);
+          const x1 = Math.max(0, Math.min(...pts.map(p => p.x)) - 0.5);
+          const x2 = Math.min(8.8, Math.max(...pts.map(p => p.x)) + 0.5);
+          svg.appendChild(el("line", {
+            x1: sc.x(x1), y1: sc.y(FE_CLINIC.alpha[g] + FE_CLINIC.b1 * x1),
+            x2: sc.x(x2), y2: sc.y(FE_CLINIC.alpha[g] + FE_CLINIC.b1 * x2),
+            stroke: "#475569", "stroke-width": 1.8, "stroke-dasharray": "3 3", opacity: 0.75
+          }));
+        });
+      }
+
+      // Grand fixed line (population average)
+      const grandAlpha = (term === "b0" || term === "b1") ? 1 : (useR ? 0.55 : 0.95);
+      const grandColor = term === "b1" ? "#2563eb" : "#0f172a";
+      svg.appendChild(el("line", {
+        x1: sc.x(0), y1: sc.y(b0),
+        x2: sc.x(8.6), y2: sc.y(b0 + b1 * 8.6),
+        stroke: grandColor, "stroke-width": term === "b1" ? 3.4 : 2.3,
+        "stroke-dasharray": useR ? "6 4" : "none", opacity: grandAlpha
+      }));
+
+      // Random intercept clinic lines + u_j offset arrows
+      if (useR) {
+        groups.forEach((g, idx) => {
+          const col = CLINIC_COLORS[g];
+          const uj = fit.u[g];
+          const pts = CLINIC_DATA.filter(d => d.g === g);
+          const mx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+          const x1 = Math.max(0, Math.min(...pts.map(p => p.x)) - 0.45);
+          const x2 = Math.min(8.8, Math.max(...pts.map(p => p.x)) + 0.45);
+
+          svg.appendChild(el("line", {
+            x1: sc.x(x1), y1: sc.y(b0 + uj + b1 * x1),
+            x2: sc.x(x2), y2: sc.y(b0 + uj + b1 * x2),
+            stroke: col, "stroke-width": term === "u" ? 1.8 : 2.5, opacity: term === "u" ? 0.55 : 0.92
+          }));
+
+          // Offset arrow u_j at clinic mean X
+          const baseY = b0 + b1 * mx;
+          const offY = baseY + uj;
+          svg.appendChild(el("line", {
+            x1: sc.x(mx), y1: sc.y(baseY), x2: sc.x(mx), y2: sc.y(offY),
+            stroke: term === "u" ? "#b45309" : col,
+            "stroke-width": term === "u" ? 2.8 : 1.5,
+            "stroke-dasharray": "3 2",
+            opacity: term === "u" ? 1 : 0.72
+          }));
+          if (term === "u") {
+            svg.appendChild(el("text", {
+              x: sc.x(mx) + 6, y: (sc.y(baseY) + sc.y(offY)) / 2 + 4,
+              fill: "#92400e", "font-size": 11, "font-weight": 700
+            }, `u${g}=${fmtSigned(uj, 1)}`));
+          }
+        });
+      }
+
+      // Residual vertical lines e_ij
+      CLINIC_DATA.forEach(pt => {
+        const pred = b0 + (useR ? fit.u[pt.g] : 0) + b1 * pt.x;
+        svg.appendChild(el("line", {
+          x1: sc.x(pt.x), y1: sc.y(pt.y), x2: sc.x(pt.x), y2: sc.y(pred),
+          stroke: term === "e" ? "#be123c" : CLINIC_COLORS[pt.g],
+          "stroke-width": term === "e" ? 2.4 : 1.15,
+          opacity: term === "e" ? 0.95 : 0.42
+        }));
+      });
+
+      // Highlight beta_0 marker at x = 0
+      const b0y = Math.max(yMin, Math.min(yMax, b0));
+      if (term === "b0") {
+        svg.appendChild(el("rect", { x: sc.x(0) - 8, y: sc.y(b0y) - 8, width: 16, height: 16, rx: 3, fill: "#ccfbf1", stroke: "#0f766e", "stroke-width": 2.4 }));
+        svg.appendChild(el("text", { x: sc.x(0) + 13, y: sc.y(b0y) + 4, fill: "#0f766e", "font-size": 12, "font-weight": 700 }, `β₀ = ${b0.toFixed(1)} mmHg`));
+      }
+
+      // Interactive drag handles in Stage 2B
+      if (isB) {
+        const h0 = el("circle", {
+          cx: sc.x(0), cy: sc.y(Math.max(yMin, Math.min(yMax, b0))), r: 8.5,
+          fill: "#0f766e", stroke: "#fff", "stroke-width": 2.2,
+          class: "drag-handle", tabindex: "0", role: "slider",
+          "aria-label": "Drag fixed intercept beta 0 vertically",
+          "aria-valuemin": "105", "aria-valuemax": "165", "aria-valuenow": b0.toFixed(1)
+        });
+        const hx = 7.0;
+        const hy = Math.max(yMin + 2, Math.min(yMax - 2, b0 + b1 * hx));
+        const h1 = el("circle", {
+          cx: sc.x(hx), cy: sc.y(hy), r: 8.5,
+          fill: "#2563eb", stroke: "#fff", "stroke-width": 2.2,
+          class: "drag-handle-slope", tabindex: "0", role: "slider",
+          "aria-label": "Drag fixed slope beta 1 vertically",
+          "aria-valuemin": "-8", "aria-valuemax": "5", "aria-valuenow": b1.toFixed(1)
+        });
+        attachDragHandle(svg, h0, sc, "b0", hx);
+        attachDragHandle(svg, h1, sc, "b1", hx);
+        svg.appendChild(h0);
+        svg.appendChild(h1);
+      }
+    }
+
+    // Draw data points on top
+    CLINIC_DATA.forEach(pt => {
+      const idx = groups.indexOf(pt.g);
+      const col = showGroups ? CLINIC_COLORS[pt.g] : "#475569";
+      const sh = showGroups ? GROUP_SHAPES[idx] : "circle";
+      const pNode = drawShape(sh, sc.x(pt.x), sc.y(pt.y), 5.6, col, "#fff", 1.5);
+      pNode.appendChild(el("title", {}, `${pt.id} (${pt.label}): ${pt.x} hrs/wk, ${pt.y} mmHg`));
+      svg.appendChild(pNode);
+    });
+
+    // Legend
+    const leg = document.getElementById("s2Legend");
+    if (showGroups) {
+      let html = groups.map((g, i) => `<span class="legend-item"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">${drawShape(GROUP_SHAPES[i], 8, 8, 4.8, CLINIC_COLORS[g], "#fff", 1.2).outerHTML}</svg>Clinic ${g}</span>`).join("");
+      if (state.s2Sub === "B" || state.s2Sub === "C") {
+        html += `<span class="legend-item"><svg width="20" height="8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" stroke="#0f172a" stroke-width="2" stroke-dasharray="5 3"/></svg>Fixed mean line</span>`;
+      }
+      if (state.s2ShowFE && state.s2UseRandom) {
+        html += `<span class="legend-item"><svg width="20" height="8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" stroke="#475569" stroke-width="2" stroke-dasharray="3 3"/></svg>FE (unshrunk)</span>`;
+      }
+      leg.innerHTML = html;
+    } else {
+      leg.innerHTML = `<span class="legend-item">Clinic colours are hidden until you submit your prediction.</span>`;
+    }
+    document.getElementById("s2EqExplain").textContent = state.s2ActiveTerm ? EQ_EXPLAINS[state.s2ActiveTerm] : (state.s2Sub !== "A" ? "Click any term in the equation above to highlight it on the chart." : "");
+  }
+
+  function attachDragHandle(svg, handle, sc, mode, hx) {
+    handle.addEventListener("keydown", e => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown" && e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const dir = (e.key === "ArrowUp" || e.key === "ArrowRight") ? 1 : -1;
+      if (mode === "b0") {
+        state.s2Beta0 = Math.round(Math.max(105, Math.min(165, state.s2Beta0 + dir * 0.5)) * 2) / 2;
+      } else {
+        state.s2Beta1 = Math.round(Math.max(-8, Math.min(5, state.s2Beta1 + dir * 0.1)) * 10) / 10;
+      }
+      renderStage2B();
+      renderStage2SVG();
+      const selector = mode === "b0" ? ".drag-handle" : ".drag-handle-slope";
+      const nextHandle = svg.querySelector(selector);
+      if (nextHandle) nextHandle.focus();
+    });
+    handle.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      const onMove = ev => {
+        const pt = svg.createSVGPoint();
+        pt.x = ev.clientX;
+        pt.y = ev.clientY;
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return;
+        const local = pt.matrixTransform(ctm.inverse());
+        const yVal = sc.invY(local.y);
+        if (mode === "b0") {
+          state.s2Beta0 = Math.round(Math.max(105, Math.min(165, yVal)) * 2) / 2;
+        } else {
+          const newB1 = (yVal - state.s2Beta0) / hx;
+          state.s2Beta1 = Math.round(Math.max(-8, Math.min(5, newB1)) * 10) / 10;
+        }
+        renderStage2B();
+        renderStage2SVG();
+      };
+      const onUp = () => {
+        handle.removeEventListener("pointermove", onMove);
+        handle.removeEventListener("pointerup", onUp);
+        handle.removeEventListener("pointercancel", onUp);
+      };
+      handle.addEventListener("pointermove", onMove);
+      handle.addEventListener("pointerup", onUp);
+      handle.addEventListener("pointercancel", onUp);
+    });
+  }
+
+  // Stage 2 Event listeners
+  document.getElementById("s2TabA").addEventListener("click", () => { state.s2Sub = "A"; renderStage2(); });
+  document.getElementById("s2TabB").addEventListener("click", () => { if (state.s2ARevealed) { state.s2Sub = "B"; renderStage2(); } });
+  document.getElementById("s2TabC").addEventListener("click", () => { if (state.s2FitChecked) { state.s2Sub = "C"; renderStage2(); } });
+
+  document.getElementById("s2ACheckBtn").addEventListener("click", () => {
+    if (!state.s2ASelected) return;
+    state.s2ARevealed = true;
+    renderStage2();
+  });
+  document.getElementById("s2AToB").addEventListener("click", () => {
+    state.s2Sub = "B";
+    renderStage2();
+  });
+  document.getElementById("s2RandToggle").addEventListener("change", e => {
+    state.s2UseRandom = e.target.checked;
+    renderStage2();
+  });
+  document.getElementById("s2Beta0Slider").addEventListener("input", e => {
+    state.s2Beta0 = parseFloat(e.target.value);
+    renderStage2B();
+    renderStage2SVG();
+  });
+  document.getElementById("s2Beta1Slider").addEventListener("input", e => {
+    state.s2Beta1 = parseFloat(e.target.value);
+    renderStage2B();
+    renderStage2SVG();
+  });
+  document.getElementById("s2ToggleShrinkBtn").addEventListener("click", () => {
+    state.s2ShowFE = !state.s2ShowFE;
+    renderStage2();
+  });
+
+  document.getElementById("s2CheckFitBtn").addEventListener("click", () => {
+    const fb = document.getElementById("s2BFeedback");
+    if (!state.s2UseRandom) {
+      fb.innerHTML = `<div class="feedback err"><div class="feedback-head">✕ Random intercepts are still turned off</div><p>With one shared intercept, every clinic is forced onto the same line and residual SS stays huge (around 2,900+). Switch on <strong>Allow random intercepts (uⱼ)</strong> first, then tune β₀ and β₁.</p></div>`;
+      return;
+    }
+    const fit = evalUserFit(CLINIC_DATA, state.s2Beta0, state.s2Beta1, true);
+    state.s2FitChecked = true;
+    const slopeGap = Math.abs(state.s2Beta1 - REML_CLINIC.b1);
+    const rssGap = fit.rss - REML_CLINIC.condRSS;
+    if (slopeGap <= 0.7 && rssGap <= 45) {
+      fb.innerHTML = `<div class="feedback ok"><div class="feedback-head">✓ Excellent manual fit!</div><p>Your line (β₀ = ${state.s2Beta0.toFixed(1)}, β₁ = ${fmtSigned(state.s2Beta1, 1)}, RSS = ${fit.rss.toFixed(1)}) is very close to the exact REML optimum (β̂₀ = ${REML_CLINIC.b0.toFixed(2)}, β̂₁ = ${REML_CLINIC.b1.toFixed(2)}, RSS = ${REML_CLINIC.condRSS.toFixed(1)}).</p></div>`;
+    } else {
+      fb.innerHTML = `<div class="feedback info"><div class="feedback-head">Good exploration — compare against the exact REML fit</div><p>Your current RSS is <strong>${fit.rss.toFixed(1)}</strong> with slope <strong>${fmtSigned(state.s2Beta1, 1)}</strong>. The exact REML solution achieves a lower slope of <strong>${REML_CLINIC.b1.toFixed(2)} mmHg/hr</strong> (RSS = ${REML_CLINIC.condRSS.toFixed(1)}). Select <strong>Snap to REML fit</strong> to watch the lines tighten onto it, then continue to interpretation.</p></div>`;
+    }
+    renderStage2B();
+    renderStage2SVG();
+    updateNav();
+  });
+
+  document.getElementById("s2SnapRemlBtn").addEventListener("click", () => {
+    state.s2UseRandom = true;
+    state.s2Beta0 = Number(REML_CLINIC.b0.toFixed(1));
+    state.s2Beta1 = Number(REML_CLINIC.b1.toFixed(1));
+    renderStage2();
+  });
+
+  document.getElementById("s2BToC").addEventListener("click", () => {
+    state.s2UseRandom = true;
+    state.s2Sub = "C";
+    renderStage2();
+  });
+
+  document.getElementById("s2ToStage3").addEventListener("click", () => goToView("stage3"));
+
+  document.querySelectorAll("#s2Equation .eq-term").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const t = btn.dataset.term;
+      state.s2ActiveTerm = state.s2ActiveTerm === t ? null : t;
+      document.querySelectorAll("#s2Equation .eq-term").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.term === state.s2ActiveTerm)));
+      renderStage2SVG();
+    });
+  });
+
+  /* -------------------------------------------------------------
+     STAGE 3 RENDERING
+     ------------------------------------------------------------- */
+  function renderStage3() {
+    const doneCount = STAGE3_CHALLENGES.filter(c => state.s3Solved[c.id]).length;
+    document.getElementById("s3ProgressText").textContent = `${doneCount} of ${STAGE3_CHALLENGES.length} challenges solved`;
+
+    // Model buttons
+    document.querySelectorAll('[data-model]').forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.model === state.s3Model));
+    });
+    document.getElementById("s3SparseToggle").checked = state.s3Sparse;
+
+    const data = state.s3Sparse ? CLINIC_WITH_F : CLINIC_DATA;
+    const ols = state.s3Sparse ? OLS_WITH_F : OLS_CLINIC;
+    const fe = state.s3Sparse ? FE_WITH_F : FE_CLINIC;
+    const reml = state.s3Sparse ? REML_WITH_F : REML_CLINIC;
+    const groups = [...new Set(data.map(d => d.g))];
+
+    // Main scatter plot
+    const svg = document.getElementById("s3Svg");
+    svg.innerHTML = "";
+    const W = 640, H = 315, pad = { l: 56, r: 24, t: 18, b: 40 };
+    const sc = makeScales(0, 9, 102, 174, pad, W, H);
+    drawAxes(svg, sc, 0, 9, 102, 174, [0, 2, 4, 6, 8], [110, 125, 140, 155, 170], "Weekly brisk walking (hours/week)", "Systolic BP (mmHg)", pad, W, H);
+
+    if (state.s3Model === "ols") {
+      svg.appendChild(el("line", {
+        x1: sc.x(0), y1: sc.y(ols.b0), x2: sc.x(8.8), y2: sc.y(ols.b0 + ols.b1 * 8.8),
+        stroke: "#dc2626", "stroke-width": 2.8, "stroke-dasharray": "7 5"
+      }));
+      data.forEach(pt => {
+        svg.appendChild(el("line", {
+          x1: sc.x(pt.x), y1: sc.y(pt.y), x2: sc.x(pt.x), y2: sc.y(ols.b0 + ols.b1 * pt.x),
+          stroke: "#dc2626", "stroke-width": 1.1, opacity: 0.35
+        }));
+      });
+    } else if (state.s3Model === "fe") {
+      groups.forEach(g => {
+        const pts = data.filter(d => d.g === g);
+        const x1 = Math.max(0, Math.min(...pts.map(p => p.x)) - 0.6);
+        const x2 = Math.min(8.8, Math.max(...pts.map(p => p.x)) + 0.6);
+        svg.appendChild(el("line", {
+          x1: sc.x(x1), y1: sc.y(fe.alpha[g] + fe.b1 * x1),
+          x2: sc.x(x2), y2: sc.y(fe.alpha[g] + fe.b1 * x2),
+          stroke: CLINIC_COLORS[g], "stroke-width": g === "F" ? 3 : 2.2, "stroke-dasharray": "4 3"
+        }));
+        pts.forEach(pt => {
+          svg.appendChild(el("line", {
+            x1: sc.x(pt.x), y1: sc.y(pt.y), x2: sc.x(pt.x), y2: sc.y(fe.alpha[pt.g] + fe.b1 * pt.x),
+            stroke: CLINIC_COLORS[g], "stroke-width": 1.1, opacity: 0.4
+          }));
+        });
+      });
+    } else {
+      // LMM: grand line + parallel shrunk lines + ghost FE for F if sparse
+      svg.appendChild(el("line", {
+        x1: sc.x(0), y1: sc.y(reml.b0), x2: sc.x(8.8), y2: sc.y(reml.b0 + reml.b1 * 8.8),
+        stroke: "#0f172a", "stroke-width": 1.7, "stroke-dasharray": "5 4", opacity: 0.55
+      }));
+      if (state.s3Sparse) {
+        svg.appendChild(el("line", {
+          x1: sc.x(2.0), y1: sc.y(fe.alpha.F + fe.b1 * 2.0),
+          x2: sc.x(5.0), y2: sc.y(fe.alpha.F + fe.b1 * 5.0),
+          stroke: "#64748b", "stroke-width": 1.8, "stroke-dasharray": "3 3", opacity: 0.85
+        }));
+        // Vertical shrinkage arrow at x=3.5
+        const feY = fe.alpha.F + fe.b1 * 3.5;
+        const lmmY = reml.b0 + reml.u.F + reml.b1 * 3.5;
+        svg.appendChild(el("line", {
+          x1: sc.x(3.5), y1: sc.y(feY), x2: sc.x(3.5), y2: sc.y(lmmY),
+          stroke: "#b45309", "stroke-width": 2.4
+        }));
+        svg.appendChild(el("text", { x: sc.x(3.5) + 10, y: sc.y((feY + lmmY) / 2) + 3, fill: "#92400e", "font-size": 10.5, "font-weight": 700 }, "Shrinkage"));
+      }
+      groups.forEach(g => {
+        const pts = data.filter(d => d.g === g);
+        const x1 = Math.max(0, Math.min(...pts.map(p => p.x)) - 0.6);
+        const x2 = Math.min(8.8, Math.max(...pts.map(p => p.x)) + 0.6);
+        svg.appendChild(el("line", {
+          x1: sc.x(x1), y1: sc.y(reml.b0 + reml.u[g] + reml.b1 * x1),
+          x2: sc.x(x2), y2: sc.y(reml.b0 + reml.u[g] + reml.b1 * x2),
+          stroke: CLINIC_COLORS[g], "stroke-width": g === "F" ? 3 : 2.3
+        }));
+        pts.forEach(pt => {
+          svg.appendChild(el("line", {
+            x1: sc.x(pt.x), y1: sc.y(pt.y), x2: sc.x(pt.x), y2: sc.y(reml.b0 + reml.u[pt.g] + reml.b1 * pt.x),
+            stroke: CLINIC_COLORS[g], "stroke-width": 1.1, opacity: 0.4
+          }));
+        });
+      });
+    }
+
+    data.forEach(pt => {
+      const idx = groups.indexOf(pt.g);
+      const shape = GROUP_SHAPES[idx];
+      const node = drawShape(shape, sc.x(pt.x), sc.y(pt.y), pt.g === "F" ? 7.2 : 5.3, CLINIC_COLORS[pt.g], "#fff", pt.g === "F" ? 2 : 1.3);
+      node.appendChild(el("title", {}, `${pt.id} (${pt.label}): ${pt.x} hrs/wk, ${pt.y} mmHg`));
+      svg.appendChild(node);
+    });
+    if (state.s3Sparse) {
+      svg.appendChild(el("text", { x: sc.x(3.5), y: sc.y(164) - 11, "text-anchor": "middle", fill: CLINIC_COLORS.F, "font-size": 11, "font-weight": 700 }, "Clinic F (n=1)"));
+    }
+
+    // Residual plot by clinic
+    const rsvg = document.getElementById("s3ResSvg");
+    rsvg.innerHTML = "";
+    const RW = 640, RH = 155, rpad = { l: 56, r: 24, t: 12, b: 30 };
+    const rMin = -28, rMax = 28;
+    const rsc = makeScales(0.4, groups.length + 0.6, rMin, rMax, rpad, RW, RH);
+
+    for (const yt of [-20, -10, 0, 10, 20]) {
+      rsvg.appendChild(el("line", {
+        x1: rpad.l, y1: rsc.y(yt), x2: RW - rpad.r, y2: rsc.y(yt),
+        stroke: yt === 0 ? "#475569" : "#edf2f7",
+        "stroke-width": yt === 0 ? 1.4 : 1,
+        "stroke-dasharray": yt === 0 ? "4 3" : "none"
+      }));
+      rsvg.appendChild(el("text", { x: rpad.l - 8, y: rsc.y(yt) + 4, "text-anchor": "end", fill: "#64748b", "font-size": 11 }, String(yt)));
+    }
+    rsvg.appendChild(el("text", { x: 16, y: rpad.t + rsc.ph / 2, "text-anchor": "middle", fill: "#334155", "font-size": 11.5, "font-weight": 600, transform: `rotate(-90 16 ${rpad.t + rsc.ph / 2})` }, "Residual (mmHg)"));
+
+    groups.forEach((g, gi) => {
+      const gx = gi + 1;
+      rsvg.appendChild(el("text", { x: rsc.x(gx), y: RH - 8, "text-anchor": "middle", fill: "#334155", "font-size": 11.5, "font-weight": 600 }, `Clinic ${g}`));
+      const pts = data.filter(d => d.g === g);
+      pts.forEach((pt, pi) => {
+        const pred = state.s3Model === "ols" ? (ols.b0 + ols.b1 * pt.x)
+          : state.s3Model === "fe" ? (fe.alpha[pt.g] + fe.b1 * pt.x)
+          : (reml.b0 + reml.u[pt.g] + reml.b1 * pt.x);
+        const res = pt.y - pred;
+        const jx = gx + ((pi - (pts.length - 1) / 2) * 0.08);
+        rsvg.appendChild(drawShape(GROUP_SHAPES[gi], rsc.x(jx), rsc.y(Math.max(rMin, Math.min(rMax, res))), 4.8, CLINIC_COLORS[g], "#fff", 1.2));
+      });
+    });
+
+    // Sparse callout
+    const sparseBox = document.getElementById("s3SparseCallout");
+    if (state.s3Sparse) {
+      const diff = fe.alpha.F - (reml.b0 + reml.u.F);
+      sparseBox.innerHTML = `<div class="feedback info" style="margin-top:8px;">
+        <div class="feedback-head">Partial pooling on sparse Clinic F (n = 1)</div>
+        <p>Fixed Effects places Clinic F's intercept straight through the lone point (<span class="mono">α̂<sub>F</sub> = ${fe.alpha.F.toFixed(2)}</span>, residual = 0). The Random Intercept LMM shrinks Clinic F's intercept <strong>${diff.toFixed(2)} mmHg</strong> toward the population mean (<span class="mono">θ̂<sub>F</sub> = ${reml.theta.F.toFixed(3)}</span> vs <span class="mono">θ̂<sub>A–E</sub> = ${reml.theta.A.toFixed(3)}</span>), preventing a single noisy patient from dominating the clinic estimate.</p>
+      </div>`;
+    } else {
+      sparseBox.innerHTML = "";
+    }
+
+    // Comparison table
+    const tbody = document.getElementById("s3CompareBody");
+    tbody.innerHTML = `
+      <tr class="${state.s3Model === "ols" ? "active-row" : ""}">
+        <td>Pooled OLS</td>
+        <td>+${ols.b1.toFixed(2)} (${ols.se1.toFixed(2)})</td>
+        <td>0 (ignores clinics)</td>
+        <td>Yes (invalid SEs)</td>
+        <td>Biased if confounded</td>
+      </tr>
+      <tr class="${state.s3Model === "fe" ? "active-row" : ""}">
+        <td>Clinic dummies (FE)</td>
+        <td>${fe.b1.toFixed(2)} (${fe.se1.toFixed(2)})</td>
+        <td>${groups.length - 1} fixed dummies</td>
+        <td>No (absorbed)</td>
+        <td>No (sampled only)</td>
+      </tr>
+      <tr class="${state.s3Model === "lmm" ? "active-row" : ""}">
+        <td>Random intercept (LMM)</td>
+        <td>${reml.b1.toFixed(2)} (${reml.se1.toFixed(2)})</td>
+        <td>1 variance (&sigma;<sub>u</sub><sup>2</sup>)</td>
+        <td>Yes (valid SEs)</td>
+        <td>Yes (population of clinics)</td>
+      </tr>`;
+
+    // Challenges panel
+    const cTabs = document.getElementById("s3ChallengeTabs");
+    cTabs.innerHTML = "";
+    STAGE3_CHALLENGES.forEach((ch, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "seg-btn" + (state.s3Solved[ch.id] ? " done" : "");
+      b.setAttribute("aria-pressed", String(idx === state.s3ChallengeIdx));
+      b.innerHTML = state.s3Solved[ch.id] ? `${ch.tab} <span class="done-mark">✓</span>` : ch.tab;
+      b.addEventListener("click", () => {
+        state.s3ChallengeIdx = idx;
+        document.getElementById("s3Feedback").innerHTML = "";
+        renderStage3();
+      });
+      cTabs.appendChild(b);
+    });
+
+    const ch = STAGE3_CHALLENGES[state.s3ChallengeIdx];
+    const solved = Boolean(state.s3Solved[ch.id]);
+    const chosen = state.s3Selected[ch.id] || null;
+    document.getElementById("s3PromptTitle").textContent = ch.title;
+    document.getElementById("s3PromptText").textContent = ch.text;
+
+    const grp = document.getElementById("s3Choices");
+    grp.innerHTML = "";
+    ch.choices.forEach(opt => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      if (solved && opt.id === ch.correctId) b.classList.add("is-correct");
+      b.setAttribute("aria-pressed", String(chosen === opt.id));
+      b.innerHTML = `<span class="choice-radio" aria-hidden="true"></span><span>${opt.text}</span>`;
+      b.addEventListener("click", () => {
+        if (solved) return;
+        state.s3Selected[ch.id] = opt.id;
+        document.getElementById("s3Feedback").innerHTML = "";
+        renderStage3();
+      });
+      grp.appendChild(b);
+    });
+
+    const checkBtn = document.getElementById("s3CheckBtn");
+    checkBtn.style.display = solved ? "none" : "inline-flex";
+    checkBtn.disabled = !chosen;
+
+    if (solved) {
+      const fb = ch.feedback[ch.correctId];
+      document.getElementById("s3Feedback").innerHTML = `<div class="feedback ok"><div class="feedback-head">✓ ${fb.title}</div><p>${fb.body}</p></div>`;
+    }
+
+    const allSolved = isStage3Done();
+    document.getElementById("s3ToSummary").disabled = !allSolved;
+    document.getElementById("s3StatusNote").textContent = allSolved
+      ? "All 3 challenges solved. Summary is unlocked."
+      : `Solve ${STAGE3_CHALLENGES.length - doneCount} more to unlock the Summary.`;
+    updateNav();
+  }
+
+  document.querySelectorAll('[data-model]').forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.s3Model = btn.dataset.model;
+      renderStage3();
+    });
+  });
+  document.getElementById("s3SparseToggle").addEventListener("change", e => {
+    state.s3Sparse = e.target.checked;
+    renderStage3();
+  });
+  document.getElementById("s3CheckBtn").addEventListener("click", () => {
+    const ch = STAGE3_CHALLENGES[state.s3ChallengeIdx];
+    const chosen = state.s3Selected[ch.id];
+    if (!chosen) return;
+    const fb = ch.feedback[chosen];
+    if (chosen === ch.correctId) {
+      state.s3Solved[ch.id] = true;
+      renderStage3();
+    } else {
+      document.getElementById("s3Feedback").innerHTML = `<div class="feedback err"><div class="feedback-head">✕ ${fb.title}</div><p>${fb.body}</p><p><strong>Try again:</strong> pick another model above.</p></div>`;
+      const btns = document.querySelectorAll("#s3Choices .choice-btn");
+      ch.choices.forEach((c, i) => { if (c.id === chosen && btns[i]) btns[i].classList.add("is-wrong"); });
+    }
+  });
+  document.getElementById("s3ToSummary").addEventListener("click", () => goToView("summary"));
+
+  /* -------------------------------------------------------------
+     SUMMARY SCREEN
+     ------------------------------------------------------------- */
+  function renderSummary() {
+    document.getElementById("summaryTableBody").innerHTML = `
+      <tr>
+        <td>Pooled OLS (ignores clinics)</td>
+        <td>${OLS_CLINIC.b0.toFixed(2)}</td>
+        <td>+${OLS_CLINIC.b1.toFixed(2)} (${OLS_CLINIC.se1.toFixed(2)})</td>
+        <td>—</td>
+        <td>${OLS_CLINIC.s2e.toFixed(2)}</td>
+        <td>—</td>
+        <td>${OLS_CLINIC.rss.toFixed(1)}</td>
+      </tr>
+      <tr>
+        <td>Fixed Effects (4 clinic dummies)</td>
+        <td>${FE_CLINIC.b0.toFixed(2)} (mean)</td>
+        <td>${FE_CLINIC.b1.toFixed(2)} (${FE_CLINIC.se1.toFixed(2)})</td>
+        <td>—</td>
+        <td>${FE_CLINIC.s2e.toFixed(2)}</td>
+        <td>—</td>
+        <td>${FE_CLINIC.rss.toFixed(1)}</td>
+      </tr>
+      <tr class="active-row">
+        <td>Random Intercept LMM (REML)</td>
+        <td>${REML_CLINIC.b0.toFixed(2)}</td>
+        <td>${REML_CLINIC.b1.toFixed(2)} (${REML_CLINIC.se1.toFixed(2)})</td>
+        <td>${REML_CLINIC.s2u.toFixed(2)}</td>
+        <td>${REML_CLINIC.s2e.toFixed(2)}</td>
+        <td>${REML_CLINIC.icc.toFixed(3)}</td>
+        <td>${REML_CLINIC.condRSS.toFixed(1)}</td>
+      </tr>`;
+  }
+
+  /* -------------------------------------------------------------
+     GLOBAL CONTROLS, MODALS & RESET
+     ------------------------------------------------------------- */
+  function openModal(id) {
+    lastFocusedBeforeModal = document.activeElement;
+    const m = document.getElementById(id);
+    m.classList.add("open");
+    const closeBtn = m.querySelector(".modal-close");
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+      lastFocusedBeforeModal.focus();
+    }
+  }
+
+  document.getElementById("btnStart").addEventListener("click", () => goToView("stage1"));
+  document.getElementById("btnHome").addEventListener("click", () => goToView("start"));
+  document.getElementById("btnHelp").addEventListener("click", () => openModal("modalHelp"));
+  document.getElementById("btnGlossary").addEventListener("click", () => openModal("modalGlossary"));
+
+  document.querySelectorAll("[data-close]").forEach(btn => {
+    btn.addEventListener("click", () => closeModal(btn.dataset.close));
+  });
+  document.querySelectorAll(".modal-backdrop").forEach(bd => {
+    bd.addEventListener("click", e => { if (e.target === bd) closeModal(bd.id); });
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".modal-backdrop.open").forEach(m => closeModal(m.id));
+    }
+  });
+
+  document.querySelectorAll("[data-nav]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!btn.disabled) goToView(btn.dataset.nav);
+    });
+  });
+
+  function resetAll() {
+    state = createInitialState();
+    document.getElementById("s1Feedback").innerHTML = "";
+    document.getElementById("s2AFeedback").innerHTML = "";
+    document.getElementById("s2BFeedback").innerHTML = "";
+    document.getElementById("s2C1Feedback").innerHTML = "";
+    document.getElementById("s2C2Feedback").innerHTML = "";
+    document.getElementById("s3Feedback").innerHTML = "";
+    goToView("start");
+  }
+  document.getElementById("btnReset").addEventListener("click", resetAll);
+  document.getElementById("btnRestartSummary").addEventListener("click", resetAll);
+
+  // Boot
+  renderStartPreview();
+  updateNav();
+})();
+</script>
+</body>
+</html>

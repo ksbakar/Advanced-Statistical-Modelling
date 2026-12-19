@@ -1,0 +1,3595 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resampling Methods: Bootstrapping and Cross-Validation</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --surface-muted: #f0f4f8;
+    --border: #d8e1ea;
+    --border-strong: #b6c5d4;
+    --text: #152232;
+    --text-muted: #4b5d70;
+    --text-subtle: #64748b;
+    --accent: #0f766e;
+    --accent-hover: #0d5e58;
+    --accent-soft: #e6f5f3;
+    --accent-border: #99d5cf;
+    --cobalt: #1d4ed8;
+    --cobalt-soft: #eff6ff;
+    --cobalt-border: #bfdbfe;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --amber-border: #fcd34d;
+    --red: #b91c1c;
+    --red-soft: #fef2f2;
+    --red-border: #fecaca;
+    --violet: #6d28d9;
+    --violet-soft: #f5f3ff;
+    --shadow: 0 2px 10px rgba(15, 34, 50, 0.05), 0 1px 2px rgba(15, 34, 50, 0.04);
+    --shadow-lg: 0 10px 30px rgba(15, 34, 50, 0.08), 0 2px 6px rgba(15, 34, 50, 0.04);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --font-sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid rgba(29, 78, 216, 0.55);
+    outline-offset: 2px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand-btn {
+    border: 0;
+    background: transparent;
+    padding: 6px 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+  }
+
+  .brand-btn:hover {
+    color: var(--accent);
+  }
+
+  .stage-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+
+  .stage-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-step {
+    border: 0;
+    background: transparent;
+    padding: 8px 10px;
+    min-height: 40px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+    border-bottom: 2px solid transparent;
+    transition: color 0.16s ease, border-color 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .nav-step:hover {
+    color: var(--text);
+  }
+
+  .nav-step.active {
+    color: var(--accent);
+    font-weight: 700;
+    border-bottom-color: var(--accent);
+  }
+
+  .nav-step.done {
+    color: var(--text);
+  }
+
+  .nav-check {
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+  }
+
+  .utility-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .util-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 12px;
+    min-height: 40px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .util-btn:hover {
+    background: var(--surface-muted);
+    border-color: var(--border-strong);
+  }
+
+  .util-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  /* Main layout */
+  .main-wrap {
+    flex: 1;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 20px 36px;
+  }
+
+  .screen {
+    display: none;
+  }
+
+  .screen.active {
+    display: block;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Buttons */
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 11px 22px;
+    min-height: 44px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 9px 16px;
+    min-height: 42px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--surface-muted);
+    border-color: var(--text-subtle);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 9px 14px;
+    min-height: 42px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .btn-ghost:hover {
+    background: var(--surface-muted);
+    color: var(--text);
+  }
+
+  /* Start screen */
+  .start-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg);
+    padding: 36px 40px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 36px;
+    align-items: center;
+    margin-top: 18px;
+  }
+
+  .kicker {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 0 0 8px;
+  }
+
+  .start-title {
+    font-size: clamp(2rem, 4vw, 2.9rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    margin: 0 0 16px;
+    text-wrap: balance;
+  }
+
+  .start-desc {
+    font-size: 1.08rem;
+    color: var(--text-muted);
+    margin: 0 0 24px;
+    max-width: 54ch;
+  }
+
+  .start-meta {
+    font-size: 0.88rem;
+    color: var(--text-subtle);
+    margin: 18px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+  }
+
+  .start-preview {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+
+  .stage-list-preview {
+    margin: 22px 0 26px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+
+  .stage-list-preview li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .stage-num {
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Two-zone sandbox */
+  .stage-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .stage-head h1 {
+    font-size: clamp(1.35rem, 2.3vw, 1.75rem);
+    margin: 2px 0 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .stage-sub {
+    color: var(--text-muted);
+    font-size: 0.93rem;
+    margin: 0;
+  }
+
+  .sandbox-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+
+  .visual-panel {
+    padding: 18px;
+  }
+
+  .visual-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .svg-stage {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+    background: #fafcfe;
+    border: 1px solid #e4ebf2;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 10px;
+    background: #fafcfe;
+    border: 1px solid #e4ebf2;
+    overflow: hidden;
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 330px;
+    cursor: crosshair;
+  }
+
+  .canvas-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(21, 34, 50, 0.94);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    transform: translate(-50%, -115%);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  .canvas-tooltip.visible {
+    opacity: 1;
+  }
+
+  .metrics-strip {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: baseline;
+  }
+
+  .metric-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .metric-label {
+    font-size: 0.76rem;
+    color: var(--text-subtle);
+    font-weight: 500;
+  }
+
+  .metric-value {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-value.accent {
+    color: var(--accent);
+  }
+
+  .metric-value.cobalt {
+    color: var(--cobalt);
+  }
+
+  .metric-value.amber {
+    color: var(--amber);
+  }
+
+  /* Control / Prediction Deck */
+  .deck-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .deck-section + .deck-section {
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .deck-heading {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 8px;
+    color: var(--text);
+  }
+
+  .deck-prompt {
+    font-size: 0.94rem;
+    color: var(--text);
+    margin: 0 0 12px;
+  }
+
+  .choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+    min-height: 44px;
+    font-size: 0.9rem;
+    line-height: 1.38;
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: #eef3f7;
+  }
+
+  .choice-btn.selected {
+    border-color: var(--cobalt);
+    background: var(--cobalt-soft);
+  }
+
+  .choice-btn.correct {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .choice-btn.wrong {
+    border-color: var(--red);
+    background: var(--red-soft);
+  }
+
+  .choice-letter {
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    min-width: 18px;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .feedback-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.89rem;
+    line-height: 1.48;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+  }
+
+  .feedback-box.correct {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: #0d4642;
+  }
+
+  .feedback-box.wrong {
+    background: var(--red-soft);
+    border-color: var(--red-border);
+    color: #7f1d1d;
+  }
+
+  .feedback-box.info {
+    background: var(--cobalt-soft);
+    border-color: var(--cobalt-border);
+    color: #1e3a8a;
+  }
+
+  .feedback-title {
+    font-weight: 700;
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .feedback-box p {
+    margin: 0;
+  }
+
+  .callout-note {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin: 8px 0 0;
+  }
+
+  .step-footer {
+    margin-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Segmented control */
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .seg-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    min-height: 36px;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 3px rgba(15, 34, 50, 0.1);
+  }
+
+  /* Stage 2 R Loop Builder */
+  .r-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .r-slot {
+    width: 100%;
+    text-align: left;
+    border: 1.5px dashed var(--border-strong);
+    background: #fafcfe;
+    border-radius: 9px;
+    padding: 8px 10px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .r-slot.active-slot {
+    border-style: solid;
+    border-color: var(--cobalt);
+    background: var(--cobalt-soft);
+  }
+
+  .r-slot.filled {
+    border-style: solid;
+    border-color: var(--border-strong);
+    background: var(--surface);
+  }
+
+  .r-slot.ok {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .r-slot.bug {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+  }
+
+  .r-slot-label {
+    font-size: 0.75rem;
+    color: var(--text-subtle);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .r-slot-code {
+    font-family: var(--font-mono);
+    font-size: 0.79rem;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .code-bank {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .code-tile {
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-height: 40px;
+    font-family: var(--font-mono);
+    font-size: 0.79rem;
+    color: var(--text);
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .code-tile:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .code-tile:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  /* Slider */
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .slider-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 6px;
+    cursor: pointer;
+  }
+
+  /* Checkbox row */
+  .check-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.87rem;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    min-height: 36px;
+  }
+
+  .check-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Tables */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table th, .data-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table th {
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  .data-table tr.active-row {
+    background: var(--cobalt-soft);
+    font-weight: 600;
+  }
+
+  .data-table tr.avg-row {
+    background: var(--accent-soft);
+    font-weight: 700;
+  }
+
+  /* Fold selector strip */
+  .fold-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .fold-card {
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 9px 10px;
+    text-align: left;
+    min-height: 54px;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .fold-card.active {
+    border-color: var(--cobalt);
+    background: var(--cobalt-soft);
+  }
+
+  .fold-card-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .fold-card-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* History dot strip in stage 1 */
+  .mini-history {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fafcfe;
+    border: 1px solid #e4ebf2;
+  }
+
+  .mini-history-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  /* Summary screen */
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg);
+    padding: 36px 40px;
+    margin-top: 12px;
+  }
+
+  .summary-lead {
+    font-size: 1.12rem;
+    color: var(--text);
+    max-width: 72ch;
+    margin: 10px 0 28px;
+    line-height: 1.6;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .code-ref {
+    background: #f3f6f9;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 0;
+  }
+
+  .check-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .check-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.92rem;
+  }
+
+  /* Modal / Drawer */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 60;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+    width: 100%;
+    max-width: 580px;
+    max-height: 84vh;
+    overflow-y: auto;
+    padding: 24px 26px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .modal-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  .close-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 8px;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+  }
+
+  .close-btn:hover {
+    background: var(--surface-muted);
+  }
+
+  .help-steps {
+    padding-left: 20px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--text);
+    font-size: 0.94rem;
+  }
+
+  .glossary-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .glossary-item {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .glossary-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .glossary-item dt {
+    font-weight: 700;
+    color: var(--text);
+    font-size: 0.95rem;
+    margin-bottom: 2px;
+  }
+
+  .glossary-item dd {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.89rem;
+    line-height: 1.48;
+  }
+
+  /* Responsive */
+  @media (max-width: 1020px) {
+    .start-card,
+    .sandbox-grid,
+    .summary-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .start-card,
+    .summary-card {
+      padding: 26px 22px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .topbar-inner {
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      gap: 8px;
+    }
+
+    .stage-nav {
+      order: 3;
+      width: 100%;
+      border-top: 1px solid var(--border);
+      padding-top: 4px;
+    }
+
+    .util-label {
+      display: none;
+    }
+
+    .util-btn {
+      padding: 7px 10px;
+    }
+
+    .main-wrap {
+      padding: 16px 14px 28px;
+    }
+
+    .stage-list-preview {
+      grid-template-columns: 1fr;
+    }
+
+    .fold-strip {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <button type="button" class="brand-btn" id="btnHome" aria-label="Return to start screen">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="6" cy="7" r="2.5"></circle>
+        <circle cx="12" cy="7" r="2.5"></circle>
+        <circle cx="18" cy="7" r="2.5"></circle>
+        <path d="M6 10c0 4 6 3 6 7"></path>
+        <path d="M18 10c0 4-6 3-6 7"></path>
+        <circle cx="12" cy="19" r="2.2" fill="currentColor"></circle>
+      </svg>
+      <span>Week 5: Resampling Methods</span>
+    </button>
+
+    <nav class="stage-nav" aria-label="Module stages" id="stageNav">
+      <button type="button" class="nav-step" data-go="1">1. Bootstrap</button>
+      <button type="button" class="nav-step" data-go="2">2. R Loop</button>
+      <button type="button" class="nav-step" data-go="3">3. Confidence Interval</button>
+      <button type="button" class="nav-step" data-go="4">4. Cross-Validation</button>
+      <button type="button" class="nav-step" data-go="summary">Summary</button>
+    </nav>
+
+    <div class="utility-actions">
+      <button type="button" class="util-btn" id="btnHelp" aria-label="Open help instructions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2-2.4 3.7"></path>
+          <circle cx="12" cy="17" r="0.6" fill="currentColor"></circle>
+        </svg>
+        <span class="util-label">Help</span>
+      </button>
+      <button type="button" class="util-btn" id="btnGlossary" aria-label="Open glossary of key terms">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"></path>
+          <path d="M4 5.5v16"></path>
+        </svg>
+        <span class="util-label">Glossary</span>
+      </button>
+      <button type="button" class="util-btn" id="btnReset" aria-label="Reset the module and start again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span class="util-label">Reset</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="main-wrap">
+
+  <!-- START SCREEN -->
+  <section id="screen-start" class="screen active" aria-labelledby="start-title">
+    <div class="start-card">
+      <div>
+        <p class="kicker">Week 5</p>
+        <h1 class="start-title" id="start-title">Resampling Methods</h1>
+        <p class="start-desc">
+          Practise how bootstrapping estimates sample variability and confidence intervals, and how cross-validation tests whether a prediction model works on unseen patients.
+        </p>
+
+        <ul class="stage-list-preview">
+          <li><span class="stage-num">1.</span><span>Create bootstrap samples</span></li>
+          <li><span class="stage-num">2.</span><span>Build a bootstrap loop in R</span></li>
+          <li><span class="stage-num">3.</span><span>Estimate a confidence interval</span></li>
+          <li><span class="stage-num">4.</span><span>Assess models with cross-validation</span></li>
+        </ul>
+
+        <div class="btn-group">
+          <button type="button" class="btn-primary" id="btnStart">Start learning</button>
+          <button type="button" class="btn-secondary" id="btnStartData">View dataset</button>
+        </div>
+
+        <p class="start-meta">
+          <span>Community clinic blood pressure audit</span>
+          <span aria-hidden="true">·</span>
+          <span>n = 12 adult patients</span>
+          <span aria-hidden="true">·</span>
+          <span>Age 24–73 years</span>
+          <span aria-hidden="true">·</span>
+          <span>Illustrative teaching dataset</span>
+        </p>
+      </div>
+
+      <div class="start-preview" aria-hidden="true">
+        <svg viewBox="0 0 420 280" width="100%" height="auto" role="img" aria-label="Diagram comparing bootstrap resampling and 4-fold cross-validation">
+          <!-- Left card: Bootstrap -->
+          <rect x="8" y="8" width="196" height="264" rx="12" fill="#ffffff" stroke="#d8e1ea"></rect>
+          <text x="24" y="34" font-size="13" font-weight="700" fill="#152232">Bootstrapping</text>
+          <text x="24" y="51" font-size="11" fill="#4b5d70">Sample with replacement</text>
+
+          <g id="heroBootNodes">
+            <rect x="24" y="70" width="32" height="24" rx="6" fill="#e6f5f3" stroke="#0f766e"></rect>
+            <rect x="62" y="70" width="32" height="24" rx="6" fill="#f0f4f8" stroke="#b6c5d4"></rect>
+            <rect x="100" y="70" width="32" height="24" rx="6" fill="#e6f5f3" stroke="#0f766e"></rect>
+            <rect x="138" y="70" width="32" height="24" rx="6" fill="#fffbeb" stroke="#b45309"></rect>
+          </g>
+
+          <path d="M40 98 C40 130, 82 122, 82 150" fill="none" stroke="#0f766e" stroke-width="2" stroke-dasharray="4 3"></path>
+          <path d="M154 98 C154 130, 120 122, 120 150" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="4 3"></path>
+          <path d="M154 98 C154 128, 158 126, 158 150" fill="none" stroke="#b45309" stroke-width="2"></path>
+
+          <rect x="24" y="156" width="32" height="24" rx="6" fill="#e6f5f3" stroke="#0f766e"></rect>
+          <rect x="62" y="156" width="32" height="24" rx="6" fill="#e6f5f3" stroke="#0f766e"></rect>
+          <rect x="100" y="156" width="32" height="24" rx="6" fill="#fffbeb" stroke="#b45309"></rect>
+          <rect x="138" y="156" width="32" height="24" rx="6" fill="#fffbeb" stroke="#b45309"></rect>
+          <text x="154" y="172" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">×2</text>
+
+          <!-- Mini histogram -->
+          <rect x="28" y="226" width="14" height="20" rx="2" fill="#cfe9e6"></rect>
+          <rect x="46" y="214" width="14" height="32" rx="2" fill="#99d5cf"></rect>
+          <rect x="64" y="200" width="14" height="46" rx="2" fill="#0f766e"></rect>
+          <rect x="82" y="196" width="14" height="50" rx="2" fill="#0f766e"></rect>
+          <rect x="100" y="206" width="14" height="40" rx="2" fill="#0f766e"></rect>
+          <rect x="118" y="218" width="14" height="28" rx="2" fill="#99d5cf"></rect>
+          <rect x="136" y="230" width="14" height="16" rx="2" fill="#cfe9e6"></rect>
+          <line x1="24" y1="247" x2="174" y2="247" stroke="#b6c5d4" stroke-width="1"></line>
+
+          <!-- Right card: Cross-Validation -->
+          <rect x="216" y="8" width="196" height="264" rx="12" fill="#ffffff" stroke="#d8e1ea"></rect>
+          <text x="232" y="34" font-size="13" font-weight="700" fill="#152232">Cross-Validation</text>
+          <text x="232" y="51" font-size="11" fill="#4b5d70">Rotate held-out folds</text>
+
+          <!-- 4 folds grid -->
+          <g font-size="9" font-weight="600" text-anchor="middle">
+            <rect x="232" y="76" width="38" height="20" rx="4" fill="#1d4ed8"></rect>
+            <text x="251" y="90" fill="#fff">Val</text>
+            <rect x="274" y="76" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="316" y="76" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="358" y="76" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+
+            <rect x="232" y="104" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="274" y="104" width="38" height="20" rx="4" fill="#1d4ed8"></rect>
+            <text x="293" y="118" fill="#fff">Val</text>
+            <rect x="316" y="104" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="358" y="104" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+
+            <rect x="232" y="132" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="274" y="132" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="316" y="132" width="38" height="20" rx="4" fill="#1d4ed8"></rect>
+            <text x="335" y="146" fill="#fff">Val</text>
+            <rect x="358" y="132" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+
+            <rect x="232" y="160" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="274" y="160" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="316" y="160" width="38" height="20" rx="4" fill="#e6eef7"></rect>
+            <rect x="358" y="160" width="38" height="20" rx="4" fill="#1d4ed8"></rect>
+            <text x="377" y="174" fill="#fff">Val</text>
+          </g>
+
+          <!-- Mini scatter -->
+          <line x1="234" y1="247" x2="392" y2="247" stroke="#b6c5d4" stroke-width="1"></line>
+          <line x1="234" y1="196" x2="234" y2="247" stroke="#b6c5d4" stroke-width="1"></line>
+          <line x1="240" y1="239" x2="388" y2="201" stroke="#0f766e" stroke-width="2"></line>
+          <circle cx="250" cy="236" r="3.5" fill="#0f766e"></circle>
+          <circle cx="275" cy="231" r="3.5" fill="#1d4ed8"></circle>
+          <circle cx="302" cy="222" r="3.5" fill="#b45309"></circle>
+          <circle cx="330" cy="215" r="3.5" fill="#0f766e"></circle>
+          <circle cx="358" cy="209" r="3.5" fill="#1d4ed8"></circle>
+          <circle cx="380" cy="202" r="3.5" fill="#6d28d9"></circle>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 1: BOOTSTRAP SAMPLING -->
+  <section id="screen-1" class="screen" aria-labelledby="s1-title">
+    <div class="stage-head">
+      <div>
+        <p class="stage-sub">Stage 1 of 4 · Systolic blood pressure audit (n = 12)</p>
+        <h1 id="s1-title">How bootstrap samples are created</h1>
+      </div>
+    </div>
+
+    <div class="sandbox-grid">
+      <div class="panel visual-panel">
+        <div class="visual-toolbar">
+          <div class="btn-group">
+            <button type="button" class="btn-primary" id="s1DrawOne">Draw 1 patient</button>
+            <button type="button" class="btn-secondary" id="s1FillAll">Fill all 12</button>
+            <button type="button" class="btn-secondary" id="s1NewSample">New sample</button>
+          </div>
+          <span class="callout-note" style="margin:0;">Click any patient card after drawing to trace its copies.</span>
+        </div>
+
+        <svg id="s1Svg" class="svg-stage" viewBox="0 0 760 400" role="img" aria-label="Interactive bootstrap sampling board with 12 original patients and 12 sample slots"></svg>
+
+        <div class="metrics-strip" id="s1Metrics" aria-live="polite">
+          <div class="metric-item">
+            <span class="metric-label">Sample size filled</span>
+            <span class="metric-value" id="s1FilledVal">0 / 12</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Unique patients chosen</span>
+            <span class="metric-value cobalt" id="s1UniqueVal">0 / 12</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Repeated slots</span>
+            <span class="metric-value amber" id="s1RepeatVal">0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Original sample mean</span>
+            <span class="metric-value">131.3 mmHg</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">This bootstrap mean</span>
+            <span class="metric-value accent" id="s1BootMeanVal">—</span>
+          </div>
+        </div>
+
+        <div class="mini-history">
+          <div class="mini-history-head">
+            <span>Completed bootstrap sample means (<span id="s1HistoryCount">0</span> drawn)</span>
+            <span>Mean unique rate: <strong id="s1AvgUnique">—</strong> (theoretical ≈ 64.8% for n = 12)</span>
+          </div>
+          <svg id="s1HistorySvg" viewBox="0 0 720 62" width="100%" height="62" role="img" aria-label="Dot strip of completed bootstrap sample means"></svg>
+        </div>
+      </div>
+
+      <aside class="panel deck-stack">
+        <div class="deck-section">
+          <h2 class="deck-heading">Predict before you draw</h2>
+          <p class="deck-prompt">When you create one bootstrap sample from these 12 patients, which statement is true?</p>
+          <div class="choice-list" id="s1Q1Choices" role="radiogroup" aria-label="Stage 1 prediction question"></div>
+          <div id="s1Q1Feedback" aria-live="polite"></div>
+        </div>
+
+        <div class="deck-section" id="s1ExploreBlock">
+          <h2 class="deck-heading">Try it on the board</h2>
+          <p class="deck-prompt" style="margin-bottom:8px;">
+            Fill at least one full sample of 12 patients. Watch how an original patient stays in the top row even after being drawn, so it can appear twice, three times, or not at all.
+          </p>
+          <p class="callout-note" id="s1InspectNote">Selected patient trace: click a patient card to highlight duplicates and omissions.</p>
+        </div>
+
+        <div class="deck-section" id="s1Q2Block" style="display:none;">
+          <h2 class="deck-heading">Quick check</h2>
+          <p class="deck-prompt">Why is each bootstrap sample mean usually slightly different from 131.3 mmHg?</p>
+          <div class="choice-list" id="s1Q2Choices" role="radiogroup" aria-label="Stage 1 follow-up question"></div>
+          <div id="s1Q2Feedback" aria-live="polite"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="step-footer">
+      <button type="button" class="btn-ghost" data-go="start">Back to start</button>
+      <button type="button" class="btn-primary" data-go="2" id="s1NextBtn">Continue to R loop</button>
+    </div>
+  </section>
+
+  <!-- STAGE 2: R LOOP -->
+  <section id="screen-2" class="screen" aria-labelledby="s2-title">
+    <div class="stage-head">
+      <div>
+        <p class="stage-sub">Stage 2 of 4 · Translating resampling into R code</p>
+        <h1 id="s2-title">Build a bootstrap loop in R</h1>
+      </div>
+    </div>
+
+    <div class="sandbox-grid">
+      <div class="panel visual-panel">
+        <div class="visual-toolbar">
+          <div class="btn-group">
+            <button type="button" class="btn-secondary" id="s2StepOnce">Step 1 iteration</button>
+            <button type="button" class="btn-primary" id="s2Run100">Run 100 iterations</button>
+            <button type="button" class="btn-secondary" id="s2ClearOutput">Clear output</button>
+          </div>
+          <span class="callout-note mono" style="margin:0;">B = 100 · n = 12</span>
+        </div>
+
+        <svg id="s2Svg" class="svg-stage" viewBox="0 0 760 400" role="img" aria-label="Visual execution trace of an R bootstrap for loop"></svg>
+
+        <div class="metrics-strip" aria-live="polite">
+          <div class="metric-item">
+            <span class="metric-label">Iterations run</span>
+            <span class="metric-value" id="s2IterVal">0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Values stored in boot_means</span>
+            <span class="metric-value cobalt" id="s2StoredVal">0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Distinct means produced</span>
+            <span class="metric-value accent" id="s2DistinctVal">0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Spread (min – max)</span>
+            <span class="metric-value amber" id="s2SpreadVal">—</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel deck-stack">
+        <div class="deck-section">
+          <h2 class="deck-heading">Predict before you build</h2>
+          <p class="deck-prompt">
+            In R, you write <span class="mono">sample(sbp, size = length(sbp))</span> inside a loop that runs 1,000 times, forgetting <span class="mono">replace = TRUE</span>. What happens?
+          </p>
+          <div class="choice-list" id="s2Q1Choices" role="radiogroup" aria-label="Stage 2 prediction question"></div>
+          <div id="s2Q1Feedback" aria-live="polite"></div>
+        </div>
+
+        <div class="deck-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <h2 class="deck-heading" style="margin:0;">Assemble the 5-line R loop</h2>
+            <button type="button" class="btn-ghost" id="s2ClearSlots" style="min-height:32px;padding:4px 8px;font-size:0.8rem;">Clear slots</button>
+          </div>
+          <p class="callout-note" style="margin:0 0 10px;">Select a slot, then pick a code tile below. Run the loop to see how your choices behave—even if a bug slips in.</p>
+
+          <div class="r-slots" id="s2Slots"></div>
+          <div id="s2RunFeedback" aria-live="polite" style="margin-bottom:10px;"></div>
+
+          <h3 style="font-size:0.82rem;color:var(--text-subtle);margin:10px 0 6px;font-weight:600;">Code bank (contains valid lines and common bugs)</h3>
+          <div class="code-bank" id="s2CodeBank"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="step-footer">
+      <button type="button" class="btn-ghost" data-go="1">Back to Bootstrap</button>
+      <button type="button" class="btn-primary" data-go="3">Continue to Confidence Interval</button>
+    </div>
+  </section>
+
+  <!-- STAGE 3: CONFIDENCE INTERVAL -->
+  <section id="screen-3" class="screen" aria-labelledby="s3-title">
+    <div class="stage-head">
+      <div>
+        <p class="stage-sub">Stage 3 of 4 · Percentile bootstrap confidence intervals</p>
+        <h1 id="s3-title">Estimate uncertainty with bootstrapping</h1>
+      </div>
+    </div>
+
+    <div class="sandbox-grid">
+      <div class="panel visual-panel">
+        <div class="visual-toolbar">
+          <div class="btn-group">
+            <button type="button" class="btn-secondary" id="s3Add1">+1</button>
+            <button type="button" class="btn-secondary" id="s3Add50">+50</button>
+            <button type="button" class="btn-secondary" id="s3Add200">+200</button>
+            <button type="button" class="btn-primary" id="s3Run1000">Run to 1,000</button>
+            <button type="button" class="btn-ghost" id="s3ClearDist">Clear</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Confidence level">
+            <button type="button" class="seg-btn" data-level="0.90">90% CI</button>
+            <button type="button" class="seg-btn active" data-level="0.95">95% CI</button>
+            <button type="button" class="seg-btn" data-level="0.99">99% CI</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="s3Canvas" width="760" height="330" aria-label="Interactive bootstrap sampling distribution histogram with percentile confidence interval cut-offs"></canvas>
+          <div id="s3Tooltip" class="canvas-tooltip" role="tooltip"></div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;">
+          <label class="check-row">
+            <input type="checkbox" id="s3ShowClassic">
+            <span>Overlay classical <em>t</em>-interval (<span class="mono">x̄ ± t · s/√n</span>)</span>
+          </label>
+          <span class="callout-note mono" style="margin:0;" id="s3FormulaText">Cut-offs: quantile(boot_means, c(0.025, 0.975))</span>
+        </div>
+
+        <div class="metrics-strip" aria-live="polite">
+          <div class="metric-item">
+            <span class="metric-label">Resamples (B)</span>
+            <span class="metric-value" id="s3BVal">0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Bootstrap mean</span>
+            <span class="metric-value" id="s3MeanVal">—</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Bootstrap SE (s / √12 = 3.99)</span>
+            <span class="metric-value cobalt" id="s3SeVal">—</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label" id="s3CiLabel">95% percentile CI</span>
+            <span class="metric-value accent" id="s3CiVal">—</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Interval width</span>
+            <span class="metric-value amber" id="s3WidthVal">—</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel deck-stack">
+        <div class="deck-section">
+          <h2 class="deck-heading">Predict before comparing levels</h2>
+          <p class="deck-prompt">
+            Using the same bootstrap distribution, switching from a <strong>90%</strong> to a <strong>95%</strong> confidence interval will make the interval:
+          </p>
+          <div class="choice-list" id="s3Q1Choices" role="radiogroup" aria-label="Confidence interval width prediction"></div>
+          <div id="s3Q1Feedback" aria-live="polite"></div>
+        </div>
+
+        <div class="deck-section">
+          <h2 class="deck-heading">Interpret the interval</h2>
+          <p class="deck-prompt" id="s3Q2Prompt">
+            Once you have generated a large bootstrap distribution (try 1,000 resamples), answer this: what does a 95% confidence interval for the mean systolic BP tell the clinic team?
+          </p>
+          <div class="choice-list" id="s3Q2Choices" role="radiogroup" aria-label="Confidence interval interpretation question"></div>
+          <div id="s3Q2Feedback" aria-live="polite"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="step-footer">
+      <button type="button" class="btn-ghost" data-go="2">Back to R loop</button>
+      <button type="button" class="btn-primary" data-go="4">Continue to Cross-Validation</button>
+    </div>
+  </section>
+
+  <!-- STAGE 4: K-FOLD CROSS-VALIDATION -->
+  <section id="screen-4" class="screen" aria-labelledby="s4-title">
+    <div class="stage-head">
+      <div>
+        <p class="stage-sub">Stage 4 of 4 · Predicting systolic BP from age (4-fold cross-validation)</p>
+        <h1 id="s4-title">Assess model performance on unseen folds</h1>
+      </div>
+    </div>
+
+    <div class="sandbox-grid">
+      <div class="panel visual-panel">
+        <div class="visual-toolbar">
+          <div class="segmented" role="group" aria-label="Model display mode">
+            <button type="button" class="seg-btn active" data-model="both">Compare both</button>
+            <button type="button" class="seg-btn" data-model="linear">Linear (Deg 1)</button>
+            <button type="button" class="seg-btn" data-model="complex">Complex (Deg 5)</button>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary" id="s4StepFold">Step folds</button>
+            <button type="button" class="btn-ghost" id="s4ShuffleFolds">Shuffle folds</button>
+          </div>
+        </div>
+
+        <svg id="s4Svg" class="svg-stage" viewBox="0 0 760 355" role="img" aria-label="Scatter plot of age versus systolic blood pressure with training and validation folds and fitted regression curves"></svg>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;">
+          <label class="check-row">
+            <input type="checkbox" id="s4ShowResiduals" checked>
+            <span>Show validation error bars (actual − predicted)</span>
+          </label>
+          <span class="callout-note" style="margin:0;">
+            Shapes distinguish folds: ● Fold 1 · ■ Fold 2 · ▲ Fold 3 · ◆ Fold 4
+          </span>
+        </div>
+
+        <div class="fold-strip" id="s4FoldStrip" role="group" aria-label="Select held-out validation fold"></div>
+
+        <div style="margin-top:16px;">
+          <table class="data-table" aria-label="4-fold cross-validation RMSE comparison">
+            <thead>
+              <tr>
+                <th>Held-out fold</th>
+                <th>Linear train RMSE</th>
+                <th>Linear val RMSE</th>
+                <th>Deg 5 train RMSE</th>
+                <th>Deg 5 val RMSE</th>
+              </tr>
+            </thead>
+            <tbody id="s4TableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="panel deck-stack">
+        <div class="deck-section">
+          <h2 class="deck-heading">Predict before comparing</h2>
+          <p class="deck-prompt">
+            We compare a straight line (Linear, degree 1) with a wiggly curve (Complex, degree 5) on the 12 patients. Which statement will be true?
+          </p>
+          <div class="choice-list" id="s4Q1Choices" role="radiogroup" aria-label="Cross-validation prediction question"></div>
+          <div id="s4Q1Feedback" aria-live="polite"></div>
+        </div>
+
+        <div class="deck-section">
+          <h2 class="deck-heading">Explore model complexity</h2>
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="s4DegreeSlider">Polynomial degree (active dashed curve)</label>
+              <span class="mono" id="s4DegreeLabel">Degree 5</span>
+            </div>
+            <input type="range" id="s4DegreeSlider" min="1" max="5" step="1" value="5">
+          </div>
+          <svg id="s4CurveSvg" viewBox="0 0 360 170" width="100%" height="170" style="margin-top:10px;background:#fafcfe;border:1px solid #e4ebf2;border-radius:10px;" role="img" aria-label="Training and cross-validation RMSE across polynomial degrees 1 to 5"></svg>
+          <p class="callout-note">Training error (teal) keeps dropping as flexibility rises. Cross-validation error (amber) jumps sharply when the curve chases noise in 9 training points.</p>
+        </div>
+
+        <div class="deck-section">
+          <h2 class="deck-heading">Why use all 4 folds?</h2>
+          <p class="deck-prompt">Why do we average validation RMSE across all 4 folds instead of relying only on Fold 1?</p>
+          <div class="choice-list" id="s4Q2Choices" role="radiogroup" aria-label="Why average across folds question"></div>
+          <div id="s4Q2Feedback" aria-live="polite"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="step-footer">
+      <button type="button" class="btn-ghost" data-go="3">Back to Confidence Interval</button>
+      <button type="button" class="btn-primary" data-go="summary">Finish and view summary</button>
+    </div>
+  </section>
+
+  <!-- SUMMARY SCREEN -->
+  <section id="screen-summary" class="screen" aria-labelledby="sum-title">
+    <div class="summary-card">
+      <p class="kicker">Module summary</p>
+      <h1 class="start-title" id="sum-title" style="font-size:clamp(1.8rem, 3.2vw, 2.4rem);margin-bottom:8px;">What resampling methods do</h1>
+      <p class="summary-lead">
+        Resampling methods reuse your existing sample to answer two different questions without collecting extra data.
+        Bootstrapping draws <strong>with replacement</strong> to measure how much an estimate varies and build confidence intervals, while cross-validation splits data into <strong>held-out folds</strong> to assess how well a model predicts unseen observations.
+      </p>
+
+      <div class="summary-grid">
+        <div>
+          <h2 class="deck-heading">Side-by-side comparison</h2>
+          <table class="data-table" style="margin-bottom:22px;">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Bootstrapping</th>
+                <th>k-Fold Cross-Validation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>How data is reused</td>
+                <td>Draw n observations repeatedly</td>
+                <td>Partition into k non-overlapping folds</td>
+              </tr>
+              <tr>
+                <td>Replacement?</td>
+                <td>Yes (repeats allowed, some left out)</td>
+                <td>No (each patient is in 1 validation fold)</td>
+              </tr>
+              <tr>
+                <td>Primary goal</td>
+                <td>Estimate variability and confidence intervals</td>
+                <td>Assess out-of-sample model performance</td>
+              </tr>
+              <tr>
+                <td>Clinic example here</td>
+                <td>95% CI for mean systolic BP</td>
+                <td>Compare Linear vs Degree-5 BP model</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2 class="deck-heading">Key R pattern</h2>
+          <pre class="code-ref">boot_means &lt;- numeric(B)
+for (i in 1:B) {
+  boot_sample &lt;- sample(sbp, size = length(sbp), replace = TRUE)
+  boot_means[i] &lt;- mean(boot_sample)
+}
+quantile(boot_means, probs = c(0.025, 0.975))</pre>
+        </div>
+
+        <div>
+          <h2 class="deck-heading">Your progress this session</h2>
+          <ul class="check-list" id="summaryChecklist"></ul>
+
+          <div class="btn-group" style="margin-top:24px;">
+            <button type="button" class="btn-primary" id="btnSummaryRestart">Start again</button>
+            <button type="button" class="btn-secondary" data-go="1">Review Stage 1</button>
+          </div>
+          <p class="callout-note" style="margin-top:14px;">No data from your session is saved or sent anywhere.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- HELP MODAL -->
+<div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2 id="helpTitle">How to use this tool</h2>
+      <button type="button" class="close-btn" data-close="helpModal" aria-label="Close help">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <ol class="help-steps">
+      <li><strong>Commit to a prediction first.</strong> Each stage starts with a short question before revealing the full visual outcome. Wrong answers explain the exact misconception so you can try again.</li>
+      <li><strong>Stage 1 (Bootstrap):</strong> Use <em>Draw 1 patient</em> or <em>Fill all 12</em> to see how sampling with replacement creates repeats and leaves some patients out. Click any patient card to highlight its copies.</li>
+      <li><strong>Stage 2 (R Loop):</strong> Click a line slot in the R loop, then select a matching code tile from the bank. Run 100 iterations to see how both correct code and common bugs behave visually.</li>
+      <li><strong>Stage 3 (Confidence Interval):</strong> Build up to 1,000 resamples and toggle between 90%, 95%, and 99% confidence levels to inspect how percentile cut-offs shift.</li>
+      <li><strong>Stage 4 (Cross-Validation):</strong> Click any fold card (or <em>Step folds</em>) to hold out 3 patients at a time. Compare Linear and flexible polynomial models using real Root Mean Squared Error (RMSE).</li>
+      <li><strong>Reset anytime.</strong> Press <em>Reset</em> in the top bar to clear all progress and restart from the beginning. Press <em>Esc</em> to close any popup window.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- GLOSSARY MODAL -->
+<div class="modal-backdrop" id="glossaryModal" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2 id="glossaryTitle">Glossary of key terms</h2>
+      <button type="button" class="close-btn" data-close="glossaryModal" aria-label="Close glossary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <dl class="glossary-list" id="glossaryList"></dl>
+  </div>
+</div>
+
+<!-- DATASET MODAL -->
+<div class="modal-backdrop" id="datasetModal" role="dialog" aria-modal="true" aria-labelledby="datasetTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2 id="datasetTitle">Illustrative clinic dataset (n = 12)</h2>
+      <button type="button" class="close-btn" data-close="datasetModal" aria-label="Close dataset">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <p class="callout-note" style="margin:0 0 12px;">
+      Routine screening snapshot of 12 adult patients used across all four stages. Mean systolic BP = <strong>131.3 mmHg</strong> (1576 / 12), median = <strong>130.0 mmHg</strong>, sample SD = <strong>13.8 mmHg</strong>, standard error = <strong>3.99 mmHg</strong>.
+    </p>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Patient ID</th>
+          <th>Age (years)</th>
+          <th>Systolic BP (mmHg)</th>
+          <th>Initial CV fold</th>
+        </tr>
+      </thead>
+      <tbody id="datasetTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------------------------------------------------------
+     1. ILLUSTRATIVE PUBLIC HEALTH DATASET (n = 12)
+     --------------------------------------------------------- */
+  const DATA = [
+    { id: "P01", age: 24, sbp: 112 },
+    { id: "P02", age: 29, sbp: 118 },
+    { id: "P03", age: 33, sbp: 115 },
+    { id: "P04", age: 38, sbp: 124 },
+    { id: "P05", age: 42, sbp: 128 },
+    { id: "P06", age: 47, sbp: 122 },
+    { id: "P07", age: 51, sbp: 136 },
+    { id: "P08", age: 56, sbp: 132 },
+    { id: "P09", age: 60, sbp: 144 },
+    { id: "P10", age: 64, sbp: 148 },
+    { id: "P11", age: 69, sbp: 142 },
+    { id: "P12", age: 73, sbp: 155 }
+  ];
+
+  const N = DATA.length;
+  const SBPS = DATA.map(d => d.sbp);
+  const ORIG_MEAN = SBPS.reduce((a, b) => a + b, 0) / N;
+  const ORIG_SD = Math.sqrt(SBPS.reduce((s, v) => s + (v - ORIG_MEAN) ** 2, 0) / (N - 1));
+  const ORIG_SE = ORIG_SD / Math.sqrt(N);
+  // Two-sided t critical value for df = 11: t_0.95 = 1.7959, t_0.975 = 2.2010, t_0.995 = 3.1058
+  const T_CRIT_DF11 = { "0.90": 1.7959, "0.95": 2.2010, "0.99": 3.1058 };
+
+  const FOLD_META = [
+    { name: "Fold 1", colour: "#0f766e", shape: "circle", symbol: "●" },
+    { name: "Fold 2", colour: "#1d4ed8", shape: "square", symbol: "■" },
+    { name: "Fold 3", colour: "#b45309", shape: "triangle", symbol: "▲" },
+    { name: "Fold 4", colour: "#6d28d9", shape: "diamond", symbol: "◆" }
+  ];
+
+  const GLOSSARY_TERMS = [
+    ["Resampling", "A family of statistical methods that repeatedly draw or split observations from the existing sample to measure uncertainty or evaluate models."],
+    ["Bootstrap sample", "A new sample of the same size (n) drawn from the original sample with replacement. Some original observations appear multiple times; others are left out."],
+    ["Sampling with replacement", "After selecting an observation, it goes straight back into the pool before the next draw so every observation keeps the same chance (1/n) on every draw."],
+    ["Sampling variability", "How much a sample statistic (like the sample mean) fluctuates from one sample to another purely by chance."],
+    ["For loop (in R)", "A programming structure, written for (i in 1:B) { ... }, that repeats a block of instructions B times while updating the counter i on each pass."],
+    ["Confidence interval", "A range of plausible values for a population parameter (such as the true mean systolic BP). With 95% confidence, about 95% of intervals built this way under repeated sampling capture the true value."],
+    ["Percentile method", "A simple bootstrap confidence interval taken directly from the middle quantiles of the bootstrap distribution—for example, the 2.5th and 97.5th percentiles for a 95% interval."],
+    ["k-Fold cross-validation", "Splitting the dataset into k equal folds (here k = 4). Each fold takes a turn as the held-out validation set while the other k − 1 folds train the model."],
+    ["Training set", "The subset of observations used to fit a model’s line or curve (9 patients per fold in this 4-fold example)."],
+    ["Validation fold", "The held-out observations kept aside during model fitting so we can test how accurately the model predicts unseen data (3 patients per fold here)."],
+    ["Overfitting", "When a model is so flexible that it memorises random noise in the training data, producing very low training error but poor predictions on new data."],
+    ["RMSE (Root Mean Squared Error)", "The square root of the average squared gap between actual and predicted values. It is measured in the same units as the outcome (mmHg here); lower is better."]
+  ];
+
+  /* ---------------------------------------------------------
+     2. MATH & STATS HELPERS
+     --------------------------------------------------------- */
+  function mean(arr) {
+    if (!arr.length) return NaN;
+    return arr.reduce((a, b) => a + b, 0) / arr.length;
+  }
+
+  function sampleSd(arr) {
+    if (arr.length < 2) return 0;
+    const m = mean(arr);
+    return Math.sqrt(arr.reduce((s, v) => s + (v - m) ** 2, 0) / (arr.length - 1));
+  }
+
+  // Linear interpolation quantile (R type = 7 default)
+  function quantile(sorted, p) {
+    if (!sorted.length) return NaN;
+    const idx = (sorted.length - 1) * p;
+    const lo = Math.floor(idx);
+    const hi = Math.ceil(idx);
+    if (lo === hi) return sorted[lo];
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+  }
+
+  function oneBootstrapMean() {
+    let sum = 0;
+    for (let i = 0; i < N; i++) {
+      sum += SBPS[Math.floor(Math.random() * N)];
+    }
+    return sum / N;
+  }
+
+  function solveLinear(A, b) {
+    const m = A.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let i = 0; i < m; i++) {
+      let maxRow = i;
+      for (let k = i + 1; k < m; k++) {
+        if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+      }
+      const tmp = M[i];
+      M[i] = M[maxRow];
+      M[maxRow] = tmp;
+      const piv = M[i][i] || 1e-12;
+      for (let k = i + 1; k < m; k++) {
+        const f = M[k][i] / piv;
+        for (let j = i; j <= m; j++) M[k][j] -= f * M[i][j];
+      }
+    }
+    const x = new Array(m).fill(0);
+    for (let i = m - 1; i >= 0; i--) {
+      let s = M[i][m];
+      for (let j = i + 1; j < m; j++) s -= M[i][j] * x[j];
+      x[i] = s / (M[i][i] || 1e-12);
+    }
+    return x;
+  }
+
+  function fitPoly(pts, deg) {
+    const scale = age => (age - 48.5) / 24.5;
+    const m = deg + 1;
+    const A = Array.from({ length: m }, () => new Array(m).fill(0));
+    const b = new Array(m).fill(0);
+    for (let idx = 0; idx < pts.length; idx++) {
+      const p = pts[idx];
+      const z = scale(p.age);
+      const pow = new Array(m);
+      pow[0] = 1;
+      for (let k = 1; k < m; k++) pow[k] = pow[k - 1] * z;
+      for (let r = 0; r < m; r++) {
+        b[r] += pow[r] * p.sbp;
+        for (let c = 0; c < m; c++) A[r][c] += pow[r] * pow[c];
+      }
+    }
+    const coef = solveLinear(A, b);
+    return age => {
+      const z = scale(age);
+      let y = 0;
+      let pz = 1;
+      for (let k = 0; k < m; k++) {
+        y += coef[k] * pz;
+        pz *= z;
+      }
+      return y;
+    };
+  }
+
+  function calcRMSE(pts, fn) {
+    let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const e = pts[i].sbp - fn(pts[i].age);
+      s += e * e;
+    }
+    return Math.sqrt(s / pts.length);
+  }
+
+  function createEl(tag, attrs, parent) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+    }
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  function fmt(num, dp = 1) {
+    return Number.isFinite(num) ? num.toFixed(dp) : "—";
+  }
+
+  /* ---------------------------------------------------------
+     3. GLOBAL IN-MEMORY STATE (zero storage / zero network)
+     --------------------------------------------------------- */
+  let state;
+
+  function freshState() {
+    return {
+      screen: "start",
+      completed: { s1: false, s2: false, s3: false, s4: false },
+      questions: {
+        s1q1: { answered: false, correct: false, choice: null },
+        s1q2: { answered: false, correct: false, choice: null },
+        s2q1: { answered: false, correct: false, choice: null },
+        s3q1: { answered: false, correct: false, choice: null },
+        s3q2: { answered: false, correct: false, choice: null },
+        s4q1: { answered: false, correct: false, choice: null },
+        s4q2: { answered: false, correct: false, choice: null }
+      },
+      // Stage 1
+      s1Slots: [], // indices 0..11 of DATA
+      s1HighlightIdx: null,
+      s1History: [], // { mean, unique }
+      s1Animating: false,
+      s1LastArc: null, // { fromIdx, toSlot }
+      // Stage 2
+      s2SelectedSlot: 0,
+      s2Placed: [null, null, null, null, null], // tile IDs
+      s2IterCount: 0,
+      s2Results: [], // array of means actually stored
+      s2OverwriteValue: null,
+      s2LastSample: [],
+      s2ActiveLine: -1,
+      s2LastRunMode: null,
+      s2StepTimer: null,
+      // Stage 3
+      s3Means: [],
+      s3Level: 0.95,
+      s3ShowClassic: false,
+      s3AnimQueue: 0,
+      s3AnimFrame: null,
+      s3FallingDots: [],
+      s3HoverBin: null,
+      // Stage 4
+      s4FoldAssign: DATA.map((_, i) => i % 4), // interleaved by age initially
+      s4ActiveFold: 0,
+      s4ModelView: "both",
+      s4ShowResiduals: true,
+      s4Degree: 5,
+      s4StepTimer: null
+    };
+  }
+
+  /* ---------------------------------------------------------
+     4. QUESTION DEFINITIONS (authentic misconception feedback)
+     --------------------------------------------------------- */
+  const QUESTIONS = {
+    s1q1: {
+      options: [
+        { key: "A", text: "Each patient appears exactly once, just in a shuffled order.", ok: false,
+          msg: "That describes sampling without replacement (a permutation). If every patient appeared once, the sample mean would never change from 131.3 mmHg." },
+        { key: "B", text: "You draw a smaller subset of 6 patients and leave the other 6 aside.", ok: false,
+          msg: "You are thinking of a train/test split. A bootstrap sample keeps the same sample size (n = 12) as the original dataset." },
+        { key: "C", text: "You draw 12 patients with replacement, so some repeat and some are left out.", ok: true,
+          msg: "Correct. Drawing with replacement keeps n = 12 while letting some patients repeat and others drop out—mimicking the variation of drawing a new sample." },
+        { key: "D", text: "You collect 12 brand-new patients from another clinic.", ok: false,
+          msg: "Bootstrapping never gathers new external data. It reuses the existing 12 patients already recorded in this clinic." }
+      ]
+    },
+    s1q2: {
+      options: [
+        { key: "A", text: "Because the original dataset itself changes every time you draw.", ok: false,
+          msg: "The original 12 patients stay fixed at the top of the board. Only the resampled draw below changes." },
+        { key: "B", text: "Because random draws with replacement give higher or lower BP patients different weights each time.", ok: true,
+          msg: "Correct. Repeating higher readings nudges the bootstrap mean upward; repeating lower readings nudges it downward. Across many resamples, this shows sampling variability." },
+        { key: "C", text: "Because the sample size shrinks from 12 to the number of unique patients.", ok: false,
+          msg: "The bootstrap mean is always divided by all 12 slots, including duplicates—not just by the count of unique patients." }
+      ]
+    },
+    s2q1: {
+      options: [
+        { key: "A", text: "R stops with an error because the sample size is too large.", ok: false,
+          msg: "R only errors if size > length(sbp) with replace = FALSE. Because size equals length(sbp) here, R runs silently without any warning!" },
+        { key: "B", text: "All 1,000 bootstrap means come out identical to the original sample mean.", ok: true,
+          msg: "Correct. Without replace = TRUE, R simply shuffles the exact same 12 numbers every iteration, so mean(boot_sample) is 131.3 mmHg all 1,000 times." },
+        { key: "C", text: "The confidence interval becomes slightly wider.", ok: false,
+          msg: "It actually collapses to zero width because every single iteration returns the same mean." },
+        { key: "D", text: "R only runs the loop once instead of 1,000 times.", ok: false,
+          msg: "The loop still runs all 1,000 times because 1:B controls the iterations; replace controls how sample() draws." }
+      ]
+    },
+    s3q1: {
+      options: [
+        { key: "A", text: "Narrower, because 95% gives more certainty.", ok: false,
+          msg: "This is a common mix-up. Higher confidence requires capturing a larger share of the distribution, so you cannot cover more ground with a narrower range." },
+        { key: "B", text: "Wider, because it must cover the middle 95% of bootstrap means instead of 90%.", ok: true,
+          msg: "Correct. A 90% CI trims 5% from each tail, whereas a 95% CI trims only 2.5% from each tail, stretching both cut-offs outward." },
+        { key: "C", text: "The exact same width, just shifted higher.", ok: false,
+          msg: "Changing the confidence level moves the lower cut-off down and the upper cut-off up symmetrically in tail probability." },
+        { key: "D", text: "Unchanged unless new patients are collected.", ok: false,
+          msg: "Sample size does affect width when data changes, but confidence level also directly changes width for the same sample." }
+      ]
+    },
+    s3q2: {
+      options: [
+        { key: "A", text: "95% of individual clinic patients have systolic BP inside this interval.", ok: false,
+          msg: "This confuses a confidence interval for the mean with a range for individual patients. Individual BPs span 112 to 155 mmHg—much wider than the CI for the mean!" },
+        { key: "B", text: "There is a 95% chance the observed sample mean (131.3 mmHg) sits inside this interval.", ok: false,
+          msg: "We already observed the sample mean, so there is no randomness about where 131.3 sits—it lies near the centre of the bootstrap distribution." },
+        { key: "C", text: "It gives plausible values for the population mean systolic BP, and about 95% of intervals built this way from repeated sampling capture the true mean.", ok: true,
+          msg: "Correct. Confidence intervals describe uncertainty in estimating the population mean—not the spread of individual patients." },
+        { key: "D", text: "If we measured everyone in the community, the true mean would definitely equal the midpoint.", ok: false,
+          msg: "The true population mean could lie anywhere plausible inside (or occasionally outside) the interval." }
+      ]
+    },
+    s4q1: {
+      options: [
+        { key: "A", text: "The Degree-5 curve will have lower error on both training and validation folds.", ok: false,
+          msg: "A very flexible curve chases random variation in small training sets, which usually makes predictions on held-out folds noticeably worse." },
+        { key: "B", text: "The Linear model will have lower error on both training and validation folds.", ok: false,
+          msg: "Adding flexibility almost always lowers error on the training data used to fit it—even when it harms predictions on new data." },
+        { key: "C", text: "Degree 5 will have lower training error, while the Linear model will have lower validation error.", ok: true,
+          msg: "Correct. Extra flexibility fits the 9 training points tightly, but overfits the noise so it misses the 3 held-out patients much more badly." },
+        { key: "D", text: "Both models will produce identical cross-validation error.", ok: false,
+          msg: "Different model flexibility changes how strongly the curve responds to individual training points, producing different out-of-sample errors." }
+      ]
+    },
+    s4q2: {
+      options: [
+        { key: "A", text: "To make the validation sample look larger than 12 patients.", ok: false,
+          msg: "There are still only 12 distinct patients; rotating folds reuses every patient once for validation without inventing extra observations." },
+        { key: "B", text: "Because a single 3-patient fold can look unusually easy or hard by luck; averaging gives a fairer estimate across every patient.", ok: true,
+          msg: "Correct. Rotating through all 4 folds tests every single patient out-of-sample once and reduces the luck of which 3 patients happened to be held out." },
+        { key: "C", text: "Because only Fold 1 can fit a polynomial curve.", ok: false,
+          msg: "Every fold has the same 9 training patients and 3 validation patients, so every fold fits the same model structure." }
+      ]
+    }
+  };
+
+  /* ---------------------------------------------------------
+     5. STAGE 2 R LOOP TILES
+     --------------------------------------------------------- */
+  const R_TILES = [
+    { id: "init_ok", slot: 0, code: "boot_means <- numeric(B)", correct: true },
+    { id: "init_bad", slot: 0, code: "boot_means <- numeric(1)", correct: false,
+      bug: "Pre-allocating numeric(1) prepares only one slot instead of B slots." },
+    { id: "for_ok", slot: 1, code: "for (i in 1:B) {", correct: true },
+    { id: "samp_ok", slot: 2, code: "  boot_sample <- sample(sbp, size = n, replace = TRUE)", correct: true },
+    { id: "samp_norep", slot: 2, code: "  boot_sample <- sample(sbp, size = n, replace = FALSE)", correct: false,
+      bug: "With replace = FALSE, R just reorders the same 12 patients every iteration, so the mean never changes." },
+    { id: "store_ok", slot: 3, code: "  boot_means[i] <- mean(boot_sample)", correct: true },
+    { id: "store_noidx", slot: 3, code: "  boot_means <- mean(boot_sample)", correct: false,
+      bug: "Without [i], each iteration overwrites the entire boot_means object, keeping only the last value." },
+    { id: "store_orig", slot: 3, code: "  boot_means[i] <- mean(sbp)", correct: false,
+      bug: "Taking mean(sbp) ignores boot_sample and stores the original mean (131.3) every single time." },
+    { id: "close_ok", slot: 4, code: "}", correct: true }
+  ];
+
+  // Deterministic shuffled bank display order
+  const R_BANK_ORDER = [
+    "samp_norep", "init_ok", "store_noidx", "for_ok",
+    "store_ok", "init_bad", "samp_ok", "store_orig", "close_ok"
+  ];
+
+  const SLOT_LABELS = ["Line 1 · Prepare", "Line 2 · Loop", "Line 3 · Resample", "Line 4 · Store", "Line 5 · Close"];
+  const CORRECT_IDS = ["init_ok", "for_ok", "samp_ok", "store_ok", "close_ok"];
+
+  function getTile(id) {
+    return R_TILES.find(t => t.id === id) || null;
+  }
+
+  /* ---------------------------------------------------------
+     6. RENDER QUESTION BLOCKS
+     --------------------------------------------------------- */
+  function renderChoiceGroup(qKey, containerId, feedbackId, onAfterCorrect) {
+    const qDef = QUESTIONS[qKey];
+    const qState = state.questions[qKey];
+    const container = document.getElementById(containerId);
+    const fbEl = document.getElementById(feedbackId);
+    container.innerHTML = "";
+
+    qDef.options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-btn";
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", qState.choice === opt.key ? "true" : "false");
+
+      if (qState.answered && qState.choice === opt.key) {
+        btn.classList.add(opt.ok ? "correct" : "wrong");
+      }
+
+      const letter = document.createElement("span");
+      letter.className = "choice-letter";
+      letter.textContent = opt.key + ".";
+      const txt = document.createElement("span");
+      txt.textContent = opt.text;
+      btn.appendChild(letter);
+      btn.appendChild(txt);
+
+      btn.addEventListener("click", () => {
+        qState.answered = true;
+        qState.choice = opt.key;
+        qState.correct = opt.ok;
+        renderChoiceGroup(qKey, containerId, feedbackId, onAfterCorrect);
+        if (opt.ok && onAfterCorrect) onAfterCorrect();
+        updateCompletion();
+      });
+
+      container.appendChild(btn);
+    });
+
+    fbEl.innerHTML = "";
+    if (qState.answered) {
+      const chosen = qDef.options.find(o => o.key === qState.choice);
+      const box = document.createElement("div");
+      box.className = "feedback-box " + (chosen.ok ? "correct" : "wrong");
+      const title = document.createElement("p");
+      title.className = "feedback-title";
+      title.textContent = chosen.ok ? "Spot on" : "Not quite — try another option";
+      const msg = document.createElement("p");
+      msg.textContent = chosen.msg;
+      box.appendChild(title);
+      box.appendChild(msg);
+      fbEl.appendChild(box);
+    }
+  }
+
+  /* ---------------------------------------------------------
+     7. NAVIGATION & COMPLETION
+     --------------------------------------------------------- */
+  function showScreen(target) {
+    // Stop running timers smoothly on switch
+    if (state.s2StepTimer) { clearInterval(state.s2StepTimer); state.s2StepTimer = null; }
+    if (state.s4StepTimer) { clearInterval(state.s4StepTimer); state.s4StepTimer = null; }
+    state.screen = target;
+
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    const el = document.getElementById("screen-" + target);
+    if (el) el.classList.add("active");
+
+    document.querySelectorAll(".nav-step").forEach(btn => {
+      const go = btn.getAttribute("data-go");
+      btn.classList.toggle("active", go === String(target));
+    });
+
+    if (target === "1") renderStage1();
+    if (target === "2") renderStage2();
+    if (target === "3") renderStage3();
+    if (target === "4") renderStage4();
+    if (target === "summary") renderSummary();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function updateCompletion() {
+    state.completed.s1 = state.questions.s1q1.correct && state.s1History.length >= 1;
+    state.completed.s2 = state.questions.s2q1.correct &&
+      CORRECT_IDS.every((id, i) => state.s2Placed[i] === id) &&
+      state.s2IterCount >= 1;
+    state.completed.s3 = state.questions.s3q1.correct && state.s3Means.length >= 100;
+    state.completed.s4 = state.questions.s4q1.correct && state.questions.s4q2.correct;
+
+    const map = { "1": state.completed.s1, "2": state.completed.s2, "3": state.completed.s3, "4": state.completed.s4 };
+    document.querySelectorAll(".nav-step").forEach(btn => {
+      const go = btn.getAttribute("data-go");
+      const done = !!map[go];
+      btn.classList.toggle("done", done);
+      const existing = btn.querySelector(".nav-check");
+      if (done && !existing) {
+        const icon = document.createElement("span");
+        icon.className = "nav-check";
+        icon.setAttribute("aria-label", "Completed");
+        icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>';
+        btn.appendChild(icon);
+      } else if (!done && existing) {
+        existing.remove();
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------
+     8. STAGE 1: BOOTSTRAP SAMPLING SVG
+     --------------------------------------------------------- */
+  function s1PosOriginal(idx) {
+    const col = idx % 6;
+    const row = Math.floor(idx / 6);
+    const x = 36 + col * 116;
+    const y = 46 + row * 64;
+    return { x, y, w: 102, h: 50, cx: x + 51, cy: y + 25 };
+  }
+
+  function s1PosSlot(slot) {
+    const col = slot % 6;
+    const row = Math.floor(slot / 6);
+    const x = 36 + col * 116;
+    const y = 248 + row * 64;
+    return { x, y, w: 102, h: 50, cx: x + 51, cy: y + 25 };
+  }
+
+  function renderStage1() {
+    renderChoiceGroup("s1q1", "s1Q1Choices", "s1Q1Feedback");
+    renderChoiceGroup("s1q2", "s1Q2Choices", "s1Q2Feedback");
+
+    const svg = document.getElementById("s1Svg");
+    svg.innerHTML = "";
+
+    // Labels
+    const t1 = createEl("text", { x: 36, y: 28, "font-size": 13, "font-weight": 700, fill: "#152232" }, svg);
+    t1.textContent = "Original sample (n = 12) — stays intact for every draw";
+
+    const t2 = createEl("text", { x: 36, y: 230, "font-size": 13, "font-weight": 700, fill: "#152232" }, svg);
+    t2.textContent = "Bootstrap sample tray (n = 12) — drawn with replacement";
+
+    // Divider with arrow hint
+    createEl("line", { x1: 36, y1: 190, x2: 724, y2: 190, stroke: "#d8e1ea", "stroke-dasharray": "5 5" }, svg);
+    const midLabel = createEl("text", { x: 380, y: 207, "text-anchor": "middle", "font-size": 11, fill: "#4b5d70" }, svg);
+    midLabel.textContent = state.s1Slots.length === 12
+      ? "Sample complete — click any patient card to inspect repeats and omissions"
+      : "Each draw copies one patient at random (1 in 12 chance) into the next open slot";
+
+    // Count occurrences in current bootstrap sample
+    const counts = new Array(N).fill(0);
+    state.s1Slots.forEach(idx => { counts[idx]++; });
+    const full = state.s1Slots.length === N;
+
+    // Animated arc behind cards
+    if (state.s1LastArc) {
+      const a = s1PosOriginal(state.s1LastArc.fromIdx);
+      const b = s1PosSlot(state.s1LastArc.toSlot);
+      const mx = (a.cx + b.cx) / 2;
+      const pathD = `M ${a.cx} ${a.y + a.h} C ${a.cx} ${a.y + a.h + 52}, ${mx} ${b.y - 52}, ${b.cx} ${b.y}`;
+      createEl("path", {
+        d: pathD, fill: "none", stroke: "#0f766e", "stroke-width": 2.4, "stroke-dasharray": "5 4", opacity: 0.78
+      }, svg);
+      const dot = createEl("circle", { r: 6, fill: "#0f766e" }, svg);
+      const anim = createEl("animateMotion", { dur: "0.42s", fill: "freeze", path: pathD }, dot);
+      if (anim.beginElement) {
+        try { anim.beginElement(); } catch (e) { /* safe fallback */ }
+      }
+    }
+
+    // Draw original 12 patient cards
+    DATA.forEach((p, idx) => {
+      const pos = s1PosOriginal(idx);
+      const c = counts[idx];
+      const isHL = state.s1HighlightIdx === idx;
+      let fill = "#ffffff";
+      let stroke = "#b6c5d4";
+      let sw = 1.4;
+      let opacity = 1;
+
+      if (isHL) {
+        fill = c >= 2 ? "#fffbeb" : "#eff6ff";
+        stroke = c >= 2 ? "#b45309" : "#1d4ed8";
+        sw = 2.6;
+      } else if (c >= 2) {
+        fill = "#fffbeb";
+        stroke = "#b45309";
+        sw = 1.8;
+      } else if (c === 1) {
+        fill = "#e6f5f3";
+        stroke = "#0f766e";
+        sw = 1.6;
+      } else if (full) {
+        fill = "#f4f6f9";
+        stroke = "#d0d9e3";
+        opacity = 0.62;
+      }
+
+      const g = createEl("g", {
+        transform: `translate(${pos.x},${pos.y})`,
+        style: "cursor:pointer",
+        opacity: opacity,
+        tabindex: "0",
+        role: "button",
+        "aria-label": `Patient ${p.id}, age ${p.age}, systolic BP ${p.sbp} mmHg, drawn ${c} times`
+      }, svg);
+
+      createEl("rect", { x: 0, y: 0, width: pos.w, height: pos.h, rx: 9, fill, stroke, "stroke-width": sw }, g);
+
+      const idTxt = createEl("text", { x: 10, y: 19, "font-size": 11, "font-weight": 700, fill: "#152232" }, g);
+      idTxt.textContent = p.id;
+      const ageTxt = createEl("text", { x: 92, y: 19, "text-anchor": "end", "font-size": 10, fill: "#64748b" }, g);
+      ageTxt.textContent = `${p.age}y`;
+
+      const sbpTxt = createEl("text", { x: 10, y: 39, "font-size": 13, "font-weight": 700, fill: "#0f766e" }, g);
+      sbpTxt.textContent = `${p.sbp} mmHg`;
+
+      // Count indicator glyph (never hue-only)
+      if (c > 0 || full) {
+        const badgeFill = c >= 2 ? "#b45309" : (c === 1 ? "#0f766e" : "#64748b");
+        createEl("rect", { x: 76, y: 28, width: 20, height: 16, rx: 4, fill: badgeFill }, g);
+        const bt = createEl("text", { x: 86, y: 40, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#fff" }, g);
+        bt.textContent = c === 0 ? "0" : `×${c}`;
+      }
+
+      const handlePick = () => {
+        state.s1HighlightIdx = state.s1HighlightIdx === idx ? null : idx;
+        renderStage1();
+      };
+      g.addEventListener("click", handlePick);
+      g.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handlePick(); }
+      });
+    });
+
+    // Draw 12 bootstrap sample slots
+    for (let slot = 0; slot < N; slot++) {
+      const pos = s1PosSlot(slot);
+      const pickedIdx = state.s1Slots[slot];
+      const g = createEl("g", { transform: `translate(${pos.x},${pos.y})` }, svg);
+
+      if (pickedIdx === undefined) {
+        createEl("rect", {
+          x: 0, y: 0, width: pos.w, height: pos.h, rx: 9,
+          fill: "#f8fafc", stroke: "#cbd5e1", "stroke-dasharray": "4 3"
+        }, g);
+        const st = createEl("text", { x: 51, y: 29, "text-anchor": "middle", "font-size": 11, fill: "#94a3b8" }, g);
+        st.textContent = `Slot ${slot + 1}`;
+      } else {
+        const p = DATA[pickedIdx];
+        const dup = counts[pickedIdx] >= 2;
+        const isHL = state.s1HighlightIdx === pickedIdx;
+        const fill = dup ? "#fffbeb" : "#e6f5f3";
+        const stroke = isHL ? "#1d4ed8" : (dup ? "#b45309" : "#0f766e");
+        const sw = isHL ? 2.6 : (dup ? 1.8 : 1.5);
+
+        g.style.cursor = "pointer";
+        createEl("rect", { x: 0, y: 0, width: pos.w, height: pos.h, rx: 9, fill, stroke, "stroke-width": sw }, g);
+
+        const idTxt = createEl("text", { x: 10, y: 19, "font-size": 11, "font-weight": 700, fill: "#152232" }, g);
+        idTxt.textContent = p.id;
+        if (dup) {
+          const dt = createEl("text", { x: 92, y: 19, "text-anchor": "end", "font-size": 10, "font-weight": 700, fill: "#b45309" }, g);
+          dt.textContent = "repeat";
+        } else {
+          const st = createEl("text", { x: 92, y: 19, "text-anchor": "end", "font-size": 10, fill: "#4b5d70" }, g);
+          st.textContent = `#${slot + 1}`;
+        }
+        const sbpTxt = createEl("text", { x: 10, y: 39, "font-size": 13, "font-weight": 700, fill: dup ? "#92400e" : "#0f766e" }, g);
+        sbpTxt.textContent = `${p.sbp} mmHg`;
+
+        g.addEventListener("click", () => {
+          state.s1HighlightIdx = state.s1HighlightIdx === pickedIdx ? null : pickedIdx;
+          renderStage1();
+        });
+      }
+    }
+
+    // Metrics
+    const filled = state.s1Slots.length;
+    const uniqueCount = counts.filter(c => c > 0).length;
+    const repeatSlots = filled - uniqueCount;
+    const bootMean = filled ? mean(state.s1Slots.map(i => DATA[i].sbp)) : NaN;
+
+    document.getElementById("s1FilledVal").textContent = `${filled} / 12`;
+    document.getElementById("s1UniqueVal").textContent = `${uniqueCount} / 12`;
+    document.getElementById("s1RepeatVal").textContent = String(repeatSlots);
+    document.getElementById("s1BootMeanVal").textContent = filled ? `${fmt(bootMean, 1)} mmHg` : "—";
+
+    const insp = document.getElementById("s1InspectNote");
+    if (state.s1HighlightIdx !== null) {
+      const p = DATA[state.s1HighlightIdx];
+      const c = counts[state.s1HighlightIdx];
+      insp.textContent = `Tracing ${p.id} (age ${p.age}, ${p.sbp} mmHg): drawn ${c} ${c === 1 ? "time" : "times"} in the current sample.`;
+    } else {
+      insp.textContent = "Selected patient trace: click a patient card to highlight duplicates and omissions.";
+    }
+
+    // Show quick check once 1 full sample drawn
+    document.getElementById("s1Q2Block").style.display = state.s1History.length >= 1 ? "block" : "none";
+
+    // History strip
+    document.getElementById("s1HistoryCount").textContent = String(state.s1History.length);
+    if (state.s1History.length) {
+      const avgU = mean(state.s1History.map(h => h.unique / N)) * 100;
+      document.getElementById("s1AvgUnique").textContent = `${fmt(avgU, 1)}%`;
+    } else {
+      document.getElementById("s1AvgUnique").textContent = "—";
+    }
+    renderS1History();
+    updateCompletion();
+  }
+
+  function renderS1History() {
+    const svg = document.getElementById("s1HistorySvg");
+    svg.innerHTML = "";
+    const minX = 115, maxX = 148;
+    const xOf = v => 30 + ((Math.max(minX, Math.min(maxX, v)) - minX) / (maxX - minX)) * 660;
+
+    createEl("line", { x1: 30, y1: 34, x2: 690, y2: 34, stroke: "#cbd5e1", "stroke-width": 1.2 }, svg);
+    [115, 120, 125, 130, 135, 140, 145].forEach(tick => {
+      const x = xOf(tick);
+      createEl("line", { x1: x, y1: 30, x2: x, y2: 38, stroke: "#94a3b8" }, svg);
+      const tx = createEl("text", { x, y: 54, "text-anchor": "middle", "font-size": 10, fill: "#64748b" }, svg);
+      tx.textContent = String(tick);
+    });
+
+    // Original mean vertical marker
+    const ox = xOf(ORIG_MEAN);
+    createEl("line", { x1: ox, y1: 8, x2: ox, y2: 36, stroke: "#1d4ed8", "stroke-width": 2, "stroke-dasharray": "3 2" }, svg);
+    const ol = createEl("text", { x: ox, y: 12, "text-anchor": "start", dx: 4, "font-size": 9.5, "font-weight": 700, fill: "#1d4ed8" }, svg);
+    ol.textContent = "Original 131.3";
+
+    const recent = state.s1History.slice(-15);
+    recent.forEach((h, i) => {
+      const x = xOf(h.mean);
+      const isLast = i === recent.length - 1;
+      createEl("circle", {
+        cx: x, cy: 26, r: isLast ? 6.2 : 4.6,
+        fill: isLast ? "#0f766e" : "#5fb3ac",
+        stroke: isLast ? "#ffffff" : "none",
+        "stroke-width": isLast ? 1.5 : 0
+      }, svg);
+    });
+  }
+
+  function s1DrawOne() {
+    if (state.s1Slots.length >= N) return;
+    const pick = Math.floor(Math.random() * N);
+    const slot = state.s1Slots.length;
+    state.s1Slots.push(pick);
+    state.s1LastArc = { fromIdx: pick, toSlot: slot };
+    if (state.s1Slots.length === N) {
+      const m = mean(state.s1Slots.map(i => DATA[i].sbp));
+      const u = new Set(state.s1Slots).size;
+      state.s1History.push({ mean: m, unique: u });
+    }
+    renderStage1();
+  }
+
+  function s1FillAll() {
+    if (state.s1Slots.length >= N) {
+      state.s1Slots = [];
+      state.s1LastArc = null;
+    }
+    while (state.s1Slots.length < N) {
+      state.s1Slots.push(Math.floor(Math.random() * N));
+    }
+    state.s1LastArc = null;
+    const m = mean(state.s1Slots.map(i => DATA[i].sbp));
+    const u = new Set(state.s1Slots).size;
+    state.s1History.push({ mean: m, unique: u });
+    renderStage1();
+  }
+
+  /* ---------------------------------------------------------
+     9. STAGE 2: R LOOP BUILDER & EXECUTION ANIMATOR
+     --------------------------------------------------------- */
+  function analyseLoop() {
+    const placed = state.s2Placed;
+    if (placed.some(id => id === null)) {
+      return { ready: false, msg: "Fill all 5 lines of the R loop before running it." };
+    }
+    const init = getTile(placed[0]);
+    const head = getTile(placed[1]);
+    const samp = getTile(placed[2]);
+    const store = getTile(placed[3]);
+    const close = getTile(placed[4]);
+
+    // Check structural slot order first
+    if (init.slot !== 0 || head.slot !== 1 || samp.slot !== 2 || store.slot !== 3 || close.slot !== 4) {
+      return {
+        ready: false,
+        msg: "Line order mismatch: Line 1 should prepare boot_means, Line 2 opens for (i in 1:B) {, Line 3 resamples, Line 4 stores the mean, and Line 5 closes with }."
+      };
+    }
+
+    const bugs = [];
+    if (!init.correct) bugs.push(init.bug);
+    if (!samp.correct) bugs.push(samp.bug);
+    if (!store.correct) bugs.push(store.bug);
+
+    return {
+      ready: true,
+      replace: samp.id === "samp_ok",
+      hasIndex: store.id !== "store_noidx",
+      useOrigMean: store.id === "store_orig",
+      allocOne: init.id === "init_bad",
+      bugs
+    };
+  }
+
+  function runSingleRStep(info) {
+    let drawn = [];
+    if (info.replace) {
+      for (let i = 0; i < N; i++) drawn.push(SBPS[Math.floor(Math.random() * N)]);
+    } else {
+      drawn = [...SBPS];
+      for (let i = drawn.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = drawn[i]; drawn[i] = drawn[j]; drawn[j] = t;
+      }
+    }
+    const val = info.useOrigMean ? ORIG_MEAN : mean(drawn);
+    state.s2IterCount++;
+    state.s2LastSample = drawn;
+
+    if (!info.hasIndex) {
+      state.s2OverwriteValue = val;
+      state.s2Results = [val];
+    } else if (info.allocOne && state.s2IterCount === 1) {
+      state.s2Results = [val];
+    } else {
+      state.s2Results.push(val);
+      if (state.s2Results.length > 100) state.s2Results.shift();
+    }
+  }
+
+  function renderStage2() {
+    renderChoiceGroup("s2q1", "s2Q1Choices", "s2Q1Feedback");
+
+    // Render 5 slots
+    const slotsEl = document.getElementById("s2Slots");
+    slotsEl.innerHTML = "";
+    const info = analyseLoop();
+
+    for (let i = 0; i < 5; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "r-slot";
+      const tile = state.s2Placed[i] ? getTile(state.s2Placed[i]) : null;
+      if (state.s2SelectedSlot === i) btn.classList.add("active-slot");
+      if (tile) {
+        btn.classList.add("filled");
+        if (state.s2IterCount > 0 && info.ready) {
+          btn.classList.add(tile.correct ? "ok" : "bug");
+        }
+      }
+
+      const codeSpan = document.createElement("span");
+      codeSpan.className = "r-slot-code";
+      codeSpan.textContent = tile ? tile.code : "(select a tile from the bank below)";
+
+      const lbl = document.createElement("span");
+      lbl.className = "r-slot-label";
+      lbl.textContent = SLOT_LABELS[i];
+
+      btn.appendChild(codeSpan);
+      btn.appendChild(lbl);
+      btn.addEventListener("click", () => {
+        state.s2SelectedSlot = i;
+        renderStage2();
+      });
+      slotsEl.appendChild(btn);
+    }
+
+    // Render code bank
+    const bankEl = document.getElementById("s2CodeBank");
+    bankEl.innerHTML = "";
+    R_BANK_ORDER.forEach(id => {
+      const tile = getTile(id);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "code-tile";
+      b.textContent = tile.code.trim();
+      const used = state.s2Placed.includes(id);
+      b.disabled = used;
+      b.addEventListener("click", () => {
+        state.s2Placed[state.s2SelectedSlot] = id;
+        // Advance to next empty slot
+        const nextEmpty = state.s2Placed.findIndex(v => v === null);
+        if (nextEmpty !== -1) state.s2SelectedSlot = nextEmpty;
+        state.s2IterCount = 0;
+        state.s2Results = [];
+        state.s2LastSample = [];
+        state.s2OverwriteValue = null;
+        renderStage2();
+      });
+      bankEl.appendChild(b);
+    });
+
+    // Run feedback
+    const fb = document.getElementById("s2RunFeedback");
+    fb.innerHTML = "";
+    if (state.s2IterCount > 0 && info.ready) {
+      const box = document.createElement("div");
+      box.className = "feedback-box " + (info.bugs.length === 0 ? "correct" : "wrong");
+      const title = document.createElement("p");
+      title.className = "feedback-title";
+      if (info.bugs.length === 0) {
+        title.textContent = "Working bootstrap loop";
+        const p = document.createElement("p");
+        p.textContent = "Every iteration draws 12 patients with replacement, calculates mean(boot_sample), and stores it in slot boot_means[i].";
+        box.appendChild(title); box.appendChild(p);
+      } else {
+        title.textContent = `Loop ran with ${info.bugs.length} ${info.bugs.length === 1 ? "bug" : "bugs"}`;
+        const p = document.createElement("p");
+        p.textContent = info.bugs.join(" ") + " Notice the effect in the visual output on the left.";
+        box.appendChild(title); box.appendChild(p);
+      }
+      fb.appendChild(box);
+    } else if (!info.ready && state.s2LastRunMode === "blocked") {
+      const box = document.createElement("div");
+      box.className = "feedback-box info";
+      const p = document.createElement("p");
+      p.textContent = info.msg;
+      box.appendChild(p);
+      fb.appendChild(box);
+    }
+
+    renderS2Svg(info);
+    updateCompletion();
+  }
+
+  function renderS2Svg(info) {
+    const svg = document.getElementById("s2Svg");
+    svg.innerHTML = "";
+
+    // Left panel: Code trace
+    createEl("text", { x: 24, y: 28, "font-size": 13, "font-weight": 700, fill: "#152232" }, svg).textContent = "Loop execution trace";
+    createEl("rect", { x: 24, y: 40, width: 344, height: 186, rx: 10, fill: "#f3f6f9", stroke: "#d8e1ea" }, svg);
+
+    for (let i = 0; i < 5; i++) {
+      const y = 66 + i * 32;
+      const isAct = state.s2ActiveLine === i;
+      if (isAct) {
+        createEl("rect", { x: 32, y: y - 18, width: 328, height: 26, rx: 6, fill: "#e6f5f3", stroke: "#0f766e" }, svg);
+        createEl("polygon", { points: `22,${y - 8} 30,${y - 4} 22,${y}`, fill: "#0f766e" }, svg);
+      }
+      const tile = state.s2Placed[i] ? getTile(state.s2Placed[i]) : null;
+      const t = createEl("text", {
+        x: 42, y: y, "font-family": "SFMono-Regular, Consolas, monospace", "font-size": 11,
+        fill: tile ? "#152232" : "#94a3b8"
+      }, svg);
+      const raw = tile ? tile.code : `Line ${i + 1}: [empty]`;
+      t.textContent = raw.length > 44 ? raw.slice(0, 41) + "..." : raw;
+    }
+
+    // Right panel: Memory slots boot_means[i]
+    createEl("text", { x: 392, y: 28, "font-size": 13, "font-weight": 700, fill: "#152232" }, svg).textContent = "Vector memory: boot_means";
+    createEl("rect", { x: 392, y: 40, width: 344, height: 186, rx: 10, fill: "#ffffff", stroke: "#d8e1ea" }, svg);
+
+    if (info.ready && !info.hasIndex && state.s2IterCount > 0) {
+      // Single overwritten cell warning
+      createEl("rect", { x: 432, y: 82, width: 264, height: 74, rx: 10, fill: "#fffbeb", stroke: "#b45309", "stroke-width": 2 }, svg);
+      const wt1 = createEl("text", { x: 564, y: 108, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#92400e" }, svg);
+      wt1.textContent = "Single cell overwritten (no [i])!";
+      const wt2 = createEl("text", { x: 564, y: 134, "text-anchor": "middle", "font-family": "SFMono-Regular, Consolas, monospace", "font-size": 15, "font-weight": 700, fill: "#152232" }, svg);
+      wt2.textContent = fmt(state.s2OverwriteValue, 2) + " mmHg";
+      const wt3 = createEl("text", { x: 564, y: 186, "text-anchor": "middle", "font-size": 11, fill: "#b91c1c" }, svg);
+      wt3.textContent = `${Math.max(0, state.s2IterCount - 1)} earlier bootstrap means lost!`;
+    } else {
+      // Grid of first 12 slots shown clearly
+      const note = createEl("text", { x: 408, y: 62, "font-size": 11, fill: "#4b5d70" }, svg);
+      note.textContent = (info.ready && info.allocOne)
+        ? "Only 1 slot pre-allocated (grows inefficiently / bad practice)"
+        : "First 12 slots of boot_means[1:100]";
+
+      for (let s = 0; s < 12; s++) {
+        const col = s % 4;
+        const row = Math.floor(s / 4);
+        const x = 408 + col * 80;
+        const y = 76 + row * 46;
+        const val = state.s2Results[s];
+        const hasVal = val !== undefined;
+        const isWarn = info.ready && info.allocOne && s === 0;
+        createEl("rect", {
+          x, y, width: 72, height: 38, rx: 7,
+          fill: isWarn ? "#fffbeb" : (hasVal ? "#e6f5f3" : "#f8fafc"),
+          stroke: isWarn ? "#b45309" : (hasVal ? "#0f766e" : "#cbd5e1"),
+          "stroke-dasharray": hasVal ? "" : "3 2"
+        }, svg);
+        const lbl = createEl("text", { x: x + 36, y: y + 14, "text-anchor": "middle", "font-size": 9.5, fill: "#64748b" }, svg);
+        lbl.textContent = `[${s + 1}]`;
+        const vt = createEl("text", { x: x + 36, y: y + 30, "text-anchor": "middle", "font-family": "SFMono-Regular, Consolas, monospace", "font-size": 11, "font-weight": 700, fill: hasVal ? "#152232" : "#94a3b8" }, svg);
+        vt.textContent = hasVal ? fmt(val, 1) : "0.0";
+      }
+    }
+
+    // Bottom strip: Resulting distribution of boot_means
+    createEl("text", { x: 24, y: 256, "font-size": 13, "font-weight": 700, fill: "#152232" }, svg).textContent = "Output strip: values stored in boot_means";
+    createEl("rect", { x: 24, y: 268, width: 712, height: 112, rx: 10, fill: "#ffffff", stroke: "#d8e1ea" }, svg);
+
+    const minX = 115, maxX = 148;
+    const xOf = v => 56 + ((Math.max(minX, Math.min(maxX, v)) - minX) / (maxX - minX)) * 648;
+
+    createEl("line", { x1: 56, y1: 350, x2: 704, y2: 350, stroke: "#cbd5e1", "stroke-width": 1.2 }, svg);
+    [115, 120, 125, 130, 135, 140, 145].forEach(tick => {
+      const x = xOf(tick);
+      createEl("line", { x1: x, y1: 346, x2: x, y2: 354, stroke: "#94a3b8" }, svg);
+      const tx = createEl("text", { x, y: 369, "text-anchor": "middle", "font-size": 10.5, fill: "#64748b" }, svg);
+      tx.textContent = String(tick);
+    });
+
+    const ox = xOf(ORIG_MEAN);
+    createEl("line", { x1: ox, y1: 278, x2: ox, y2: 350, stroke: "#1d4ed8", "stroke-width": 1.8, "stroke-dasharray": "4 3" }, svg);
+    createEl("text", { x: ox + 5, y: 288, "font-size": 10, "font-weight": 700, fill: "#1d4ed8" }, svg).textContent = "Original 131.3";
+
+    if (!state.s2Results.length) {
+      createEl("text", { x: 380, y: 318, "text-anchor": "middle", "font-size": 12, fill: "#64748b" }, svg).textContent = "Assemble the loop on the right and click Run 100 iterations.";
+    } else {
+      // Bin gently so dots stack neatly
+      const bins = {};
+      state.s2Results.forEach(v => {
+        const key = Math.round(v * 2) / 2;
+        if (!bins[key]) bins[key] = 0;
+        const row = bins[key]++;
+        const cx = xOf(key);
+        const cy = 342 - Math.min(row, 11) * 5.2;
+        const isBug = info.ready && info.bugs.length > 0;
+        createEl("circle", {
+          cx, cy, r: 3.4,
+          fill: isBug ? "#b45309" : "#0f766e",
+          opacity: 0.85
+        }, svg);
+      });
+    }
+
+    // Metrics
+    const res = state.s2Results;
+    const distinct = new Set(res.map(v => v.toFixed(3))).size;
+    document.getElementById("s2IterVal").textContent = String(state.s2IterCount);
+    document.getElementById("s2StoredVal").textContent = String(res.length);
+    document.getElementById("s2DistinctVal").textContent = String(distinct);
+    if (res.length) {
+      const mn = Math.min(...res);
+      const mx = Math.max(...res);
+      document.getElementById("s2SpreadVal").textContent = `${fmt(mn, 1)} – ${fmt(mx, 1)}`;
+    } else {
+      document.getElementById("s2SpreadVal").textContent = "—";
+    }
+  }
+
+  function s2RunStep() {
+    const info = analyseLoop();
+    if (!info.ready) {
+      state.s2LastRunMode = "blocked";
+      renderStage2();
+      return;
+    }
+    state.s2LastRunMode = "step";
+    runSingleRStep(info);
+    // Quick highlight pulse across loop lines
+    const seq = [0, 1, 2, 3, 4];
+    let k = 0;
+    if (state.s2StepTimer) clearInterval(state.s2StepTimer);
+    state.s2ActiveLine = seq[0];
+    renderStage2();
+    state.s2StepTimer = setInterval(() => {
+      k++;
+      if (k >= seq.length) {
+        clearInterval(state.s2StepTimer);
+        state.s2StepTimer = null;
+        state.s2ActiveLine = -1;
+      } else {
+        state.s2ActiveLine = seq[k];
+      }
+      renderStage2();
+    }, 110);
+  }
+
+  function s2Run100() {
+    const info = analyseLoop();
+    if (!info.ready) {
+      state.s2LastRunMode = "blocked";
+      renderStage2();
+      return;
+    }
+    state.s2LastRunMode = "batch";
+    for (let i = 0; i < 100; i++) runSingleRStep(info);
+    state.s2ActiveLine = -1;
+    renderStage2();
+  }
+
+  /* ---------------------------------------------------------
+     10. STAGE 3: BOOTSTRAP CONFIDENCE INTERVAL (Canvas HiDPI)
+     --------------------------------------------------------- */
+  const S3_MIN = 112;
+  const S3_MAX = 150;
+  const S3_BINS = 38; // 1 mmHg per bin
+
+  function s3QueueResamples(count) {
+    state.s3AnimQueue += count;
+    if (!state.s3AnimFrame) s3Tick();
+  }
+
+  function s3Tick() {
+    const batch = state.s3AnimQueue > 250 ? 28 : (state.s3AnimQueue > 40 ? 12 : Math.min(state.s3AnimQueue, 4));
+    for (let i = 0; i < batch; i++) {
+      const m = oneBootstrapMean();
+      state.s3Means.push(m);
+      if (state.s3FallingDots.length < 30) {
+        state.s3FallingDots.push({ val: m, y: 18, vy: 0 });
+      }
+    }
+    state.s3AnimQueue = Math.max(0, state.s3AnimQueue - batch);
+
+    // Move falling dots
+    for (let i = state.s3FallingDots.length - 1; i >= 0; i--) {
+      const d = state.s3FallingDots[i];
+      d.vy += 1.9;
+      d.y += d.vy;
+      if (d.y > 270) state.s3FallingDots.splice(i, 1);
+    }
+
+    drawS3Canvas();
+    updateS3Metrics();
+
+    if (state.s3AnimQueue > 0 || state.s3FallingDots.length > 0) {
+      state.s3AnimFrame = requestAnimationFrame(s3Tick);
+    } else {
+      state.s3AnimFrame = null;
+      updateCompletion();
+    }
+  }
+
+  function drawS3Canvas() {
+    const canvas = document.getElementById("s3Canvas");
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(320, rect.width || 760);
+    const cssH = 330;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padL = 44, padR = 24, padT = 32, padB = 46;
+    const plotW = cssW - padL - padR;
+    const plotH = cssH - padT - padB;
+    const baseY = padT + plotH;
+    const xOf = v => padL + ((v - S3_MIN) / (S3_MAX - S3_MIN)) * plotW;
+
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.fillStyle = "#fafcfe";
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // Compute histogram
+    const counts = new Array(S3_BINS).fill(0);
+    state.s3Means.forEach(m => {
+      const idx = Math.floor(m - S3_MIN);
+      if (idx >= 0 && idx < S3_BINS) counts[idx]++;
+    });
+    const maxC = Math.max(8, ...counts);
+
+    // Percentile bounds
+    const hasCI = state.s3Means.length >= 20;
+    let lo = NaN, hi = NaN;
+    const alpha = 1 - state.s3Level;
+    if (hasCI) {
+      const sorted = [...state.s3Means].sort((a, b) => a - b);
+      lo = quantile(sorted, alpha / 2);
+      hi = quantile(sorted, 1 - alpha / 2);
+
+      // Shaded CI region
+      const xLo = xOf(lo);
+      const xHi = xOf(hi);
+      ctx.fillStyle = "rgba(15, 118, 110, 0.08)";
+      ctx.fillRect(xLo, padT, xHi - xLo, plotH);
+    }
+
+    // Subtle horizontal gridlines
+    ctx.strokeStyle = "#e8eef4";
+    ctx.lineWidth = 1;
+    for (let g = 1; g <= 4; g++) {
+      const gy = baseY - (plotH * g) / 4;
+      ctx.beginPath();
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(cssW - padR, gy);
+      ctx.stroke();
+    }
+
+    // Bars
+    const binW = plotW / S3_BINS;
+    for (let i = 0; i < S3_BINS; i++) {
+      if (counts[i] === 0) continue;
+      const barH = (counts[i] / maxC) * (plotH - 12);
+      const bx = padL + i * binW + 1;
+      const bw = Math.max(2, binW - 2);
+      const by = baseY - barH;
+      const mid = S3_MIN + i + 0.5;
+      const inside = !hasCI || (mid >= lo && mid <= hi);
+
+      if (state.s3HoverBin === i) {
+        ctx.fillStyle = "#1d4ed8";
+      } else if (inside) {
+        ctx.fillStyle = "#0f766e";
+      } else {
+        ctx.fillStyle = "#cbd5e1";
+      }
+      ctx.fillRect(bx, by, bw, barH);
+    }
+
+    // Falling dots animation
+    state.s3FallingDots.forEach(d => {
+      ctx.beginPath();
+      ctx.arc(xOf(Math.max(S3_MIN, Math.min(S3_MAX, d.val))), d.y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#0f766e";
+      ctx.fill();
+    });
+
+    // Empty hint
+    if (state.s3Means.length === 0) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "13px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "center";
+      ctx.fillText("Click Run to 1,000 (or +50) to build the bootstrap distribution", padL + plotW / 2, padT + plotH / 2);
+    }
+
+    // Axes
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, baseY);
+    ctx.lineTo(cssW - padR, baseY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#4b5d70";
+    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "center";
+    for (let v = 115; v <= 145; v += 5) {
+      const tx = xOf(v);
+      ctx.beginPath();
+      ctx.moveTo(tx, baseY);
+      ctx.lineTo(tx, baseY + 5);
+      ctx.stroke();
+      ctx.fillText(String(v), tx, baseY + 19);
+    }
+    ctx.fillText("Bootstrap sample mean systolic BP (mmHg)", padL + plotW / 2, cssH - 8);
+
+    // Original sample mean marker
+    const ox = xOf(ORIG_MEAN);
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = "#1d4ed8";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(ox, padT + 4);
+    ctx.lineTo(ox, baseY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Percentile cut-off markers
+    if (hasCI) {
+      [lo, hi].forEach((val, idx) => {
+        const cx = xOf(val);
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx, padT);
+        ctx.lineTo(cx, baseY);
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f766e";
+        ctx.font = "bold 11px " + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = idx === 0 ? "right" : "left";
+        const pct = idx === 0 ? fmt((alpha / 2) * 100, 1) + "%" : fmt((1 - alpha / 2) * 100, 1) + "%";
+        ctx.fillText(`${pct}: ${fmt(val, 1)}`, idx === 0 ? cx - 6 : cx + 6, padT + 14);
+      });
+
+      // Top CI bracket bar
+      const xLo = xOf(lo), xHi = xOf(hi);
+      ctx.strokeStyle = "#0f766e";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(xLo, padT + 22);
+      ctx.lineTo(xHi, padT + 22);
+      ctx.stroke();
+    }
+
+    // Optional classical t-interval overlay
+    if (state.s3ShowClassic) {
+      const tCrit = T_CRIT_DF11[state.s3Level.toFixed(2)] || 2.201;
+      const cLo = ORIG_MEAN - tCrit * ORIG_SE;
+      const cHi = ORIG_MEAN + tCrit * ORIG_SE;
+      const cy = padT + 38;
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(xOf(cLo), cy);
+      ctx.lineTo(xOf(cHi), cy);
+      ctx.moveTo(xOf(cLo), cy - 5);
+      ctx.lineTo(xOf(cLo), cy + 5);
+      ctx.moveTo(xOf(cHi), cy - 5);
+      ctx.lineTo(xOf(cHi), cy + 5);
+      ctx.stroke();
+
+      ctx.fillStyle = "#b45309";
+      ctx.font = "bold 10.5px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "center";
+      ctx.fillText(`Classical t-CI: [${fmt(cLo, 1)}, ${fmt(cHi, 1)}]`, xOf((cLo + cHi) / 2), cy - 8);
+    }
+
+    // Axis label left
+    ctx.save();
+    ctx.translate(14, padT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "center";
+    ctx.fillText("Count", 0, 0);
+    ctx.restore();
+  }
+
+  function updateS3Metrics() {
+    const B = state.s3Means.length;
+    const pctLabel = Math.round(state.s3Level * 100);
+    const alpha = 1 - state.s3Level;
+    document.getElementById("s3BVal").textContent = String(B);
+    document.getElementById("s3CiLabel").textContent = `${pctLabel}% percentile CI`;
+    document.getElementById("s3FormulaText").textContent =
+      `Cut-offs: quantile(boot_means, c(${(alpha / 2).toFixed(3)}, ${(1 - alpha / 2).toFixed(3)}))`;
+
+    if (B === 0) {
+      document.getElementById("s3MeanVal").textContent = "—";
+      document.getElementById("s3SeVal").textContent = "—";
+      document.getElementById("s3CiVal").textContent = "—";
+      document.getElementById("s3WidthVal").textContent = "—";
+      return;
+    }
+
+    const m = mean(state.s3Means);
+    const se = sampleSd(state.s3Means);
+    document.getElementById("s3MeanVal").textContent = `${fmt(m, 1)} mmHg`;
+    document.getElementById("s3SeVal").textContent = B >= 2 ? `${fmt(se, 2)} mmHg` : "—";
+
+    if (B >= 20) {
+      const sorted = [...state.s3Means].sort((a, b) => a - b);
+      const lo = quantile(sorted, alpha / 2);
+      const hi = quantile(sorted, 1 - alpha / 2);
+      document.getElementById("s3CiVal").textContent = `[${fmt(lo, 1)}, ${fmt(hi, 1)}]`;
+      document.getElementById("s3WidthVal").textContent = `${fmt(hi - lo, 1)} mmHg`;
+    } else {
+      document.getElementById("s3CiVal").textContent = "Need ≥ 20";
+      document.getElementById("s3WidthVal").textContent = "—";
+    }
+  }
+
+  function renderStage3() {
+    renderChoiceGroup("s3q1", "s3Q1Choices", "s3Q1Feedback");
+    renderChoiceGroup("s3q2", "s3Q2Choices", "s3Q2Feedback");
+    document.querySelectorAll("#screen-3 .seg-btn").forEach(btn => {
+      btn.classList.toggle("active", parseFloat(btn.getAttribute("data-level")) === state.s3Level);
+    });
+    document.getElementById("s3ShowClassic").checked = state.s3ShowClassic;
+    drawS3Canvas();
+    updateS3Metrics();
+    updateCompletion();
+  }
+
+  /* ---------------------------------------------------------
+     11. STAGE 4: 4-FOLD CROSS-VALIDATION
+     --------------------------------------------------------- */
+  function computeFoldStats(deg) {
+    const res = [];
+    for (let f = 0; f < 4; f++) {
+      const train = DATA.filter((_, i) => state.s4FoldAssign[i] !== f);
+      const val = DATA.filter((_, i) => state.s4FoldAssign[i] === f);
+      const fn = fitPoly(train, deg);
+      res.push({
+        fold: f,
+        fn,
+        trainRMSE: calcRMSE(train, fn),
+        valRMSE: calcRMSE(val, fn)
+      });
+    }
+    return {
+      folds: res,
+      avgTrain: mean(res.map(r => r.trainRMSE)),
+      avgVal: mean(res.map(r => r.valRMSE))
+    };
+  }
+
+  function drawShape(parent, shape, cx, cy, r, fill, stroke, sw) {
+    if (shape === "circle") {
+      createEl("circle", { cx, cy, r, fill, stroke, "stroke-width": sw }, parent);
+    } else if (shape === "square") {
+      createEl("rect", { x: cx - r, y: cy - r, width: r * 2, height: r * 2, rx: 1.5, fill, stroke, "stroke-width": sw }, parent);
+    } else if (shape === "triangle") {
+      const pts = `${cx},${cy - r - 1.5} ${cx - r - 1},${cy + r} ${cx + r + 1},${cy + r}`;
+      createEl("polygon", { points: pts, fill, stroke, "stroke-width": sw }, parent);
+    } else {
+      const d = r + 1.5;
+      const pts = `${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`;
+      createEl("polygon", { points: pts, fill, stroke, "stroke-width": sw }, parent);
+    }
+  }
+
+  function renderStage4() {
+    renderChoiceGroup("s4q1", "s4Q1Choices", "s4Q1Feedback");
+    renderChoiceGroup("s4q2", "s4Q2Choices", "s4Q2Feedback");
+
+    document.querySelectorAll("#screen-4 .seg-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-model") === state.s4ModelView);
+    });
+    document.getElementById("s4DegreeSlider").value = String(state.s4Degree);
+    document.getElementById("s4DegreeLabel").textContent = `Degree ${state.s4Degree}`;
+    document.getElementById("s4ShowResiduals").checked = state.s4ShowResiduals;
+
+    const linStats = computeFoldStats(1);
+    const flexStats = computeFoldStats(state.s4Degree);
+    const activeF = state.s4ActiveFold;
+
+    // Main scatter SVG
+    const svg = document.getElementById("s4Svg");
+    svg.innerHTML = "";
+    const padL = 56, padR = 26, padT = 26, padB = 46;
+    const W = 760, H = 355;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const minAge = 20, maxAge = 78;
+    const minY = 98, maxY = 166;
+    const xOf = a => padL + ((a - minAge) / (maxAge - minAge)) * plotW;
+    const yOf = s => padT + plotH - ((Math.max(minY - 6, Math.min(maxY + 6, s)) - minY) / (maxY - minY)) * plotH;
+
+    // Clip path for curves
+    const defs = createEl("defs", {}, svg);
+    const cp = createEl("clipPath", { id: "s4PlotClip" }, defs);
+    createEl("rect", { x: padL, y: padT, width: plotW, height: plotH }, cp);
+
+    // Gridlines
+    for (let y = 100; y <= 160; y += 10) {
+      const py = yOf(y);
+      createEl("line", { x1: padL, y1: py, x2: W - padR, y2: py, stroke: "#e6edf4" }, svg);
+      const tx = createEl("text", { x: padL - 10, y: py + 4, "text-anchor": "end", "font-size": 11, fill: "#64748b" }, svg);
+      tx.textContent = String(y);
+    }
+    for (let x = 20; x <= 75; x += 10) {
+      const px = xOf(x);
+      createEl("line", { x1: px, y1: padT, x2: px, y2: padT + plotH, stroke: "#eef3f8" }, svg);
+      const tx = createEl("text", { x: px, y: padT + plotH + 18, "text-anchor": "middle", "font-size": 11, fill: "#64748b" }, svg);
+      tx.textContent = String(x);
+    }
+
+    // Axes frame
+    createEl("line", { x1: padL, y1: padT, x2: padL, y2: padT + plotH, stroke: "#94a3b8", "stroke-width": 1.2 }, svg);
+    createEl("line", { x1: padL, y1: padT + plotH, x2: W - padR, y2: padT + plotH, stroke: "#94a3b8", "stroke-width": 1.2 }, svg);
+
+    createEl("text", { x: padL + plotW / 2, y: H - 10, "text-anchor": "middle", "font-size": 11.5, fill: "#4b5d70" }, svg).textContent = "Patient age (years)";
+    const yLbl = createEl("text", { x: 16, y: padT + plotH / 2, "text-anchor": "middle", "font-size": 11.5, fill: "#4b5d70", transform: `rotate(-90 16 ${padT + plotH / 2})` }, svg);
+    yLbl.textContent = "Systolic BP (mmHg)";
+
+    // Plot fitted curves (clipped)
+    const curveLayer = createEl("g", { "clip-path": "url(#s4PlotClip)" }, svg);
+    if (state.s4ModelView === "both" || state.s4ModelView === "linear") {
+      const fn = linStats.folds[activeF].fn;
+      let d = "";
+      for (let a = 22; a <= 76; a += 1) {
+        d += (a === 22 ? "M" : "L") + `${xOf(a).toFixed(1)},${yOf(fn(a)).toFixed(1)} `;
+      }
+      createEl("path", { d, fill: "none", stroke: "#0f766e", "stroke-width": 2.6 }, curveLayer);
+    }
+    if (state.s4ModelView === "both" || state.s4ModelView === "complex") {
+      const fn = flexStats.folds[activeF].fn;
+      let d = "";
+      for (let a = 22; a <= 76; a += 0.5) {
+        d += (a === 22 ? "M" : "L") + `${xOf(a).toFixed(1)},${yOf(fn(a)).toFixed(1)} `;
+      }
+      createEl("path", { d, fill: "none", stroke: "#b45309", "stroke-width": 2.4, "stroke-dasharray": "6 4" }, curveLayer);
+    }
+
+    // Residual lines for held-out validation points
+    const valPts = DATA.filter((_, i) => state.s4FoldAssign[i] === activeF);
+    if (state.s4ShowResiduals) {
+      valPts.forEach(p => {
+        const px = xOf(p.age);
+        const py = yOf(p.sbp);
+        if (state.s4ModelView === "linear" || state.s4ModelView === "both") {
+          const pred = linStats.folds[activeF].fn(p.age);
+          createEl("line", { x1: px - 2, y1: py, x2: px - 2, y2: yOf(pred), stroke: "#0f766e", "stroke-width": 2, opacity: 0.7 }, svg);
+        }
+        if (state.s4ModelView === "complex" || state.s4ModelView === "both") {
+          const pred = flexStats.folds[activeF].fn(p.age);
+          createEl("line", { x1: px + 2, y1: py, x2: px + 2, y2: yOf(pred), stroke: "#b45309", "stroke-width": 2, "stroke-dasharray": "3 2", opacity: 0.85 }, svg);
+          const diff = Math.abs(p.sbp - pred);
+          if (diff >= 5) {
+            const lbl = createEl("text", { x: px + 8, y: (py + yOf(pred)) / 2 + 3, "font-size": 10, "font-weight": 700, fill: "#b45309" }, svg);
+            lbl.textContent = `${fmt(diff, 1)}`;
+          }
+        }
+      });
+    }
+
+    // Data points
+    DATA.forEach((p, idx) => {
+      const f = state.s4FoldAssign[idx];
+      const meta = FOLD_META[f];
+      const isVal = f === activeF;
+      const cx = xOf(p.age);
+      const cy = yOf(p.sbp);
+
+      if (isVal) {
+        // Soft halo ring for held-out validation point
+        createEl("circle", { cx, cy, r: 12, fill: "rgba(29, 78, 216, 0.12)", stroke: "#1d4ed8", "stroke-width": 1.6 }, svg);
+        drawShape(svg, meta.shape, cx, cy, 6.2, meta.colour, "#ffffff", 1.6);
+        const tag = createEl("text", { x: cx, y: cy - 16, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#1d4ed8" }, svg);
+        tag.textContent = `${p.id} (val)`;
+      } else {
+        drawShape(svg, meta.shape, cx, cy, 5, "#ffffff", meta.colour, 2);
+      }
+    });
+
+    // Simple legend top-left inside plot
+    createEl("line", { x1: padL + 12, y1: padT + 14, x2: padL + 36, y2: padT + 14, stroke: "#0f766e", "stroke-width": 2.6 }, svg);
+    createEl("text", { x: padL + 42, y: padT + 18, "font-size": 11, "font-weight": 600, fill: "#152232" }, svg).textContent = "Linear (Degree 1)";
+    createEl("line", { x1: padL + 160, y1: padT + 14, x2: padL + 184, y2: padT + 14, stroke: "#b45309", "stroke-width": 2.4, "stroke-dasharray": "6 4" }, svg);
+    createEl("text", { x: padL + 190, y: padT + 18, "font-size": 11, "font-weight": 600, fill: "#152232" }, svg).textContent = `Flexible (Degree ${state.s4Degree})`;
+
+    // Fold selector cards
+    const strip = document.getElementById("s4FoldStrip");
+    strip.innerHTML = "";
+    FOLD_META.forEach((meta, f) => {
+      const ids = DATA.filter((_, i) => state.s4FoldAssign[i] === f).map(d => d.id).join(", ");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fold-card" + (activeF === f ? " active" : "");
+      b.innerHTML = `
+        <div class="fold-card-title">
+          <span><span style="color:${meta.colour}">${meta.symbol}</span> ${meta.name}</span>
+          <span style="font-size:0.72rem;color:${activeF === f ? "#1d4ed8" : "#64748b"}">${activeF === f ? "Validation" : "Training"}</span>
+        </div>
+        <div class="fold-card-sub">${ids}</div>
+      `;
+      b.addEventListener("click", () => {
+        state.s4ActiveFold = f;
+        renderStage4();
+      });
+      strip.appendChild(b);
+    });
+
+    // Results table
+    const tbody = document.getElementById("s4TableBody");
+    tbody.innerHTML = "";
+    const flexLabel = state.s4Degree === 5 ? "Deg 5" : `Deg ${state.s4Degree}`;
+    const ths = document.querySelectorAll("#screen-4 thead th");
+    if (ths.length === 5) {
+      ths[3].textContent = `${flexLabel} train RMSE`;
+      ths[4].textContent = `${flexLabel} val RMSE`;
+    }
+
+    for (let f = 0; f < 4; f++) {
+      const tr = document.createElement("tr");
+      if (f === activeF) tr.className = "active-row";
+      tr.innerHTML = `
+        <td>${FOLD_META[f].symbol} Fold ${f + 1}</td>
+        <td>${fmt(linStats.folds[f].trainRMSE, 2)}</td>
+        <td>${fmt(linStats.folds[f].valRMSE, 2)}</td>
+        <td>${fmt(flexStats.folds[f].trainRMSE, 2)}</td>
+        <td>${fmt(flexStats.folds[f].valRMSE, 2)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+    const avgTr = document.createElement("tr");
+    avgTr.className = "avg-row";
+    avgTr.innerHTML = `
+      <td>Average (4 folds)</td>
+      <td>${fmt(linStats.avgTrain, 2)}</td>
+      <td>${fmt(linStats.avgVal, 2)}</td>
+      <td>${fmt(flexStats.avgTrain, 2)}</td>
+      <td>${fmt(flexStats.avgVal, 2)}</td>
+    `;
+    tbody.appendChild(avgTr);
+
+    // Draw mini Bias-Variance / Complexity curve
+    renderS4ComplexityCurve();
+    updateCompletion();
+  }
+
+  function renderS4ComplexityCurve() {
+    const svg = document.getElementById("s4CurveSvg");
+    svg.innerHTML = "";
+    const pts = [];
+    let maxR = 12;
+    for (let d = 1; d <= 5; d++) {
+      const st = computeFoldStats(d);
+      pts.push({ d, tr: st.avgTrain, va: st.avgVal });
+      if (st.avgVal > maxR) maxR = st.avgVal;
+    }
+    maxR = Math.ceil(maxR / 4) * 4;
+
+    const padL = 42, padR = 18, padT = 18, padB = 34;
+    const W = 360, H = 170;
+    const xOf = d => padL + ((d - 1) / 4) * (W - padL - padR);
+    const yOf = r => padT + (H - padT - padB) * (1 - Math.min(r, maxR) / maxR);
+
+    createEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "#cbd5e1" }, svg);
+    createEl("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: "#cbd5e1" }, svg);
+
+    [0, Math.round(maxR / 2), maxR].forEach(val => {
+      const y = yOf(val);
+      createEl("text", { x: padL - 6, y: y + 3, "text-anchor": "end", "font-size": 9.5, fill: "#64748b" }, svg).textContent = String(val);
+    });
+
+    for (let d = 1; d <= 5; d++) {
+      createEl("text", { x: xOf(d), y: H - padB + 15, "text-anchor": "middle", "font-size": 10, fill: "#4b5d70" }, svg).textContent = `D${d}`;
+    }
+    createEl("text", { x: (padL + W - padR) / 2, y: H - 5, "text-anchor": "middle", "font-size": 9.5, fill: "#64748b" }, svg).textContent = "Polynomial degree (RMSE in mmHg)";
+
+    const dTr = pts.map((p, i) => (i === 0 ? "M" : "L") + `${xOf(p.d)},${yOf(p.tr)}`).join(" ");
+    const dVa = pts.map((p, i) => (i === 0 ? "M" : "L") + `${xOf(p.d)},${yOf(p.va)}`).join(" ");
+
+    createEl("path", { d: dTr, fill: "none", stroke: "#0f766e", "stroke-width": 2.2 }, svg);
+    createEl("path", { d: dVa, fill: "none", stroke: "#b45309", "stroke-width": 2.2, "stroke-dasharray": "5 3" }, svg);
+
+    pts.forEach(p => {
+      const isAct = p.d === state.s4Degree;
+      createEl("circle", { cx: xOf(p.d), cy: yOf(p.tr), r: isAct ? 4.8 : 3.2, fill: "#0f766e" }, svg);
+      createEl("circle", { cx: xOf(p.d), cy: yOf(p.va), r: isAct ? 4.8 : 3.2, fill: "#b45309" }, svg);
+    });
+
+    // Inline legend
+    createEl("text", { x: padL + 8, y: padT + 10, "font-size": 9.5, "font-weight": 700, fill: "#0f766e" }, svg).textContent = "● Train RMSE";
+    createEl("text", { x: padL + 84, y: padT + 10, "font-size": 9.5, "font-weight": 700, fill: "#b45309" }, svg).textContent = "● 4-Fold Val RMSE";
+  }
+
+  /* ---------------------------------------------------------
+     12. SUMMARY & MODALS
+     --------------------------------------------------------- */
+  function renderSummary() {
+    updateCompletion();
+    const list = document.getElementById("summaryChecklist");
+    list.innerHTML = "";
+    const items = [
+      { key: "s1", label: "1. Bootstrap sampling", go: "1" },
+      { key: "s2", label: "2. Building a bootstrap loop in R", go: "2" },
+      { key: "s3", label: "3. Bootstrap confidence interval", go: "3" },
+      { key: "s4", label: "4. 4-fold cross-validation", go: "4" }
+    ];
+    items.forEach(item => {
+      const done = state.completed[item.key];
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span><strong>${done ? "✓" : "○"}</strong> ${item.label}</span>
+        <button type="button" class="btn-ghost" data-go="${item.go}" style="min-height:34px;padding:4px 10px;font-size:0.84rem;">
+          ${done ? "Review" : "Open"}
+        </button>
+      `;
+      li.querySelector("button").addEventListener("click", () => showScreen(item.go));
+      list.appendChild(li);
+    });
+  }
+
+  let lastFocusedEl = null;
+  function openModal(id) {
+    lastFocusedEl = document.activeElement;
+    const m = document.getElementById(id);
+    m.classList.add("open");
+    const closeBtn = m.querySelector(".close-btn");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") lastFocusedEl.focus();
+  }
+
+  function populateStaticModals() {
+    const gl = document.getElementById("glossaryList");
+    gl.innerHTML = "";
+    GLOSSARY_TERMS.forEach(([term, def]) => {
+      const wrap = document.createElement("div");
+      wrap.className = "glossary-item";
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.textContent = def;
+      wrap.appendChild(dt);
+      wrap.appendChild(dd);
+      gl.appendChild(wrap);
+    });
+
+    const dtb = document.getElementById("datasetTableBody");
+    dtb.innerHTML = "";
+    DATA.forEach((p, idx) => {
+      const f = idx % 4;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="mono">${p.id}</td>
+        <td>${p.age}</td>
+        <td>${p.sbp}</td>
+        <td><span style="color:${FOLD_META[f].colour}">${FOLD_META[f].symbol}</span> Fold ${f + 1}</td>
+      `;
+      dtb.appendChild(tr);
+    });
+  }
+
+  /* ---------------------------------------------------------
+     13. EVENT WIRING & INIT
+     --------------------------------------------------------- */
+  function wireEvents() {
+    document.getElementById("btnHome").addEventListener("click", () => showScreen("start"));
+    document.getElementById("btnStart").addEventListener("click", () => showScreen("1"));
+    document.getElementById("btnStartData").addEventListener("click", () => openModal("datasetModal"));
+    document.getElementById("btnHelp").addEventListener("click", () => openModal("helpModal"));
+    document.getElementById("btnGlossary").addEventListener("click", () => openModal("glossaryModal"));
+
+    const doReset = () => {
+      if (state.s2StepTimer) clearInterval(state.s2StepTimer);
+      if (state.s4StepTimer) clearInterval(state.s4StepTimer);
+      if (state.s3AnimFrame) cancelAnimationFrame(state.s3AnimFrame);
+      state = freshState();
+      updateCompletion();
+      showScreen("start");
+    };
+    document.getElementById("btnReset").addEventListener("click", doReset);
+    document.getElementById("btnSummaryRestart").addEventListener("click", doReset);
+
+    document.querySelectorAll("[data-go]").forEach(btn => {
+      btn.addEventListener("click", () => showScreen(btn.getAttribute("data-go")));
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(bd => {
+      bd.addEventListener("click", e => {
+        if (e.target === bd) closeModal(bd.id);
+      });
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach(m => closeModal(m.id));
+      }
+    });
+
+    // Stage 1 controls
+    document.getElementById("s1DrawOne").addEventListener("click", s1DrawOne);
+    document.getElementById("s1FillAll").addEventListener("click", s1FillAll);
+    document.getElementById("s1NewSample").addEventListener("click", () => {
+      state.s1Slots = [];
+      state.s1LastArc = null;
+      state.s1HighlightIdx = null;
+      renderStage1();
+    });
+
+    // Stage 2 controls
+    document.getElementById("s2StepOnce").addEventListener("click", s2RunStep);
+    document.getElementById("s2Run100").addEventListener("click", s2Run100);
+    document.getElementById("s2ClearOutput").addEventListener("click", () => {
+      state.s2IterCount = 0;
+      state.s2Results = [];
+      state.s2OverwriteValue = null;
+      state.s2LastSample = [];
+      state.s2ActiveLine = -1;
+      renderStage2();
+    });
+    document.getElementById("s2ClearSlots").addEventListener("click", () => {
+      state.s2Placed = [null, null, null, null, null];
+      state.s2SelectedSlot = 0;
+      state.s2IterCount = 0;
+      state.s2Results = [];
+      state.s2OverwriteValue = null;
+      state.s2LastRunMode = null;
+      renderStage2();
+    });
+
+    // Stage 3 controls
+    document.getElementById("s3Add1").addEventListener("click", () => s3QueueResamples(1));
+    document.getElementById("s3Add50").addEventListener("click", () => s3QueueResamples(50));
+    document.getElementById("s3Add200").addEventListener("click", () => s3QueueResamples(200));
+    document.getElementById("s3Run1000").addEventListener("click", () => {
+      if (state.s3Means.length >= 1000) {
+        state.s3Means = [];
+        state.s3AnimQueue = 0;
+        s3QueueResamples(1000);
+      } else {
+        const need = 1000 - state.s3Means.length - state.s3AnimQueue;
+        if (need > 0) s3QueueResamples(need);
+      }
+    });
+    document.getElementById("s3ClearDist").addEventListener("click", () => {
+      if (state.s3AnimFrame) { cancelAnimationFrame(state.s3AnimFrame); state.s3AnimFrame = null; }
+      state.s3AnimQueue = 0;
+      state.s3FallingDots = [];
+      state.s3Means = [];
+      renderStage3();
+    });
+    document.querySelectorAll("#screen-3 .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.s3Level = parseFloat(btn.getAttribute("data-level"));
+        renderStage3();
+      });
+    });
+    document.getElementById("s3ShowClassic").addEventListener("change", e => {
+      state.s3ShowClassic = e.target.checked;
+      drawS3Canvas();
+    });
+
+    // Canvas hover tooltip
+    const s3Canvas = document.getElementById("s3Canvas");
+    const s3Tip = document.getElementById("s3Tooltip");
+    s3Canvas.addEventListener("mousemove", e => {
+      if (!state.s3Means.length) { s3Tip.classList.remove("visible"); return; }
+      const rect = s3Canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const padL = 44, padR = 24;
+      const plotW = rect.width - padL - padR;
+      const frac = (mx - padL) / plotW;
+      if (frac < 0 || frac > 1) {
+        state.s3HoverBin = null;
+        s3Tip.classList.remove("visible");
+        drawS3Canvas();
+        return;
+      }
+      const bin = Math.min(S3_BINS - 1, Math.max(0, Math.floor(frac * S3_BINS)));
+      state.s3HoverBin = bin;
+      const loV = S3_MIN + bin;
+      const hiV = loV + 1;
+      const cnt = state.s3Means.filter(v => v >= loV && v < hiV).length;
+      const below = state.s3Means.filter(v => v < loV + 0.5).length;
+      const pct = (below / state.s3Means.length) * 100;
+      s3Tip.textContent = `${loV}–${hiV} mmHg · ${cnt} resamples · ~${fmt(pct, 1)}th percentile`;
+      s3Tip.style.left = Math.max(90, Math.min(rect.width - 90, mx)) + "px";
+      s3Tip.style.top = Math.max(46, e.clientY - rect.top) + "px";
+      s3Tip.classList.add("visible");
+      drawS3Canvas();
+    });
+    s3Canvas.addEventListener("mouseleave", () => {
+      state.s3HoverBin = null;
+      s3Tip.classList.remove("visible");
+      drawS3Canvas();
+    });
+
+    // Stage 4 controls
+    document.querySelectorAll("#screen-4 .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.s4ModelView = btn.getAttribute("data-model");
+        renderStage4();
+      });
+    });
+    document.getElementById("s4ShowResiduals").addEventListener("change", e => {
+      state.s4ShowResiduals = e.target.checked;
+      renderStage4();
+    });
+    document.getElementById("s4DegreeSlider").addEventListener("input", e => {
+      state.s4Degree = parseInt(e.target.value, 10);
+      state.s4ModelView = "both";
+      renderStage4();
+    });
+    document.getElementById("s4StepFold").addEventListener("click", () => {
+      if (state.s4StepTimer) { clearInterval(state.s4StepTimer); state.s4StepTimer = null; return; }
+      let count = 0;
+      state.s4ActiveFold = (state.s4ActiveFold + 1) % 4;
+      renderStage4();
+      state.s4StepTimer = setInterval(() => {
+        count++;
+        if (count >= 3) {
+          clearInterval(state.s4StepTimer);
+          state.s4StepTimer = null;
+          return;
+        }
+        state.s4ActiveFold = (state.s4ActiveFold + 1) % 4;
+        renderStage4();
+      }, 950);
+    });
+    document.getElementById("s4ShuffleFolds").addEventListener("click", () => {
+      const pool = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+      }
+      state.s4FoldAssign = pool;
+      renderStage4();
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.screen === "3") drawS3Canvas();
+    });
+  }
+
+  state = freshState();
+  populateStaticModals();
+  wireEvents();
+  updateCompletion();
+})();
+</script>
+</body>
+</html>

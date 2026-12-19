@@ -1,0 +1,3751 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mixed Models - III: Random Slopes and Mixed Logistic Models</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-muted: #f0f4f8;
+      --border: #d8e1ec;
+      --border-strong: #b9c7d8;
+      --text: #162231;
+      --text-muted: #4b5d73;
+      --accent: #0f6270;
+      --accent-hover: #0b4a55;
+      --accent-soft: #e6f2f4;
+      --accent-border: #9ecad1;
+      --amber: #b45309;
+      --amber-soft: #fef3e2;
+      --amber-border: #ecc185;
+      --indigo: #335289;
+      --indigo-soft: #eaf0f8;
+      --good: #1b6b4a;
+      --good-soft: #e7f4ee;
+      --good-border: #98cfb6;
+      --bad: #a32929;
+      --bad-soft: #fbecec;
+      --bad-border: #e5a9a9;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.07);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --font-math: "Cambria Math", "STIX Two Text", Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      z-index: 1000;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      left: 12px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .math {
+      font-family: var(--font-math);
+      font-style: italic;
+      letter-spacing: 0.01em;
+    }
+    .math-upright {
+      font-family: var(--font-math);
+      font-style: normal;
+    }
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.92em;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-btn {
+      background: none;
+      border: 0;
+      padding: 4px 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .brand-btn:hover {
+      color: var(--accent);
+    }
+
+    .stage-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .stage-tab {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 12px;
+      min-height: 36px;
+      border-radius: 7px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 180ms var(--ease), color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+    .stage-tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.65);
+    }
+    .stage-tab[aria-current="step"] {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+    .stage-tab .tab-check {
+      width: 15px;
+      height: 15px;
+      color: var(--good);
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 7px 10px;
+      min-height: 38px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+    .icon-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    /* Main container */
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+    }
+
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+      animation: fadeIn 260ms var(--ease);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 22px;
+      min-height: 44px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: background 160ms var(--ease), transform 120ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-primary:disabled {
+      background: #9bb4ba;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--accent);
+      padding: 8px 12px;
+      min-height: 40px;
+    }
+    .btn-ghost:hover {
+      background: var(--accent-soft);
+    }
+    .btn-sm {
+      padding: 8px 14px;
+      min-height: 38px;
+      font-size: 0.87rem;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 24px;
+    }
+
+    /* Start Screen */
+    .start-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+      gap: 36px;
+      align-items: center;
+      min-height: calc(100vh - 150px);
+      padding: 20px 0;
+    }
+
+    .meta-line {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 0 0 14px;
+    }
+
+    .start-title {
+      font-size: clamp(2rem, 3.6vw, 3rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      margin: 0 0 18px;
+      max-width: 18ch;
+    }
+
+    .start-lead {
+      font-size: 1.12rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      max-width: 50ch;
+      margin: 0 0 28px;
+    }
+
+    .start-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .start-preview {
+      padding: 22px;
+    }
+
+    .preview-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .start-stages-list {
+      margin: 34px 0 0;
+      padding: 22px 0 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .start-stage-item h2 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: var(--text);
+    }
+    .start-stage-item p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Stage Workspace */
+    .stage-heading-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .stage-kicker {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin: 0 0 4px;
+    }
+    .stage-title {
+      font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .stage-sub {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      margin: 6px 0 0;
+      max-width: 68ch;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .visual-panel {
+      padding: 20px;
+    }
+
+    .visual-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .visual-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 11px;
+      min-height: 34px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease);
+    }
+    .seg-btn:hover:not(:disabled) {
+      color: var(--text);
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+    .seg-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .svg-frame {
+      width: 100%;
+      background: #fbfcfe;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .svg-frame svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .legend-swatch {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .legend-swatch.dashed {
+      background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 9px);
+      height: 2.5px;
+    }
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Interactive Clinic readout strip under chart */
+    .visual-footer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Sliders */
+    .sliders-grid {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .sliders-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .slider-control label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .slider-control .slider-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .slider-control input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 28px;
+      margin: 0;
+    }
+    .slider-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Control / Question Deck */
+    .control-panel {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .task-step-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .task-step-btn {
+      border: 0;
+      background: transparent;
+      padding: 6px 10px;
+      min-height: 34px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .task-step-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+    .task-step-btn[aria-current="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .task-block {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .task-block.active {
+      display: flex;
+    }
+
+    .task-question {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.45;
+      margin: 0;
+      color: var(--text);
+    }
+    .task-context {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    fieldset.choice-group {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .choice-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      min-height: 44px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 150ms var(--ease), background 150ms var(--ease);
+    }
+    .choice-option:hover {
+      border-color: var(--accent-border);
+      background: #f9fcfe;
+    }
+    .choice-option input[type="radio"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    .choice-option.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .choice-option.locked-correct {
+      border-color: var(--good);
+      background: var(--good-soft);
+    }
+    .choice-option.locked-wrong {
+      border-color: var(--bad);
+      background: var(--bad-soft);
+    }
+    .choice-text {
+      font-size: 0.92rem;
+      line-height: 1.42;
+      color: var(--text);
+    }
+    .choice-sub {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Model builder in Stage 2 */
+    .builder-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .builder-row label.builder-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .builder-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .builder-opt {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 8px;
+      min-height: 44px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
+    }
+    .builder-opt:hover {
+      border-color: var(--accent-border);
+      background: #f8fbfd;
+    }
+    .builder-opt[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    .equation-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--text);
+      overflow-x: auto;
+    }
+    .equation-box .eq-label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-family: var(--font-sans);
+    }
+
+    /* Feedback panel (no thick left border!) */
+    .feedback {
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      display: none;
+    }
+    .feedback.show {
+      display: block;
+      animation: fadeIn 200ms var(--ease);
+    }
+    .feedback.correct {
+      background: var(--good-soft);
+      border-color: var(--good-border);
+      color: #103d2a;
+    }
+    .feedback.wrong {
+      background: var(--bad-soft);
+      border-color: var(--bad-border);
+      color: #5c1818;
+    }
+    .feedback-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .feedback p {
+      margin: 0;
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Data & parameter tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      background: var(--surface-muted);
+      font-weight: 700;
+      color: var(--text);
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    td.num-cell, th.num-cell {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    /* RMSE bar strip in Stage 1 */
+    .rmse-strip {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rmse-strip-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .rmse-row {
+      display: grid;
+      grid-template-columns: 168px minmax(0, 1fr) 74px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.83rem;
+    }
+    .rmse-track {
+      height: 10px;
+      background: var(--surface-muted);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .rmse-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 420ms var(--ease);
+    }
+
+    /* Clinic chips strip */
+    .clinic-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .clinic-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 4px 9px;
+      min-height: 32px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .clinic-chip:hover {
+      border-color: var(--accent-border);
+      color: var(--text);
+    }
+    .clinic-chip[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Readout strip */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .metric-cell {
+      padding: 2px 0;
+    }
+    .metric-label {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .metric-value.accent {
+      color: var(--accent);
+    }
+    .metric-value.amber {
+      color: var(--amber);
+    }
+
+    /* Summary screen */
+    .summary-shell {
+      max-width: 920px;
+      margin: 16px auto 0;
+      padding: 36px 34px;
+    }
+    .summary-title {
+      font-size: clamp(1.7rem, 2.8vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 14px;
+      line-height: 1.18;
+    }
+    .summary-key-idea {
+      font-size: 1.12rem;
+      line-height: 1.62;
+      color: var(--text);
+      margin: 0 0 28px;
+      max-width: 68ch;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      padding: 22px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 26px;
+    }
+    .summary-col h2 {
+      font-size: 0.94rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--accent);
+    }
+    .summary-col p {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+    }
+    .summary-col p:last-child {
+      margin-bottom: 0;
+    }
+    .summary-progress {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    .summary-progress span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 180ms var(--ease);
+    }
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
+      width: min(720px, 100%);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .modal-close {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .modal-close:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+    .modal-body {
+      padding: 20px 22px 24px;
+      overflow-y: auto;
+      font-size: 0.94rem;
+      line-height: 1.58;
+    }
+    .modal-body h3 {
+      font-size: 0.98rem;
+      margin: 18px 0 8px;
+      color: var(--text);
+    }
+    .modal-body h3:first-child {
+      margin-top: 0;
+    }
+    .help-steps {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .glossary-search {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+    }
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 0;
+    }
+    .glossary-item {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .glossary-item:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .glossary-item dt {
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .glossary-item dd {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.91rem;
+    }
+
+    /* Footer navigation inside stages */
+    .stage-bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* SVG interactive styles */
+    .svg-clinic-line {
+      cursor: pointer;
+      transition: opacity 200ms var(--ease), stroke-width 200ms var(--ease);
+    }
+    .svg-hit {
+      cursor: pointer;
+    }
+    .svg-axis-text {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      fill: #4b5d73;
+    }
+    .svg-label-text {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      fill: #162231;
+    }
+    .svg-mono-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      fill: #4b5d73;
+    }
+
+    @media (max-width: 1020px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .start-grid {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        gap: 24px;
+      }
+      .summary-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .header-inner {
+        padding: 10px 14px;
+      }
+      .stage-nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        overflow-x: auto;
+      }
+      .stage-tab {
+        padding: 7px 9px;
+        font-size: 0.8rem;
+        flex: 1 0 auto;
+        justify-content: center;
+      }
+      .icon-btn span.label-text {
+        display: none;
+      }
+      main {
+        padding: 16px 14px 36px;
+      }
+      .panel {
+        padding: 16px;
+      }
+      .sliders-grid, .sliders-grid.cols-2 {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .metrics-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .start-stages-list {
+        grid-template-columns: 1fr;
+      }
+      .builder-options {
+        grid-template-columns: 1fr;
+      }
+      .rmse-row {
+        grid-template-columns: 132px minmax(0, 1fr) 64px;
+        font-size: 0.79rem;
+      }
+      .summary-shell {
+        padding: 24px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand-btn" id="btn-home" aria-label="Return to start screen">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="#0f6270" stroke-width="1.8"/>
+          <path d="M5.5 16.5 C9 16.2, 11.5 10.5, 18.5 7" stroke="#0f6270" stroke-width="2" stroke-linecap="round"/>
+          <path d="M5.5 19 C9.5 18.2, 12.2 13, 18.5 10.5" stroke="#335289" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.5 2.5"/>
+          <path d="M5.5 13.5 C8.8 13.2, 11.8 8.2, 18.5 5.2" stroke="#b45309" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>Week 10: Mixed Models - III</span>
+      </button>
+
+      <nav class="stage-nav" id="stage-nav" aria-label="Learning stages" hidden>
+        <button type="button" class="stage-tab" data-go-stage="1" aria-current="false">
+          <span class="tab-label">1. Random slopes</span>
+          <span class="tab-check-slot" id="check-stage-1"></span>
+        </button>
+        <button type="button" class="stage-tab" data-go-stage="2" aria-current="false">
+          <span class="tab-label">2. Fit logistic model</span>
+          <span class="tab-check-slot" id="check-stage-2"></span>
+        </button>
+        <button type="button" class="stage-tab" data-go-stage="3" aria-current="false">
+          <span class="tab-label">3. Interpret parameters</span>
+          <span class="tab-check-slot" id="check-stage-3"></span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btn-data" aria-label="Open data description">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+            <line x1="9" y1="10" x2="9" y2="20"/>
+          </svg>
+          <span class="label-text">Data</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-help" aria-label="Open help instructions">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M9.6 9.3a2.6 2.6 0 0 1 4.9 1c0 1.6-2.5 2-2.5 3.4"/>
+            <circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+          </svg>
+          <span class="label-text">Help</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-glossary" aria-label="Open glossary">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22Z"/>
+            <line x1="8" y1="8" x2="16" y2="8"/>
+            <line x1="8" y1="12" x2="14" y2="12"/>
+          </svg>
+          <span class="label-text">Glossary</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-reset" aria-label="Reset learning tool">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <polyline points="3 3 3 8 8 8"/>
+          </svg>
+          <span class="label-text">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- START SCREEN -->
+    <section id="view-start" class="view active" aria-labelledby="start-heading">
+      <div class="start-grid">
+        <div>
+          <p class="meta-line">
+            <span>Week 10</span>
+          </p>
+          <h1 id="start-heading" class="start-title">Random slopes and mixed logistic models</h1>
+          <p class="start-lead">Explore how cluster trajectories vary in both starting level and rate of change, then fit and interpret a random-intercept logistic model for clustered binary health outcomes.</p>
+          <div class="start-actions">
+            <button type="button" class="btn btn-primary" id="btn-start">
+              <span>Start</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-start-data">Inspect datasets</button>
+          </div>
+
+          <div class="start-stages-list">
+            <div class="start-stage-item">
+              <h2>1. Random slopes</h2>
+              <p>Compare parallel clinic lines against lines with clinic-specific slopes and intercept–slope correlation.</p>
+            </div>
+            <div class="start-stage-item">
+              <h2>2. Fit logistic model</h2>
+              <p>Build a mixed effects logistic model for antenatal vaccination uptake and see live maximum-likelihood estimates.</p>
+            </div>
+            <div class="start-stage-item">
+              <h2>3. Interpret parameters</h2>
+              <p>Distinguish conditional and marginal odds ratios, baseline risk, <span class="math">τ</span><sub>0</sub>, and the latent-variable ICC.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel start-preview" aria-hidden="true">
+          <div class="preview-caption">
+            <strong>Cluster-specific trajectories across clinics</strong>
+            <span>Log-odds &amp; probability curves</span>
+          </div>
+          <div class="svg-frame">
+            <svg id="hero-svg" viewBox="0 0 540 370" role="img" aria-label="Decorative preview of curving clinic logistic curves"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 1: RANDOM SLOPES -->
+    <section id="view-stage-1" class="view" aria-labelledby="s1-heading">
+      <div class="stage-heading-row">
+        <div>
+          <p class="stage-kicker">Stage 1 of 3 · Community Hypertension Program (simulated teaching data, 8 clinics, 48 clinic–visit means)</p>
+          <h1 id="s1-heading" class="stage-title">From random intercepts to random slopes</h1>
+          <p class="stage-sub">Mean systolic blood pressure (SBP, mmHg) was recorded every 2 months for 10 months across 8 regional clinics. Click any clinic line to inspect its intercept and slope.</p>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="panel visual-panel">
+          <div class="visual-toolbar">
+            <h2 class="visual-title" id="s1-visual-title">Observed clinic SBP trajectories (Months 0–10)</h2>
+            <div class="segmented" role="group" aria-label="Model overlay selector" id="s1-overlay-group">
+              <button type="button" class="seg-btn" data-s1-mode="data" aria-pressed="true">Data only</button>
+              <button type="button" class="seg-btn" data-s1-mode="fixed" aria-pressed="false" disabled title="Commit to Task 1A first">Fixed line</button>
+              <button type="button" class="seg-btn" data-s1-mode="ri" aria-pressed="false" disabled title="Commit to Task 1A first">Random intercept</button>
+              <button type="button" class="seg-btn" data-s1-mode="rs" aria-pressed="false" disabled title="Commit to Task 1A first">Intercept + slope</button>
+              <button type="button" class="seg-btn" data-s1-mode="sim" aria-pressed="false" disabled title="Complete Task 1B to unlock">Explore <span class="math">τ</span> &amp; <span class="math">ρ</span></button>
+            </div>
+          </div>
+
+          <div class="svg-frame">
+            <svg id="s1-svg" viewBox="0 0 680 420" role="img" aria-label="Interactive plot of systolic blood pressure over 10 months for 8 regional community clinics"></svg>
+          </div>
+
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-dot" style="background:#0f6270"></span>Observed clinic mean</span>
+            <span class="legend-item"><span class="legend-swatch dashed" style="color:#335289"></span>Population-average line</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#b45309"></span>Selected clinic fit</span>
+          </div>
+
+          <div class="clinic-strip" id="s1-clinic-chips" aria-label="Select a clinic to highlight"></div>
+
+          <div class="visual-footer" id="s1-clinic-readout">
+            <span>Select a clinic line or button above to inspect its deviation from the average trend.</span>
+          </div>
+
+          <!-- RMSE comparison unlocked after Task 1A -->
+          <div class="rmse-strip" id="s1-rmse-strip" hidden>
+            <div class="rmse-strip-title">
+              <span>Residual error across all 48 clinic–visit means (lower = closer fit)</span>
+              <span class="num" style="color:var(--text-muted)">RMSE (mmHg)</span>
+            </div>
+            <div class="rmse-row">
+              <span>Fixed line only</span>
+              <div class="rmse-track"><div class="rmse-fill" id="rmse-bar-fixed" style="width:0%;background:#94a3b8"></div></div>
+              <span class="num" id="rmse-val-fixed">—</span>
+            </div>
+            <div class="rmse-row">
+              <span>Random intercept only</span>
+              <div class="rmse-track"><div class="rmse-fill" id="rmse-bar-ri" style="width:0%;background:#335289"></div></div>
+              <span class="num" id="rmse-val-ri">—</span>
+            </div>
+            <div class="rmse-row">
+              <span>Intercept + slope</span>
+              <div class="rmse-track"><div class="rmse-fill" id="rmse-bar-rs" style="width:0%;background:#0f6270"></div></div>
+              <span class="num" id="rmse-val-rs">—</span>
+            </div>
+          </div>
+
+          <!-- Live variance-covariance sliders unlocked after Task 1B -->
+          <div class="sliders-grid" id="s1-sliders" hidden>
+            <div class="slider-control">
+              <label for="sl-tau0">
+                <span>Intercept SD (<span class="math">τ</span><sub>0</sub>)</span>
+                <span class="slider-val" id="val-tau0">9.1 mmHg</span>
+              </label>
+              <input id="sl-tau0" type="range" min="0" max="15" step="0.2" value="9.1" />
+              <div class="slider-hint">Spread of clinics at Month 0</div>
+            </div>
+            <div class="slider-control">
+              <label for="sl-tau1">
+                <span>Slope SD (<span class="math">τ</span><sub>1</sub>)</span>
+                <span class="slider-val" id="val-tau1">0.82 /mo</span>
+              </label>
+              <input id="sl-tau1" type="range" min="0" max="1.6" step="0.04" value="0.82" />
+              <div class="slider-hint">Spread in monthly SBP change</div>
+            </div>
+            <div class="slider-control">
+              <label for="sl-rho">
+                <span>Correlation (<span class="math">ρ</span><sub>01</sub>)</span>
+                <span class="slider-val" id="val-rho">−0.84</span>
+              </label>
+              <input id="sl-rho" type="range" min="-0.95" max="0.95" step="0.05" value="-0.84" />
+              <div class="slider-hint" id="rho-shape-hint">Lines converge over time</div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel control-panel" aria-label="Stage 1 questions and feedback">
+          <div class="task-step-nav" role="tablist" aria-label="Stage 1 tasks">
+            <button type="button" class="task-step-btn" data-s1-task="a" role="tab" aria-current="true">Task 1A <span id="check-s1a"></span></button>
+            <button type="button" class="task-step-btn" data-s1-task="b" role="tab" aria-current="false">Task 1B <span id="check-s1b"></span></button>
+          </div>
+
+          <!-- Task 1A -->
+          <div class="task-block active" id="s1-task-a">
+            <p class="task-question">Look at the 8 clinic lines before fitting a model. Which model structure best captures the pattern in these data?</p>
+            <p class="task-context">Pay attention to both where each clinic starts at Month 0 and how steeply each clinic changes by Month 10.</p>
+
+            <fieldset class="choice-group" aria-label="Choose the best model structure">
+              <label class="choice-option">
+                <input type="radio" name="q1a" value="fixed" />
+                <span class="choice-text">
+                  Fixed intercept and fixed slope
+                  <span class="choice-sub">One shared straight line for every clinic</span>
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q1a" value="ri" />
+                <span class="choice-text">
+                  Random intercept only
+                  <span class="choice-sub">Each clinic starts at its own level, but all lines stay parallel</span>
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q1a" value="rs" />
+                <span class="choice-text">
+                  Random intercept and random slope
+                  <span class="choice-sub">Each clinic has its own starting level and its own rate of change</span>
+                </span>
+              </label>
+            </fieldset>
+
+            <div class="task-actions">
+              <button type="button" class="btn btn-primary" id="btn-check-1a">Check prediction</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-1a" hidden>Try again</button>
+            </div>
+
+            <div class="feedback" id="fb-1a" role="status" aria-live="polite"></div>
+
+            <div class="equation-box" id="s1-eq-box" hidden>
+              <span class="eq-label">Random intercept and random slope model</span>
+              <span class="math">y<sub>ij</sub></span> = (<span class="math">β</span><sub>0</sub> + <span class="math">u</span><sub>0<span class="math">j</span></sub>) + (<span class="math">β</span><sub>1</sub> + <span class="math">u</span><sub>1<span class="math">j</span></sub>)<span class="math">t<sub>ij</sub></span> + <span class="math">ε<sub>ij</sub></span>
+            </div>
+
+            <div class="task-actions" id="s1a-next-row" hidden>
+              <button type="button" class="btn btn-secondary" id="btn-to-1b">Continue to Task 1B</button>
+            </div>
+          </div>
+
+          <!-- Task 1B -->
+          <div class="task-block" id="s1-task-b">
+            <p class="task-question">Clinics that started with higher baseline SBP at Month 0 tend to drop more steeply over the 10 months. What is the sign of the intercept–slope correlation (<span class="math">ρ</span><sub>01</sub>)?</p>
+            <p class="task-context">Remember: a steeper drop means a more negative slope <span class="math">β</span><sub>1</sub> + <span class="math">u</span><sub>1<span class="math">j</span></sub>.</p>
+
+            <fieldset class="choice-group" aria-label="Predict the sign of the intercept-slope correlation">
+              <label class="choice-option">
+                <input type="radio" name="q1b" value="pos" />
+                <span class="choice-text">
+                  Positive (<span class="math">ρ</span><sub>01</sub> &gt; 0)
+                  <span class="choice-sub">Higher starting SBP goes with larger (more positive) slopes</span>
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q1b" value="zero" />
+                <span class="choice-text">
+                  Near zero (<span class="math">ρ</span><sub>01</sub> ≈ 0)
+                  <span class="choice-sub">Starting level and rate of change are unrelated</span>
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q1b" value="neg" />
+                <span class="choice-text">
+                  Negative (<span class="math">ρ</span><sub>01</sub> &lt; 0)
+                  <span class="choice-sub">Higher starting SBP goes with steeper (more negative) drops</span>
+                </span>
+              </label>
+            </fieldset>
+
+            <div class="task-actions">
+              <button type="button" class="btn btn-primary" id="btn-check-1b">Check prediction</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-1b" hidden>Try again</button>
+            </div>
+
+            <div class="feedback" id="fb-1b" role="status" aria-live="polite"></div>
+
+            <div id="s1-corr-summary" hidden>
+              <div class="equation-box">
+                <span class="eq-label">Sample clinic summary (two-stage OLS estimates)</span>
+                <span class="math">β̂</span><sub>0</sub> = <span class="num">149.84</span> mmHg · <span class="math">β̂</span><sub>1</sub> = <span class="num">−1.37</span> mmHg/mo<br/>
+                <span class="math">τ̂</span><sub>0</sub> = <span class="num">9.07</span> mmHg · <span class="math">τ̂</span><sub>1</sub> = <span class="num">0.82</span> mmHg/mo · <span class="math">ρ̂</span><sub>01</sub> = <span class="num">−0.84</span>
+              </div>
+              <p class="task-context" style="margin-top:10px">Try the <strong>Explore τ &amp; ρ</strong> sliders below the chart to see what happens when <span class="math">ρ</span><sub>01</sub> becomes positive (lines fan apart) or <span class="math">τ</span><sub>1</sub> drops to 0 (lines become parallel).</p>
+              <div class="task-actions" style="margin-top:12px">
+                <button type="button" class="btn btn-primary" id="btn-stage1-next">Continue to Stage 2</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- STAGE 2: FIT MIXED LOGISTIC MODEL -->
+    <section id="view-stage-2" class="view" aria-labelledby="s2-heading">
+      <div class="stage-heading-row">
+        <div>
+          <p class="stage-kicker">Stage 2 of 3 · Antenatal Influenza Vaccination Uptake (simulated teaching data, 12 clinics, 240 patients)</p>
+          <h1 id="s2-heading" class="stage-title">Fit a mixed effects logistic model</h1>
+          <p class="stage-sub">Each clinic recorded vaccination status (0 = no, 1 = yes) for 10 patients without an SMS reminder and 10 patients who received an SMS reminder. Specify the model and inspect the live maximum-likelihood fit.</p>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="panel visual-panel">
+          <div class="visual-toolbar">
+            <h2 class="visual-title" id="s2-visual-title">Clinic vaccination uptake by SMS reminder</h2>
+            <div class="segmented" role="group" aria-label="Plot scale selector">
+              <button type="button" class="seg-btn" data-s2-scale="prob" aria-pressed="true">Probability scale</button>
+              <button type="button" class="seg-btn" data-s2-scale="logit" aria-pressed="false">Log-odds scale</button>
+            </div>
+          </div>
+
+          <div class="svg-frame">
+            <svg id="s2-svg" viewBox="0 0 680 420" role="img" aria-label="Interactive chart showing clinic vaccination proportions and fitted model curves by SMS reminder"></svg>
+          </div>
+
+          <div class="legend-row" id="s2-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#0f6270"></span>Observed clinic proportion (n = 10 per arm)</span>
+            <span class="legend-item"><span class="legend-swatch dashed" style="color:#b45309"></span>Pooled logistic curve (ignores clinics)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#0f6270"></span>Fitted clinic curves (random intercept)</span>
+          </div>
+
+          <div class="clinic-strip" id="s2-clinic-chips" aria-label="Highlight a clinic"></div>
+
+          <div class="visual-footer" id="s2-clinic-readout">
+            <span>Notice how the same SMS reminder shifts clinics upward from very different starting proportions.</span>
+          </div>
+
+          <div id="s2-results-wrap" hidden style="margin-top:16px">
+            <h3 style="font-size:0.93rem;margin:0 0 8px">Live maximum-likelihood comparison (fitted in browser)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Parameter / fit statistic</th>
+                    <th class="num-cell">Pooled logistic</th>
+                    <th class="num-cell">Mixed logistic (RI)</th>
+                  </tr>
+                </thead>
+                <tbody id="s2-fit-tbody"></tbody>
+              </table>
+            </div>
+            <p class="task-context" style="margin-top:8px;font-size:0.82rem">Mixed model fitted by 15-point Gauss–Hermite quadrature maximum likelihood with Wald standard errors from the numerical Hessian. Likelihood ratio test vs pooled model: <span class="num" id="s2-lrt-text">—</span>.</p>
+          </div>
+        </div>
+
+        <aside class="panel control-panel" aria-label="Stage 2 model builder and tasks">
+          <div class="task-step-nav" role="tablist" aria-label="Stage 2 tasks">
+            <button type="button" class="task-step-btn" data-s2-task="a" role="tab" aria-current="true">Task 2A: Specify <span id="check-s2a"></span></button>
+            <button type="button" class="task-step-btn" data-s2-task="b" role="tab" aria-current="false">Task 2B: Compare <span id="check-s2b"></span></button>
+          </div>
+
+          <!-- Task 2A: Model Builder -->
+          <div class="task-block active" id="s2-task-a">
+            <p class="task-question">Build the appropriate model for binary vaccination status (<span class="math">Y<sub>ij</sub></span> ∈ {0, 1}) across 12 antenatal clinics.</p>
+
+            <div class="builder-group">
+              <div class="builder-row">
+                <label class="builder-label">1. Outcome distribution</label>
+                <div class="builder-options" role="group" aria-label="Outcome distribution">
+                  <button type="button" class="builder-opt" data-b-key="dist" data-b-val="normal" aria-pressed="false">Normal<br/><small style="font-weight:400;color:var(--text-muted)">continuous</small></button>
+                  <button type="button" class="builder-opt" data-b-key="dist" data-b-val="binomial" aria-pressed="false">Binomial<br/><small style="font-weight:400;color:var(--text-muted)">binary 0/1</small></button>
+                  <button type="button" class="builder-opt" data-b-key="dist" data-b-val="poisson" aria-pressed="false">Poisson<br/><small style="font-weight:400;color:var(--text-muted)">counts ≥ 0</small></button>
+                </div>
+              </div>
+
+              <div class="builder-row">
+                <label class="builder-label">2. Link function</label>
+                <div class="builder-options" role="group" aria-label="Link function">
+                  <button type="button" class="builder-opt" data-b-key="link" data-b-val="identity" aria-pressed="false">Identity<br/><small style="font-weight:400;color:var(--text-muted)"><span class="math">p</span> = <span class="math">η</span></small></button>
+                  <button type="button" class="builder-opt" data-b-key="link" data-b-val="logit" aria-pressed="false">Logit<br/><small style="font-weight:400;color:var(--text-muted)">log odds</small></button>
+                  <button type="button" class="builder-opt" data-b-key="link" data-b-val="log" aria-pressed="false">Log<br/><small style="font-weight:400;color:var(--text-muted)">log(<span class="math">μ</span>)</small></button>
+                </div>
+              </div>
+
+              <div class="builder-row">
+                <label class="builder-label">3. Clinic random effect</label>
+                <div class="builder-options" role="group" aria-label="Clinic random effect">
+                  <button type="button" class="builder-opt" data-b-key="rand" data-b-val="none" aria-pressed="false">None<br/><small style="font-weight:400;color:var(--text-muted)">pooled</small></button>
+                  <button type="button" class="builder-opt" data-b-key="rand" data-b-val="ri" aria-pressed="false">Random intercept<br/><small style="font-weight:400;color:var(--text-muted)"><span class="math">u</span><sub>0<span class="math">j</span></sub> per clinic</small></button>
+                  <button type="button" class="builder-opt" data-b-key="rand" data-b-val="slope_only" aria-pressed="false">Random slope only<br/><small style="font-weight:400;color:var(--text-muted)">no <span class="math">u</span><sub>0<span class="math">j</span></sub></small></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="equation-box" id="s2-eq-preview">
+              <span class="eq-label">Your current model formula</span>
+              <span id="s2-eq-text">Select one choice in each row above to assemble the model.</span>
+            </div>
+
+            <div class="task-actions">
+              <button type="button" class="btn btn-primary" id="btn-fit-s2" disabled>Check &amp; fit model</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-2a" hidden>Adjust choices</button>
+            </div>
+
+            <div class="feedback" id="fb-2a" role="status" aria-live="polite"></div>
+
+            <div class="task-actions" id="s2a-next-row" hidden>
+              <button type="button" class="btn btn-secondary" id="btn-to-2b">Continue to Task 2B</button>
+            </div>
+          </div>
+
+          <!-- Task 2B: Compare pooled vs random intercept -->
+          <div class="task-block" id="s2-task-b">
+            <p class="task-question">Compare the two fitted models in the table. Why is the SMS reminder slope <span class="math">β̂</span><sub>1</sub> larger in magnitude in the mixed logistic model (<span class="num">1.05</span>) than in the pooled logistic model (<span class="num">0.88</span>)?</p>
+            <p class="task-context">Even though each clinic assigned 10 patients to SMS and 10 to standard care, the two estimates differ.</p>
+
+            <fieldset class="choice-group" aria-label="Explain why the mixed logistic slope differs from the pooled slope">
+              <label class="choice-option">
+                <input type="radio" name="q2b" value="confound" />
+                <span class="choice-text">
+                  Only because high-uptake clinics sent more SMS reminders
+                  <span class="choice-sub">Classic confounding by clinic assignment</span>
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q2b" value="noncoll" />
+                <span class="choice-text">
+                  Because the logit link is non-linear (non-collapsibility)
+                  <span class="choice-sub">The within-clinic effect is steeper than the curve averaged over clinics</span>
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q2b" value="error" />
+                <span class="choice-text">
+                  It is a rounding error from having only 240 patients
+                  <span class="choice-sub">Both models estimate the exact same population target</span>
+                </span>
+              </label>
+            </fieldset>
+
+            <div class="task-actions">
+              <button type="button" class="btn btn-primary" id="btn-check-2b">Check answer</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-2b" hidden>Try again</button>
+            </div>
+
+            <div class="feedback" id="fb-2b" role="status" aria-live="polite"></div>
+
+            <div class="task-actions" id="s2b-next-row" hidden>
+              <button type="button" class="btn btn-primary" id="btn-stage2-next">Continue to Stage 3</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- STAGE 3: INTERPRET PARAMETERS -->
+    <section id="view-stage-3" class="view" aria-labelledby="s3-heading">
+      <div class="stage-heading-row">
+        <div>
+          <p class="stage-kicker">Stage 3 of 3 · Antenatal Influenza Vaccination Uptake · Interpreting the fitted mixed logistic model</p>
+          <h1 id="s3-heading" class="stage-title">Interpret parameters without common traps</h1>
+          <p class="stage-sub">Explore how a constant conditional odds ratio behaves across clinics with different baseline uptake, and drag <span class="math">τ</span><sub>0</sub> to watch the marginal curve flatten relative to a clinic-specific curve.</p>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="panel visual-panel">
+          <div class="visual-toolbar">
+            <h2 class="visual-title">Conditional vs marginal probability curves</h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-s3-reset-fit">Reset to fitted values</button>
+          </div>
+
+          <div class="svg-frame">
+            <svg id="s3-svg" viewBox="0 0 680 420" role="img" aria-label="Interactive plot comparing a selected clinic conditional curve with the population-averaged marginal curve"></svg>
+          </div>
+
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch" style="background:#0f6270"></span>Selected clinic (conditional, <span class="math">u</span><sub>0<span class="math">j</span></sub>)</span>
+            <span class="legend-item"><span class="legend-swatch dashed" style="color:#b45309"></span>Population-averaged (marginal)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#94a3b8"></span>Other 11 clinics</span>
+          </div>
+
+          <div class="clinic-strip" id="s3-preset-chips" aria-label="Jump to clinic baseline">
+            <button type="button" class="clinic-chip" data-u0="-1.32">Fitzroy (low)</button>
+            <button type="button" class="clinic-chip" data-u0="-0.51">Geelong</button>
+            <button type="button" class="clinic-chip" data-u0="0" aria-pressed="true">Median clinic (<span class="math">u</span><sub>0</sub> = 0)</button>
+            <button type="button" class="clinic-chip" data-u0="0.57">Cairns</button>
+            <button type="button" class="clinic-chip" data-u0="1.38">Darwin (high)</button>
+          </div>
+
+          <div class="sliders-grid cols-2">
+            <div class="slider-control">
+              <label for="sl-s3-u0">
+                <span>Selected clinic intercept (<span class="math">u</span><sub>0<span class="math">j</span></sub>)</span>
+                <span class="slider-val" id="val-s3-u0">0.00 log-odds</span>
+              </label>
+              <input id="sl-s3-u0" type="range" min="-2.0" max="2.0" step="0.05" value="0" />
+              <div class="slider-hint">Moves one clinic up or down on the log-odds scale</div>
+            </div>
+            <div class="slider-control">
+              <label for="sl-s3-tau">
+                <span>Between-clinic SD (<span class="math">τ</span><sub>0</sub>)</span>
+                <span class="slider-val" id="val-s3-tau">0.93 log-odds</span>
+              </label>
+              <input id="sl-s3-tau" type="range" min="0" max="2.5" step="0.05" value="0.93" />
+              <div class="slider-hint">Set to 0 to collapse marginal &amp; conditional curves</div>
+            </div>
+          </div>
+
+          <div class="metrics-row" id="s3-metrics">
+            <div class="metric-cell">
+              <span class="metric-label">Clinic <span class="math">p</span> (no SMS → SMS)</span>
+              <span class="metric-value" id="m-probs">—</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Clinic gain (<span class="math">Δp</span>)</span>
+              <span class="metric-value accent" id="m-diff">—</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Conditional OR (within clinic)</span>
+              <span class="metric-value accent" id="m-cor">—</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Marginal OR · Latent ICC</span>
+              <span class="metric-value amber" id="m-mor-icc">—</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel control-panel" aria-label="Stage 3 interpretation questions">
+          <div class="task-step-nav" role="tablist" aria-label="Stage 3 tasks">
+            <button type="button" class="task-step-btn" data-s3-task="a" role="tab" aria-current="true">3A <span id="check-s3a"></span></button>
+            <button type="button" class="task-step-btn" data-s3-task="b" role="tab" aria-current="false">3B <span id="check-s3b"></span></button>
+            <button type="button" class="task-step-btn" data-s3-task="c" role="tab" aria-current="false">3C <span id="check-s3c"></span></button>
+          </div>
+
+          <!-- Task 3A -->
+          <div class="task-block active" id="s3-task-a">
+            <div class="equation-box">
+              <span class="eq-label">Fitted model parameters</span>
+              <span class="math">β̂</span><sub>0</sub> = <span class="num">−0.563</span> · <span class="math">β̂</span><sub>1</sub> = <span class="num">1.047</span> · exp(<span class="math">β̂</span><sub>1</sub>) = <span class="num">2.85</span><br/>
+              <span class="math">τ̂</span><sub>0</sub> = <span class="num">0.926</span> (<span class="math">τ̂</span><sub>0</sub><sup>2</sup> = <span class="num">0.857</span>)
+            </div>
+            <p class="task-question">What is the most accurate interpretation of exp(<span class="math">β̂</span><sub>1</sub>) = <span class="num">2.85</span>?</p>
+
+            <fieldset class="choice-group" aria-label="Interpret the exponentiated slope">
+              <label class="choice-option">
+                <input type="radio" name="q3a" value="marg" />
+                <span class="choice-text">
+                  Across all clinics combined, SMS reminders multiply the population-averaged odds of vaccination by 2.85
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q3a" value="cond" />
+                <span class="choice-text">
+                  Within the same clinic (holding <span class="math">u</span><sub>0<span class="math">j</span></sub> constant), an SMS reminder multiplies the odds of vaccination by 2.85
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q3a" value="prob" />
+                <span class="choice-text">
+                  Patients receiving an SMS reminder are 2.85 times as likely (probability) to be vaccinated
+                </span>
+              </label>
+            </fieldset>
+
+            <div class="task-actions">
+              <button type="button" class="btn btn-primary" id="btn-check-3a">Check answer</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-3a" hidden>Try again</button>
+            </div>
+            <div class="feedback" id="fb-3a" role="status" aria-live="polite"></div>
+            <div class="task-actions" id="s3a-next-row" hidden>
+              <button type="button" class="btn btn-secondary" id="btn-to-3b">Continue to 3B</button>
+            </div>
+          </div>
+
+          <!-- Task 3B -->
+          <div class="task-block" id="s3-task-b">
+            <p class="task-question">Compare Fitzroy (<span class="math">u</span><sub>0</sub> = −1.32), a median clinic (<span class="math">u</span><sub>0</sub> = 0), and Darwin (<span class="math">u</span><sub>0</sub> = +1.38). When all three clinics introduce SMS reminders, how do their odds ratio and percentage-point gain (<span class="math">Δp</span>) compare?</p>
+
+            <fieldset class="choice-group" aria-label="Compare odds ratio and probability gain across clinics">
+              <label class="choice-option">
+                <input type="radio" name="q3b" value="same_pp" />
+                <span class="choice-text">
+                  Both the odds ratio and the percentage-point gain stay identical across all three clinics
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q3b" value="same_or_diff_pp" />
+                <span class="choice-text">
+                  The conditional odds ratio stays constant (2.85), while the percentage-point gain is largest near the middle (50%) and smaller near 0% or 100%
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q3b" value="high_or" />
+                <span class="choice-text">
+                  Darwin gets a larger odds ratio because its baseline vaccination rate is already high
+                </span>
+              </label>
+            </fieldset>
+
+            <div class="task-actions">
+              <button type="button" class="btn btn-primary" id="btn-check-3b">Check answer</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-3b" hidden>Try again</button>
+            </div>
+            <div class="feedback" id="fb-3b" role="status" aria-live="polite"></div>
+            <div class="task-actions" id="s3b-next-row" hidden>
+              <button type="button" class="btn btn-secondary" id="btn-to-3c">Continue to 3C</button>
+            </div>
+          </div>
+
+          <!-- Task 3C -->
+          <div class="task-block" id="s3-task-c">
+            <p class="task-question">The fitted random intercept standard deviation is <span class="math">τ̂</span><sub>0</sub> = <span class="num">0.926</span> (<span class="math">τ̂</span><sub>0</sub><sup>2</sup> = <span class="num">0.857</span>). Using the logistic residual variance <span class="math">π</span><sup>2</sup>/3 ≈ <span class="num">3.29</span>, which statement is correct?</p>
+
+            <fieldset class="choice-group" aria-label="Interpret tau0 and latent-variable ICC">
+              <label class="choice-option">
+                <input type="radio" name="q3c" value="prob_sd" />
+                <span class="choice-text">
+                  Clinic baseline vaccination probabilities vary with a standard deviation of 0.93 percentage points
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q3c" value="unsquared" />
+                <span class="choice-text">
+                  The ICC is 0.926 / (0.926 + 3.29) ≈ 22.0% on the latent log-odds scale
+                </span>
+              </label>
+              <label class="choice-option">
+                <input type="radio" name="q3c" value="correct" />
+                <span class="choice-text">
+                  Clinic intercepts vary with SD 0.926 on the log-odds scale, giving ICC = 0.857 / (0.857 + 3.29) ≈ 20.7%
+                </span>
+              </label>
+            </fieldset>
+
+            <div class="task-actions">
+              <button type="button" class="btn btn-primary" id="btn-check-3c">Check answer</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-3c" hidden>Try again</button>
+            </div>
+            <div class="feedback" id="fb-3c" role="status" aria-live="polite"></div>
+            <div class="task-actions" id="s3c-next-row" hidden>
+              <button type="button" class="btn btn-primary" id="btn-to-summary">View summary</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SUMMARY SCREEN -->
+    <section id="view-summary" class="view" aria-labelledby="summary-heading">
+      <div class="panel summary-shell">
+        <p class="meta-line">
+          <span>Week 10 summary</span>
+          <span aria-hidden="true">·</span>
+          <span>Mixed Models - III</span>
+        </p>
+        <h1 id="summary-heading" class="summary-title">Key ideas to take away</h1>
+        <p class="summary-key-idea">Adding random slopes lets each cluster follow its own trajectory as well as its own starting level, captured by <span class="math">τ</span><sub>0</sub>, <span class="math">τ</span><sub>1</sub>, and their correlation <span class="math">ρ</span><sub>01</sub>. For binary outcomes, a random-intercept logistic model works on the log-odds scale, so fixed-effect odds ratios are conditional (within-cluster) rather than population-averaged, and <span class="math">τ</span><sub>0</sub> governs both between-clinic variation and the attenuation of marginal effects.</p>
+
+        <div class="summary-grid">
+          <div class="summary-col">
+            <h2>1. Random slopes</h2>
+            <p>In the hypertension data, allowing clinic-specific slopes reduced RMSE from <span class="num">2.66</span> to <span class="num">0.48</span> mmHg compared with parallel random-intercept lines.</p>
+            <p>Negative <span class="math">ρ</span><sub>01</sub> (<span class="num">−0.84</span>) meant clinics starting higher tended to drop faster, producing converging lines.</p>
+          </div>
+          <div class="summary-col">
+            <h2>2. Mixed logistic fit</h2>
+            <p>Binary outcomes require a binomial distribution and logit link, keeping predictions strictly inside (0, 1).</p>
+            <p>Adding a clinic random intercept cut AIC from <span class="num">325.28</span> to <span class="num">305.84</span> (LRT <span class="math">χ</span><sup>2</sup><sub>1</sub> = <span class="num">21.44</span>, <span class="math">p</span> &lt; 0.0001).</p>
+          </div>
+          <div class="summary-col">
+            <h2>3. Interpretation</h2>
+            <p>The conditional OR is <span class="num">2.85</span> (within the same clinic); the exact marginal OR is smaller (<span class="num">2.43</span>) because of non-collapsibility.</p>
+            <p>Clinic SD <span class="math">τ̂</span><sub>0</sub> = <span class="num">0.926</span> is on the log-odds scale, giving a latent ICC of <span class="num">20.7%</span> (MOR = <span class="num">2.42</span>).</p>
+          </div>
+        </div>
+
+        <div class="summary-progress" id="summary-progress"></div>
+
+        <div class="start-actions">
+          <button type="button" class="btn btn-primary" id="btn-summary-restart">Start again</button>
+          <button type="button" class="btn btn-secondary" data-go-stage="1">Review Stage 1</button>
+          <button type="button" class="btn btn-secondary" data-go-stage="2">Review Stage 2</button>
+          <button type="button" class="btn btn-secondary" data-go-stage="3">Review Stage 3</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DATA DESCRIPTION MODAL -->
+  <div class="modal-backdrop" id="modal-data" role="dialog" aria-modal="true" aria-labelledby="modal-data-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-data-title">Public health teaching datasets</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Close data description">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0">Both examples are <strong>simulated teaching datasets</strong> modelled on Australian community health programs so every calculation can be verified cleanly offline. No student data are collected, stored, or transmitted.</p>
+
+        <h3>Dataset A — Community Hypertension Program (Stage 1)</h3>
+        <p>8 regional community clinics measured mean systolic blood pressure (SBP, mmHg) every 2 months from Month 0 to Month 10 (6 visits per clinic, 48 clinic–visit means). Variables: <em>clinic</em> (1–8), <em>month</em> (0, 2, 4, 6, 8, 10), and <em>mean_sbp</em> (mmHg). Note: Stage 1 reports clinic-level OLS intercepts and slopes (without empirical Bayes shrinkage) so each line directly reflects the plotted points.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Clinic</th>
+                <th class="num-cell">M0</th>
+                <th class="num-cell">M2</th>
+                <th class="num-cell">M4</th>
+                <th class="num-cell">M6</th>
+                <th class="num-cell">M8</th>
+                <th class="num-cell">M10</th>
+              </tr>
+            </thead>
+            <tbody id="data-table-a"></tbody>
+          </table>
+        </div>
+
+        <h3>Dataset B — Antenatal Influenza Vaccination Uptake (Stages 2 &amp; 3)</h3>
+        <p>12 Australian community antenatal clinics, 20 pregnant patients per clinic (240 patients total). Within each clinic, 10 patients received standard care (<em>SMS</em> = 0) and 10 received a pre-visit SMS reminder (<em>SMS</em> = 1). Outcome: <em>vaccinated</em> (1 = vaccinated during pregnancy, 0 = not vaccinated). Totals: 46/120 (38.3%) without SMS vs 72/120 (60.0%) with SMS.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Clinic</th>
+                <th class="num-cell">No SMS (<span class="math">y</span> / <span class="math">n</span>)</th>
+                <th class="num-cell">No SMS (%)</th>
+                <th class="num-cell">SMS (<span class="math">y</span> / <span class="math">n</span>)</th>
+                <th class="num-cell">SMS (%)</th>
+              </tr>
+            </thead>
+            <tbody id="data-table-b"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div class="modal-backdrop" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="modal-help-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-help-title">How to use this tool</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Close help">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <ol class="help-steps">
+          <li><strong>Commit before revealing:</strong> In each task, choose your prediction first and select <em>Check prediction</em>, <em>Check &amp; fit model</em>, or <em>Check answer</em>. Wrong choices trigger a visual demonstration and explain the specific error.</li>
+          <li><strong>Stage 1 (Random slopes):</strong> Click any clinic line or button to inspect its starting value and slope. After answering Tasks 1A and 1B, switch model overlays and drag the <span class="math">τ</span><sub>0</sub>, <span class="math">τ</span><sub>1</sub>, and <span class="math">ρ</span><sub>01</sub> sliders.</li>
+          <li><strong>Stage 2 (Fit logistic model):</strong> Pick an outcome distribution, link function, and random effect. Toggle between <em>Probability scale</em> and <em>Log-odds scale</em> to see why random intercepts are parallel straight lines on the log-odds scale.</li>
+          <li><strong>Stage 3 (Interpret parameters):</strong> Click clinic presets or drag <span class="math">u</span><sub>0<span class="math">j</span></sub> to compare probability gains (<span class="math">Δp</span>) against a constant conditional odds ratio. Drag <span class="math">τ</span><sub>0</sub> to observe attenuation of the population-averaged curve.</li>
+          <li><strong>Keyboard &amp; offline use:</strong> All controls work with Tab, Arrow keys, Space, and Enter. Press Escape to close any pop-up panel. Use <em>Reset</em> to clear all progress and start over.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY MODAL -->
+  <div class="modal-backdrop" id="modal-glossary" role="dialog" aria-modal="true" aria-labelledby="modal-glossary-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-glossary-title">Glossary of key terms</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Close glossary">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label for="glossary-filter" class="sr-only">Filter glossary terms</label>
+        <input type="search" id="glossary-filter" class="glossary-search" placeholder="Filter terms (for example, odds ratio, ICC, slope)..." />
+        <dl class="glossary-list" id="glossary-list"></dl>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. EXACT NUMERICAL HELPERS (NO EXTERNAL LIBRARIES)
+    // =========================================================================
+    function sigmoid(z) {
+      if (z >= 0) {
+        const e = Math.exp(-z);
+        return 1 / (1 + e);
+      }
+      const e = Math.exp(z);
+      return e / (1 + e);
+    }
+
+    function logit(p) {
+      const c = Math.min(1 - 1e-6, Math.max(1e-6, p));
+      return Math.log(c / (1 - c));
+    }
+
+    function log1pexp(z) {
+      return z > 30 ? z : Math.log1p(Math.exp(z));
+    }
+
+    // Physicist Gauss-Hermite quadrature transformed to standard normal N(0, 1)
+    function buildGaussHermite(n) {
+      const x = new Array(n);
+      const w = new Array(n);
+      const m = Math.floor((n + 1) / 2);
+      const pim4 = Math.pow(Math.PI, -0.25);
+      for (let i = 0; i < m; i++) {
+        let z;
+        if (i === 0) z = Math.sqrt(2 * n + 1) - 1.85575 * Math.pow(2 * n + 1, -1 / 6);
+        else if (i === 1) z = x[0] - (1.14 * Math.pow(n, 0.426)) / x[0];
+        else if (i === 2) z = 1.86 * x[1] - 0.86 * x[0];
+        else if (i === 3) z = 1.91 * x[2] - 0.91 * x[1];
+        else z = 2.0 * x[i - 1] - x[i - 2];
+
+        let pp = 0;
+        for (let iter = 0; iter < 50; iter++) {
+          let p1 = pim4;
+          let p2 = 0;
+          for (let j = 1; j <= n; j++) {
+            const p3 = p2;
+            p2 = p1;
+            p1 = z * Math.sqrt(2 / j) * p2 - Math.sqrt((j - 1) / j) * p3;
+          }
+          pp = Math.sqrt(2 * n) * p2;
+          const z1 = z;
+          z = z1 - p1 / pp;
+          if (Math.abs(z - z1) < 1e-14) break;
+        }
+        x[i] = z;
+        x[n - 1 - i] = -z;
+        const wi = 2 / (pp * pp);
+        w[i] = wi;
+        w[n - 1 - i] = wi;
+      }
+      return x.map(function (xi, idx) {
+        return { u: Math.SQRT2 * xi, w: w[idx] / Math.sqrt(Math.PI) };
+      });
+    }
+
+    const GH15 = buildGaussHermite(15);
+    const GH21 = buildGaussHermite(21);
+
+    function nelderMead(fn, init, step, maxIter) {
+      const n = init.length;
+      let simplex = [init.slice()];
+      for (let i = 0; i < n; i++) {
+        const p = init.slice();
+        p[i] += step;
+        simplex.push(p);
+      }
+      const f = function (p) { return -fn(p); };
+      let vals = simplex.map(f);
+
+      for (let iter = 0; iter < maxIter; iter++) {
+        const order = vals.map(function (v, i) { return [v, i]; })
+          .sort(function (a, b) { return a[0] - b[0]; });
+        simplex = order.map(function (o) { return simplex[o[1]]; });
+        vals = order.map(function (o) { return o[0]; });
+        if (Math.abs(vals[n] - vals[0]) < 1e-11) break;
+
+        const cent = new Array(n).fill(0);
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) cent[j] += simplex[i][j] / n;
+        }
+        const refl = cent.map(function (c, j) { return c + (c - simplex[n][j]); });
+        const fr = f(refl);
+        if (fr >= vals[0] && fr < vals[n - 1]) {
+          simplex[n] = refl;
+          vals[n] = fr;
+          continue;
+        }
+        if (fr < vals[0]) {
+          const exp = cent.map(function (c, j) { return c + 2 * (refl[j] - c); });
+          const fe = f(exp);
+          if (fe < fr) { simplex[n] = exp; vals[n] = fe; }
+          else { simplex[n] = refl; vals[n] = fr; }
+          continue;
+        }
+        const cont = cent.map(function (c, j) { return c + 0.5 * (simplex[n][j] - c); });
+        const fc = f(cont);
+        if (fc < vals[n]) {
+          simplex[n] = cont;
+          vals[n] = fc;
+          continue;
+        }
+        for (let i = 1; i <= n; i++) {
+          simplex[i] = simplex[i].map(function (v, j) {
+            return simplex[0][j] + 0.5 * (v - simplex[0][j]);
+          });
+          vals[i] = f(simplex[i]);
+        }
+      }
+      return { x: simplex[0], fx: -vals[0] };
+    }
+
+    function invertMatrix(M) {
+      const n = M.length;
+      const A = M.map(function (row, i) {
+        const ext = row.slice();
+        for (let j = 0; j < n; j++) ext.push(i === j ? 1 : 0);
+        return ext;
+      });
+      for (let i = 0; i < n; i++) {
+        let piv = i;
+        for (let r = i + 1; r < n; r++) {
+          if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+        }
+        const tmp = A[i]; A[i] = A[piv]; A[piv] = tmp;
+        const div = A[i][i] || 1e-12;
+        for (let j = 0; j < 2 * n; j++) A[i][j] /= div;
+        for (let r = 0; r < n; r++) {
+          if (r === i) continue;
+          const factor = A[r][i];
+          for (let j = 0; j < 2 * n; j++) A[r][j] -= factor * A[i][j];
+        }
+      }
+      return A.map(function (r) { return r.slice(n); });
+    }
+
+    function standardErrors(llFn, p) {
+      const h = 1e-4;
+      const n = p.length;
+      const f0 = llFn(p);
+      const H = Array.from({ length: n }, function () { return new Array(n).fill(0); });
+      for (let i = 0; i < n; i++) {
+        for (let j = i; j < n; j++) {
+          if (i === j) {
+            const pp = p.slice(); pp[i] += h;
+            const pm = p.slice(); pm[i] -= h;
+            H[i][i] = -(llFn(pp) - 2 * f0 + llFn(pm)) / (h * h);
+          } else {
+            const ppp = p.slice(); ppp[i] += h; ppp[j] += h;
+            const ppm = p.slice(); ppm[i] += h; ppm[j] -= h;
+            const pmp = p.slice(); pmp[i] -= h; pmp[j] += h;
+            const pmm = p.slice(); pmm[i] -= h; pmm[j] -= h;
+            const val = -(llFn(ppp) - llFn(ppm) - llFn(pmp) + llFn(pmm)) / (4 * h * h);
+            H[i][j] = val;
+            H[j][i] = val;
+          }
+        }
+      }
+      const cov = invertMatrix(H);
+      return cov.map(function (r, i) { return Math.sqrt(Math.max(0, r[i])); });
+    }
+
+    function fmt(v, d) {
+      const s = v.toFixed(d);
+      return s.replace("-", "−");
+    }
+
+    function svgEl(tag, attrs, parent) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          el.setAttribute(k, String(attrs[k]));
+        });
+      }
+      if (parent) parent.appendChild(el);
+      return el;
+    }
+
+    // =========================================================================
+    // 2. DATASETS & EXACT MODEL FITS
+    // =========================================================================
+    const TIMES = [0, 2, 4, 6, 8, 10];
+    const SBP_CLINICS = [
+      { id: 1, name: "Mildura",    y: [164.0, 158.2, 152.0, 148.6, 142.0, 137.2] },
+      { id: 2, name: "Tamworth",   y: [158.8, 156.4, 153.2, 149.4, 146.8, 143.6] },
+      { id: 3, name: "Wagga",      y: [155.2, 149.6, 145.2, 140.4, 136.0, 133.2] },
+      { id: 4, name: "Shepparton", y: [151.6, 150.2, 147.8, 146.0, 144.2, 142.6] },
+      { id: 5, name: "Bundaberg",  y: [148.4, 144.2, 140.8, 137.0, 133.4, 130.6] },
+      { id: 6, name: "Launceston", y: [143.8, 141.6, 142.4, 139.2, 138.0, 136.8] },
+      { id: 7, name: "Bunbury",    y: [140.4, 138.6, 137.0, 134.8, 133.2, 132.0] },
+      { id: 8, name: "Orange",     y: [137.2, 138.0, 136.2, 136.8, 135.8, 134.6] }
+    ];
+
+    // Two-stage OLS per clinic for Stage 1
+    const s1Summary = (function () {
+      const mt = 5;
+      const clinics = SBP_CLINICS.map(function (c) {
+        const my = c.y.reduce(function (a, b) { return a + b; }, 0) / c.y.length;
+        let num = 0, den = 0;
+        for (let i = 0; i < TIMES.length; i++) {
+          num += (TIMES[i] - mt) * (c.y[i] - my);
+          den += (TIMES[i] - mt) * (TIMES[i] - mt);
+        }
+        const b1 = num / den;
+        const b0 = my - b1 * mt;
+        return { id: c.id, name: c.name, y: c.y, meanY: my, b0: b0, b1: b1 };
+      });
+      const meanB0 = clinics.reduce(function (s, c) { return s + c.b0; }, 0) / clinics.length;
+      const meanB1 = clinics.reduce(function (s, c) { return s + c.b1; }, 0) / clinics.length;
+      clinics.forEach(function (c) {
+        c.u0 = c.b0 - meanB0;
+        c.u1 = c.b1 - meanB1;
+        c.riInt = c.meanY - meanB1 * mt;
+      });
+      const nC = clinics.length;
+      const tau0 = Math.sqrt(clinics.reduce(function (s, c) { return s + c.u0 * c.u0; }, 0) / (nC - 1));
+      const tau1 = Math.sqrt(clinics.reduce(function (s, c) { return s + c.u1 * c.u1; }, 0) / (nC - 1));
+      const rho01 = clinics.reduce(function (s, c) { return s + c.u0 * c.u1; }, 0) / ((nC - 1) * tau0 * tau1);
+
+      let ssFixed = 0, ssRI = 0, ssRS = 0;
+      const nTot = nC * TIMES.length;
+      clinics.forEach(function (c) {
+        for (let i = 0; i < TIMES.length; i++) {
+          const t = TIMES[i];
+          const y = c.y[i];
+          ssFixed += Math.pow(y - (meanB0 + meanB1 * t), 2);
+          ssRI += Math.pow(y - (c.riInt + meanB1 * t), 2);
+          ssRS += Math.pow(y - (c.b0 + c.b1 * t), 2);
+        }
+      });
+
+      // Standardised orthogonal clinic coordinates for live Cholesky slider preview
+      const z0 = [-1.42, -1.00, -0.58, -0.18, 0.20, 0.62, 1.04, 1.32];
+      const z1 = [0.22, -1.28, 0.94, -0.78, 1.08, -0.35, -0.52, 0.69];
+      // flip sign of z0 so clinic 1 (Mildura) starts highest
+      const simZ0 = z0.map(function (v) { return -v; });
+
+      return {
+        clinics: clinics,
+        meanB0: meanB0,
+        meanB1: meanB1,
+        tau0: tau0,
+        tau1: tau1,
+        rho01: rho01,
+        rmseFixed: Math.sqrt(ssFixed / nTot),
+        rmseRI: Math.sqrt(ssRI / nTot),
+        rmseRS: Math.sqrt(ssRS / nTot),
+        simZ0: simZ0,
+        simZ1: z1
+      };
+    })();
+
+    // Dataset B: 12 antenatal clinics, 240 patients
+    const VAX_CLINICS = [
+      { id: 1,  name: "Fitzroy",    n0: 10, y0: 1, n1: 10, y1: 2 },
+      { id: 2,  name: "Bendigo",    n0: 10, y0: 1, n1: 10, y1: 3 },
+      { id: 3,  name: "Ballarat",   n0: 10, y0: 2, n1: 10, y1: 4 },
+      { id: 4,  name: "Geelong",    n0: 10, y0: 2, n1: 10, y1: 5 },
+      { id: 5,  name: "Dandenong",  n0: 10, y0: 3, n1: 10, y1: 5 },
+      { id: 6,  name: "Parramatta", n0: 10, y0: 3, n1: 10, y1: 6 },
+      { id: 7,  name: "Newcastle",  n0: 10, y0: 4, n1: 10, y1: 6 },
+      { id: 8,  name: "Logan",      n0: 10, y0: 4, n1: 10, y1: 7 },
+      { id: 9,  name: "Cairns",     n0: 10, y0: 5, n1: 10, y1: 8 },
+      { id: 10, name: "Hobart",     n0: 10, y0: 6, n1: 10, y1: 8 },
+      { id: 11, name: "Fremantle",  n0: 10, y0: 7, n1: 10, y1: 9 },
+      { id: 12, name: "Darwin",     n0: 10, y0: 8, n1: 10, y1: 9 }
+    ];
+
+    function pooledLogLik(p) {
+      const b0 = p[0], b1 = p[1];
+      let ll = 0;
+      for (let i = 0; i < VAX_CLINICS.length; i++) {
+        const c = VAX_CLINICS[i];
+        ll += c.y0 * b0 - c.n0 * log1pexp(b0);
+        ll += c.y1 * (b0 + b1) - c.n1 * log1pexp(b0 + b1);
+      }
+      return ll;
+    }
+
+    function glmmLogLik(p) {
+      const b0 = p[0], b1 = p[1];
+      const tau = Math.exp(p[2]);
+      let ll = 0;
+      for (let i = 0; i < VAX_CLINICS.length; i++) {
+        const c = VAX_CLINICS[i];
+        let maxL = -Infinity;
+        const vals = new Array(GH15.length);
+        for (let q = 0; q < GH15.length; q++) {
+          const u = tau * GH15[q].u;
+          const z0 = b0 + u;
+          const z1 = b0 + u + b1;
+          const v = Math.log(GH15[q].w) + c.y0 * z0 - c.n0 * log1pexp(z0) + c.y1 * z1 - c.n1 * log1pexp(z1);
+          vals[q] = v;
+          if (v > maxL) maxL = v;
+        }
+        let sum = 0;
+        for (let q = 0; q < GH15.length; q++) sum += Math.exp(vals[q] - maxL);
+        ll += maxL + Math.log(sum);
+      }
+      return ll;
+    }
+
+    function marginalProb(b0, b1, tau, x) {
+      if (tau <= 1e-4) return sigmoid(b0 + b1 * x);
+      let s = 0;
+      for (let q = 0; q < GH21.length; q++) {
+        s += GH21[q].w * sigmoid(b0 + b1 * x + tau * GH21[q].u);
+      }
+      return s;
+    }
+
+    const vaxFit = (function () {
+      const pRes = nelderMead(pooledLogLik, [-0.5, 0.9], 0.2, 600);
+      const pSE = standardErrors(pooledLogLik, pRes.x);
+
+      const gRes = nelderMead(glmmLogLik, [-0.5, 1.0, 0.0], 0.25, 800);
+      const gSE = standardErrors(glmmLogLik, gRes.x);
+
+      const pb0 = pRes.x[0], pb1 = pRes.x[1];
+      const gb0 = gRes.x[0], gb1 = gRes.x[1], tau = Math.exp(gRes.x[2]);
+      const tau2 = tau * tau;
+      const icc = tau2 / (tau2 + (Math.PI * Math.PI) / 3);
+      const mor = Math.exp(Math.SQRT2 * tau * 0.67448975);
+      const mp0 = marginalProb(gb0, gb1, tau, 0);
+      const mp1 = marginalProb(gb0, gb1, tau, 1);
+      const margOR = (mp1 / (1 - mp1)) / (mp0 / (1 - mp0));
+      const lrt = 2 * (gRes.fx - pRes.fx);
+
+      // Empirical Bayes posterior mean random intercepts
+      const clinicU0 = VAX_CLINICS.map(function (c) {
+        let num = 0, den = 0;
+        for (let q = 0; q < GH21.length; q++) {
+          const u = tau * GH21[q].u;
+          const lw = Math.log(GH21[q].w) + c.y0 * (gb0 + u) - c.n0 * log1pexp(gb0 + u) +
+            c.y1 * (gb0 + u + gb1) - c.n1 * log1pexp(gb0 + u + gb1);
+          const wt = Math.exp(lw);
+          num += wt * u;
+          den += wt;
+        }
+        return num / den;
+      });
+
+      // Linear probability model (for showing identity link mistake)
+      const meanP0 = VAX_CLINICS.reduce(function (s, c) { return s + c.y0; }, 0) / 120;
+      const meanP1 = VAX_CLINICS.reduce(function (s, c) { return s + c.y1; }, 0) / 120;
+      const lpmB0 = meanP0;
+      const lpmB1 = meanP1 - meanP0;
+
+      return {
+        pooled: {
+          b0: pb0, b1: pb1, se0: pSE[0], se1: pSE[1],
+          or: Math.exp(pb1),
+          orLo: Math.exp(pb1 - 1.96 * pSE[1]),
+          orHi: Math.exp(pb1 + 1.96 * pSE[1]),
+          ll: pRes.fx,
+          aic: 4 - 2 * pRes.fx
+        },
+        glmm: {
+          b0: gb0, b1: gb1, se0: gSE[0], se1: gSE[1],
+          tau: tau, tau2: tau2, icc: icc, mor: mor,
+          or: Math.exp(gb1),
+          orLo: Math.exp(gb1 - 1.96 * gSE[1]),
+          orHi: Math.exp(gb1 + 1.96 * gSE[1]),
+          mp0: mp0, mp1: mp1, margOR: margOR,
+          ll: gRes.fx,
+          aic: 6 - 2 * gRes.fx
+        },
+        lrt: lrt,
+        clinicU0: clinicU0,
+        lpm: { b0: lpmB0, b1: lpmB1 }
+      };
+    })();
+
+    // =========================================================================
+    // 3. GLOSSARY DATA
+    // =========================================================================
+    const GLOSSARY = [
+      { term: "Random intercept (u0j)", def: "A clinic- or individual-specific vertical shift around the overall intercept, assumed to follow a normal distribution with mean 0 and variance τ0²." },
+      { term: "Random slope (u1j)", def: "A clinic- or individual-specific deviation from the overall rate of change, allowing each cluster to have its own slope with mean 0 and variance τ1²." },
+      { term: "Intercept–slope correlation (ρ01)", def: "The correlation between random intercepts and random slopes. Negative ρ01 means clusters starting higher tend to have more negative (steeper downward) slopes." },
+      { term: "Mixed effects logistic model (GLMM)", def: "A generalised linear mixed model for binary outcomes using a binomial distribution, logit link function, and cluster-level random effects." },
+      { term: "Logit link", def: "Transforms a probability p ∈ (0, 1) to log-odds ln(p / (1 − p)) ∈ (−∞, +∞), ensuring fitted probabilities stay strictly between 0 and 1." },
+      { term: "Conditional (cluster-specific) odds ratio", def: "exp(β1) from a mixed logistic model. Compares the odds of the outcome for a one-unit predictor change within the same cluster, holding u0j constant." },
+      { term: "Population-averaged (marginal) odds ratio", def: "The odds ratio obtained after integrating (averaging) probabilities over the distribution of random effects across all clusters." },
+      { term: "Non-collapsibility", def: "Because the logit function is non-linear, averaging over clusters attenuates the marginal log-odds ratio toward zero compared with the conditional log-odds ratio—even with zero confounding." },
+      { term: "Random intercept SD (τ0)", def: "The standard deviation of cluster intercepts on the log-odds scale (not the probability scale). Larger τ0 means stronger clustering and greater attenuation of marginal effects." },
+      { term: "Intraclass correlation coefficient (ICC)", def: "In a random-intercept logistic model, the latent-variable ICC is τ0² / (τ0² + π²/3), where π²/3 ≈ 3.29 is the variance of the standard logistic distribution." },
+      { term: "Median odds ratio (MOR)", def: "A readable measure of cluster variation: the median odds ratio comparing a randomly chosen higher-risk cluster with a lower-risk cluster for identical patients. MOR = exp(√2 × τ0 × 0.6745)." },
+      { term: "Gauss–Hermite quadrature", def: "A numerical integration method used to evaluate the marginal likelihood of a mixed logistic model accurately by summing over weighted normal nodes." },
+      { term: "AIC (Akaike information criterion)", def: "2k − 2 × log-likelihood, where k is the number of estimated parameters. Lower AIC indicates a better balance between fit and complexity." }
+    ];
+
+    // =========================================================================
+    // 4. APPLICATION STATE (STRICTLY IN-MEMORY, NO STORAGE)
+    // =========================================================================
+    const CHECK_SVG = '<svg class="tab-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6"/></svg>';
+
+    function makeInitialState() {
+      return {
+        view: "start", // start | stage-1 | stage-2 | stage-3 | summary
+        s1Task: "a",
+        s1Mode: "data", // data | fixed | ri | rs | sim
+        s1SelectedClinic: null,
+        s1Tau0: Number(s1Summary.tau0.toFixed(1)),
+        s1Tau1: Number(s1Summary.tau1.toFixed(2)),
+        s1Rho: Number(s1Summary.rho01.toFixed(2)),
+        s1aDone: false,
+        s1bDone: false,
+
+        s2Task: "a",
+        s2Scale: "prob", // prob | logit
+        s2SelectedClinic: null,
+        s2Builder: { dist: null, link: null, rand: null },
+        s2VisualError: null, // null | "identity" | "log" | "pooled" | "slope_only"
+        s2aDone: false,
+        s2bDone: false,
+
+        s3Task: "a",
+        s3U0: 0,
+        s3Tau: Number(vaxFit.glmm.tau.toFixed(2)),
+        s3aDone: false,
+        s3bDone: false,
+        s3cDone: false
+      };
+    }
+
+    let state = makeInitialState();
+    let lastFocusedBeforeModal = null;
+
+    // =========================================================================
+    // 5. NAVIGATION & PROGRESS
+    // =========================================================================
+    function showView(viewId) {
+      state.view = viewId;
+      document.querySelectorAll(".view").forEach(function (sec) {
+        sec.classList.toggle("active", sec.id === "view-" + viewId);
+      });
+      const nav = document.getElementById("stage-nav");
+      const showNav = viewId !== "start";
+      nav.hidden = !showNav;
+
+      document.querySelectorAll(".stage-tab").forEach(function (btn) {
+        const s = btn.getAttribute("data-go-stage");
+        btn.setAttribute("aria-current", viewId === "stage-" + s ? "step" : "false");
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (viewId === "stage-1") renderStage1();
+      if (viewId === "stage-2") renderStage2();
+      if (viewId === "stage-3") renderStage3();
+      if (viewId === "summary") renderSummary();
+    }
+
+    function updateProgressBadges() {
+      const s1Done = state.s1aDone && state.s1bDone;
+      const s2Done = state.s2aDone && state.s2bDone;
+      const s3Done = state.s3aDone && state.s3bDone && state.s3cDone;
+
+      document.getElementById("check-stage-1").innerHTML = s1Done ? CHECK_SVG : "";
+      document.getElementById("check-stage-2").innerHTML = s2Done ? CHECK_SVG : "";
+      document.getElementById("check-stage-3").innerHTML = s3Done ? CHECK_SVG : "";
+
+      document.getElementById("check-s1a").innerHTML = state.s1aDone ? CHECK_SVG : "";
+      document.getElementById("check-s1b").innerHTML = state.s1bDone ? CHECK_SVG : "";
+      document.getElementById("check-s2a").innerHTML = state.s2aDone ? CHECK_SVG : "";
+      document.getElementById("check-s2b").innerHTML = state.s2bDone ? CHECK_SVG : "";
+      document.getElementById("check-s3a").innerHTML = state.s3aDone ? CHECK_SVG : "";
+      document.getElementById("check-s3b").innerHTML = state.s3bDone ? CHECK_SVG : "";
+      document.getElementById("check-s3c").innerHTML = state.s3cDone ? CHECK_SVG : "";
+    }
+
+    function feedbackMarkup(kind, heading, body) {
+      const icon = kind === "correct"
+        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><circle cx="12" cy="16" r="0.6" fill="currentColor"/></svg>';
+      return '<div class="feedback-head">' + icon + '<span>' + heading + '</span></div><p>' + body + '</p>';
+    }
+
+    function setFeedback(id, kind, heading, body) {
+      const el = document.getElementById(id);
+      el.className = "feedback show " + kind;
+      el.innerHTML = feedbackMarkup(kind, heading, body);
+    }
+
+    function clearFeedback(id) {
+      const el = document.getElementById(id);
+      el.className = "feedback";
+      el.innerHTML = "";
+    }
+
+    function markChoices(name, pickedVal, isCorrect) {
+      document.querySelectorAll('input[name="' + name + '"]').forEach(function (inp) {
+        const lbl = inp.closest(".choice-option");
+        lbl.classList.remove("selected", "locked-correct", "locked-wrong");
+        if (inp.value === pickedVal) {
+          lbl.classList.add(isCorrect ? "locked-correct" : "locked-wrong");
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. HERO PREVIEW SVG (START SCREEN)
+    // =========================================================================
+    function renderHeroSvg() {
+      const svg = document.getElementById("hero-svg");
+      svg.innerHTML = "";
+      const padL = 48, padR = 24, padT = 28, padB = 40;
+      const W = 540, H = 370;
+      const pw = W - padL - padR, ph = H - padT - padB;
+
+      // Grid lines
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (p) {
+        const y = padT + (1 - p) * ph;
+        svgEl("line", { x1: padL, x2: W - padR, y1: y, y2: y, stroke: "#e4ebf3", "stroke-width": 1 }, svg);
+        svgEl("text", { x: padL - 8, y: y + 4, "text-anchor": "end", class: "svg-axis-text" }, svg).textContent = Math.round(p * 100) + "%";
+      });
+      svgEl("line", { x1: padL, x2: padL, y1: padT, y2: H - padB, stroke: "#9eb0c4", "stroke-width": 1.2 }, svg);
+      svgEl("line", { x1: padL, x2: W - padR, y1: H - padB, y2: H - padB, stroke: "#9eb0c4", "stroke-width": 1.2 }, svg);
+      svgEl("text", { x: padL + pw / 2, y: H - 12, "text-anchor": "middle", class: "svg-axis-text" }, svg).textContent = "Predictor (x)";
+
+      const xToPx = function (x) { return padL + ((x + 3) / 6) * pw; };
+      const pToPy = function (p) { return padT + (1 - p) * ph; };
+
+      const shifts = [-1.6, -1.1, -0.6, 0, 0.6, 1.1, 1.6];
+      shifts.forEach(function (u) {
+        let d = "";
+        for (let i = 0; i <= 60; i++) {
+          const x = -3 + (6 * i) / 60;
+          const p = sigmoid(u + 1.05 * x);
+          d += (i === 0 ? "M" : "L") + xToPx(x).toFixed(1) + "," + pToPy(p).toFixed(1) + " ";
+        }
+        const isMid = u === 0;
+        svgEl("path", {
+          d: d,
+          fill: "none",
+          stroke: isMid ? "#0f6270" : "#9db6c4",
+          "stroke-width": isMid ? 3 : 1.5,
+          opacity: isMid ? 1 : 0.72
+        }, svg);
+      });
+
+      // Marginal curve
+      let dm = "";
+      for (let i = 0; i <= 60; i++) {
+        const x = -3 + (6 * i) / 60;
+        const p = marginalProb(0, 1.05, 1.25, x);
+        dm += (i === 0 ? "M" : "L") + xToPx(x).toFixed(1) + "," + pToPy(p).toFixed(1) + " ";
+      }
+      svgEl("path", {
+        d: dm,
+        fill: "none",
+        stroke: "#b45309",
+        "stroke-width": 2.4,
+        "stroke-dasharray": "7 5"
+      }, svg);
+
+      svgEl("text", { x: padL + 10, y: padT + 20, fill: "#0f6270", "font-size": 12, "font-weight": 700 }, svg).textContent = "Cluster-specific curves";
+      svgEl("text", { x: padL + 10, y: padT + 38, fill: "#b45309", "font-size": 12, "font-weight": 600 }, svg).textContent = "Population-averaged curve";
+    }
+
+    // =========================================================================
+    // 7. STAGE 1 RENDERER (RANDOM INTERCEPTS VS RANDOM SLOPES)
+    // =========================================================================
+    function renderStage1() {
+      const svg = document.getElementById("s1-svg");
+      svg.innerHTML = "";
+      const W = 680, H = 420;
+      const padL = 62, padR = 96, padT = 28, padB = 50;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const yMin = 126, yMax = 168;
+
+      const xPx = function (t) { return padL + (t / 10) * pw; };
+      const yPx = function (y) { return padT + ((yMax - y) / (yMax - yMin)) * ph; };
+
+      // Background subtle grid
+      [130, 140, 150, 160].forEach(function (tick) {
+        const y = yPx(tick);
+        svgEl("line", { x1: padL, x2: W - padR, y1: y, y2: y, stroke: "#e5ecf4", "stroke-width": 1 }, svg);
+        svgEl("text", { x: padL - 10, y: y + 4, "text-anchor": "end", class: "svg-axis-text" }, svg).textContent = tick;
+      });
+      TIMES.forEach(function (t) {
+        const x = xPx(t);
+        svgEl("line", { x1: x, x2: x, y1: padT, y2: H - padB, stroke: "#f0f4f8", "stroke-width": 1 }, svg);
+        svgEl("text", { x: x, y: H - padB + 20, "text-anchor": "middle", class: "svg-axis-text" }, svg).textContent = t;
+      });
+
+      svgEl("line", { x1: padL, x2: padL, y1: padT, y2: H - padB, stroke: "#92a4b8", "stroke-width": 1.3 }, svg);
+      svgEl("line", { x1: padL, x2: W - padR, y1: H - padB, y2: H - padB, stroke: "#92a4b8", "stroke-width": 1.3 }, svg);
+      svgEl("text", { x: padL + pw / 2, y: H - 12, "text-anchor": "middle", class: "svg-label-text" }, svg).textContent = "Follow-up time (months)";
+      svgEl("text", {
+        x: 18, y: padT + ph / 2, "text-anchor": "middle", class: "svg-label-text",
+        transform: "rotate(-90 18 " + (padT + ph / 2) + ")"
+      }, svg).textContent = "Mean systolic BP (mmHg)";
+
+      // Update overlay toggle buttons
+      document.querySelectorAll("[data-s1-mode]").forEach(function (btn) {
+        const m = btn.getAttribute("data-s1-mode");
+        btn.setAttribute("aria-pressed", state.s1Mode === m ? "true" : "false");
+        if (m === "fixed" || m === "ri" || m === "rs") btn.disabled = !state.s1aDone;
+        if (m === "sim") btn.disabled = !state.s1bDone;
+      });
+
+      const titleEl = document.getElementById("s1-visual-title");
+      const titles = {
+        data: "Observed clinic SBP trajectories (Months 0–10)",
+        fixed: "Fixed-effects line only (ignores clinic differences)",
+        ri: "Random intercept model (parallel clinic lines)",
+        rs: "Random intercept + random slope model",
+        sim: "Live simulation: adjust τ0, τ1, and ρ01 below"
+      };
+      titleEl.textContent = titles[state.s1Mode];
+
+      const slidersEl = document.getElementById("s1-sliders");
+      slidersEl.hidden = !(state.s1Mode === "sim" && state.s1bDone);
+
+      // Update clinic chips
+      const chipWrap = document.getElementById("s1-clinic-chips");
+      chipWrap.innerHTML = "";
+      s1Summary.clinics.forEach(function (c) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "clinic-chip";
+        b.textContent = c.name;
+        b.setAttribute("aria-pressed", state.s1SelectedClinic === c.id ? "true" : "false");
+        b.addEventListener("click", function () {
+          state.s1SelectedClinic = state.s1SelectedClinic === c.id ? null : c.id;
+          renderStage1();
+        });
+        chipWrap.appendChild(b);
+      });
+
+      const sel = state.s1SelectedClinic;
+
+      if (state.s1Mode === "sim") {
+        // Compute Cholesky-transformed simulated clinic intercepts & slopes
+        const t0 = state.s1Tau0;
+        const t1 = state.s1Tau1;
+        const rho = state.s1Rho;
+        const root = Math.sqrt(Math.max(0, 1 - rho * rho));
+        const b0 = s1Summary.meanB0;
+        const b1 = s1Summary.meanB1;
+
+        for (let i = 0; i < s1Summary.clinics.length; i++) {
+          const c = s1Summary.clinics[i];
+          const u0 = t0 * s1Summary.simZ0[i];
+          const u1 = t1 * (rho * s1Summary.simZ0[i] + root * s1Summary.simZ1[i]);
+          const isSel = sel === c.id;
+          const color = isSel ? "#b45309" : "#0f6270";
+          const yA = b0 + u0;
+          const yB = b0 + u0 + (b1 + u1) * 10;
+
+          svgEl("line", {
+            x1: xPx(0), y1: yPx(yA), x2: xPx(10), y2: yPx(yB),
+            stroke: color, "stroke-width": isSel ? 3.2 : 2,
+            opacity: sel && !isSel ? 0.25 : 0.85,
+            class: "svg-clinic-line"
+          }, svg).addEventListener("click", function () {
+            state.s1SelectedClinic = sel === c.id ? null : c.id;
+            renderStage1();
+          });
+
+          svgEl("circle", { cx: xPx(0), cy: yPx(yA), r: isSel ? 5 : 3.5, fill: color, opacity: sel && !isSel ? 0.25 : 0.9 }, svg);
+          svgEl("circle", { cx: xPx(10), cy: yPx(yB), r: isSel ? 5 : 3.5, fill: color, opacity: sel && !isSel ? 0.25 : 0.9 }, svg);
+
+          if (isSel) {
+            svgEl("text", { x: xPx(10) + 8, y: yPx(yB) + 4, fill: "#b45309", "font-size": 11.5, "font-weight": 700 }, svg).textContent = c.name;
+          }
+        }
+
+        // Population average line
+        svgEl("line", {
+          x1: xPx(0), y1: yPx(b0), x2: xPx(10), y2: yPx(b0 + b1 * 10),
+          stroke: "#335289", "stroke-width": 2.6, "stroke-dasharray": "7 5"
+        }, svg);
+
+        // Update hint text for rho
+        const hint = document.getElementById("rho-shape-hint");
+        if (state.s1Tau1 === 0) hint.textContent = "Parallel lines (no random slope)";
+        else if (rho < -0.2) hint.textContent = "Lines converge over time";
+        else if (rho > 0.2) hint.textContent = "Lines fan apart over time";
+        else hint.textContent = "Mixed crossing / unrelated slopes";
+
+        document.getElementById("s1-clinic-readout").innerHTML =
+          '<span><strong>Live parameters:</strong> <span class="math">τ</span><sub>0</sub> = <span class="num">' + fmt(t0, 1) +
+          '</span> mmHg · <span class="math">τ</span><sub>1</sub> = <span class="num">' + fmt(t1, 2) +
+          '</span> mmHg/mo · <span class="math">ρ</span><sub>01</sub> = <span class="num">' + fmt(rho, 2) + '</span></span>' +
+          '<span>Population mean line shown dashed in blue.</span>';
+        return;
+      }
+
+      // Data + fitted overlays
+      s1Summary.clinics.forEach(function (c) {
+        const isSel = sel === c.id;
+        const faded = sel !== null && !isSel;
+        const color = isSel ? "#b45309" : "#0f6270";
+
+        // Residual connector lines when a model is active and clinic selected (or faint for all)
+        if (state.s1Mode !== "data") {
+          for (let i = 0; i < TIMES.length; i++) {
+            const t = TIMES[i];
+            let pred;
+            if (state.s1Mode === "fixed") pred = s1Summary.meanB0 + s1Summary.meanB1 * t;
+            else if (state.s1Mode === "ri") pred = c.riInt + s1Summary.meanB1 * t;
+            else pred = c.b0 + c.b1 * t;
+            if (isSel || (state.s1Mode === "ri" && !sel)) {
+              svgEl("line", {
+                x1: xPx(t), x2: xPx(t), y1: yPx(c.y[i]), y2: yPx(pred),
+                stroke: "#a32929", "stroke-width": isSel ? 1.8 : 1,
+                opacity: isSel ? 0.78 : 0.28, "stroke-dasharray": "2 2"
+              }, svg);
+            }
+          }
+        }
+
+        // Observed polyline
+        const d = TIMES.map(function (t, i) {
+          return (i === 0 ? "M" : "L") + xPx(t).toFixed(1) + "," + yPx(c.y[i]).toFixed(1);
+        }).join(" ");
+
+        svgEl("path", {
+          d: d, fill: "none",
+          stroke: state.s1Mode === "data" ? color : (isSel ? "#b45309" : "#8ba1b5"),
+          "stroke-width": isSel ? 2.6 : (state.s1Mode === "data" ? 2.1 : 1.2),
+          "stroke-dasharray": state.s1Mode === "data" ? "none" : "3 3",
+          opacity: faded ? 0.22 : (state.s1Mode === "data" ? 0.88 : 0.55),
+          class: "svg-clinic-line"
+        }, svg).addEventListener("click", function () {
+          state.s1SelectedClinic = sel === c.id ? null : c.id;
+          renderStage1();
+        });
+
+        // Fitted line overlay per clinic
+        if (state.s1Mode === "ri" || state.s1Mode === "rs") {
+          const fy0 = state.s1Mode === "ri" ? c.riInt : c.b0;
+          const fy1 = state.s1Mode === "ri" ? c.riInt + s1Summary.meanB1 * 10 : c.b0 + c.b1 * 10;
+          svgEl("line", {
+            x1: xPx(0), y1: yPx(fy0), x2: xPx(10), y2: yPx(fy1),
+            stroke: isSel ? "#b45309" : "#0f6270",
+            "stroke-width": isSel ? 3.2 : 2,
+            opacity: faded ? 0.2 : 0.9,
+            class: "svg-clinic-line"
+          }, svg).addEventListener("click", function () {
+            state.s1SelectedClinic = sel === c.id ? null : c.id;
+            renderStage1();
+          });
+        }
+
+        // Data points
+        TIMES.forEach(function (t, i) {
+          const pt = svgEl("circle", {
+            cx: xPx(t), cy: yPx(c.y[i]),
+            r: isSel ? 4.8 : 3.4,
+            fill: isSel ? "#b45309" : "#0f6270",
+            stroke: "#ffffff", "stroke-width": 1.1,
+            opacity: faded ? 0.22 : 0.95,
+            class: "svg-hit"
+          }, svg);
+          pt.addEventListener("click", function () {
+            state.s1SelectedClinic = sel === c.id ? null : c.id;
+            renderStage1();
+          });
+        });
+
+        // End label
+        const endY = state.s1Mode === "ri" ? c.riInt + s1Summary.meanB1 * 10
+          : (state.s1Mode === "rs" ? c.b0 + c.b1 * 10 : c.y[5]);
+        if (isSel || (!sel && (c.id === 1 || c.id === 2 || c.id === 5 || c.id === 8))) {
+          const lbl = svgEl("text", {
+            x: xPx(10) + 9, y: yPx(endY) + 4,
+            fill: isSel ? "#b45309" : "#4b5d73",
+            "font-size": 11, "font-weight": isSel ? 700 : 500
+          }, svg);
+          lbl.textContent = c.name;
+        }
+      });
+
+      // Population average line overlay
+      if (state.s1Mode !== "data") {
+        svgEl("line", {
+          x1: xPx(0), y1: yPx(s1Summary.meanB0),
+          x2: xPx(10), y2: yPx(s1Summary.meanB0 + s1Summary.meanB1 * 10),
+          stroke: state.s1Mode === "fixed" ? "#335289" : "#335289",
+          "stroke-width": state.s1Mode === "fixed" ? 3.2 : 2.5,
+          "stroke-dasharray": state.s1Mode === "fixed" ? "none" : "7 5"
+        }, svg);
+      }
+
+      // Highlight u0j vertical bar when a clinic is selected and model overlay active
+      if (sel !== null && state.s1Mode !== "data" && state.s1Mode !== "fixed") {
+        const c = s1Summary.clinics.find(function (x) { return x.id === sel; });
+        const intVal = state.s1Mode === "ri" ? c.riInt : c.b0;
+        svgEl("line", {
+          x1: xPx(0) - 4, x2: xPx(0) - 4,
+          y1: yPx(s1Summary.meanB0), y2: yPx(intVal),
+          stroke: "#b45309", "stroke-width": 2.6
+        }, svg);
+      }
+
+      // Update footer readout
+      const ro = document.getElementById("s1-clinic-readout");
+      if (sel !== null) {
+        const c = s1Summary.clinics.find(function (x) { return x.id === sel; });
+        ro.innerHTML = '<span><strong>' + c.name + ' clinic:</strong> baseline = <span class="num">' + fmt(c.b0, 1) +
+          '</span> mmHg (<span class="math">u</span><sub>0</sub> = <span class="num">' + (c.u0 >= 0 ? "+" : "") + fmt(c.u0, 1) +
+          '</span>) · slope = <span class="num">' + fmt(c.b1, 2) +
+          '</span> mmHg/mo (<span class="math">u</span><sub>1</sub> = <span class="num">' + (c.u1 >= 0 ? "+" : "") + fmt(c.u1, 2) +
+          '</span>)</span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btn-clear-s1-clinic">Show all</button>';
+        document.getElementById("btn-clear-s1-clinic").addEventListener("click", function () {
+          state.s1SelectedClinic = null;
+          renderStage1();
+        });
+      } else {
+        ro.innerHTML = '<span>Select any clinic line to inspect its intercept shift (<span class="math">u</span><sub>0<span class="math">j</span></sub>) and slope shift (<span class="math">u</span><sub>1<span class="math">j</span></sub>).</span>' +
+          '<span>8 clinics · 6 visits each</span>';
+      }
+
+      // RMSE strip
+      const rmseWrap = document.getElementById("s1-rmse-strip");
+      rmseWrap.hidden = !state.s1aDone;
+      if (state.s1aDone) {
+        const maxR = s1Summary.rmseFixed * 1.1;
+        document.getElementById("rmse-val-fixed").textContent = fmt(s1Summary.rmseFixed, 2);
+        document.getElementById("rmse-val-ri").textContent = fmt(s1Summary.rmseRI, 2);
+        document.getElementById("rmse-val-rs").textContent = fmt(s1Summary.rmseRS, 2);
+        document.getElementById("rmse-bar-fixed").style.width = ((s1Summary.rmseFixed / maxR) * 100).toFixed(1) + "%";
+        document.getElementById("rmse-bar-ri").style.width = ((s1Summary.rmseRI / maxR) * 100).toFixed(1) + "%";
+        document.getElementById("rmse-bar-rs").style.width = ((s1Summary.rmseRS / maxR) * 100).toFixed(1) + "%";
+      }
+    }
+
+    // =========================================================================
+    // 8. STAGE 2 RENDERER (MIXED EFFECTS LOGISTIC MODEL)
+    // =========================================================================
+    function renderStage2() {
+      const svg = document.getElementById("s2-svg");
+      svg.innerHTML = "";
+      const W = 680, H = 420;
+      const padL = 62, padR = 88, padT = 28, padB = 48;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const isLogit = state.s2Scale === "logit";
+
+      document.querySelectorAll("[data-s2-scale]").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-s2-scale") === state.s2Scale ? "true" : "false");
+      });
+
+      // X scale extends slightly left/right to reveal curve shape / linear overshoot
+      const xMin = -0.35, xMax = 1.35;
+      const xPx = function (x) { return padL + ((x - xMin) / (xMax - xMin)) * pw; };
+
+      const showBoundsError = state.s2VisualError === "identity" || state.s2VisualError === "log";
+      const yMin = isLogit ? -3.4 : (showBoundsError ? -0.22 : 0);
+      const yMax = isLogit ? 3.4 : (showBoundsError ? 1.24 : 1);
+      const yPx = function (y) { return padT + ((yMax - y) / (yMax - yMin)) * ph; };
+
+      // Highlight impossible probability zones when wrong link triggered
+      if (!isLogit && showBoundsError) {
+        svgEl("rect", { x: padL, y: padT, width: pw, height: Math.max(0, yPx(1) - padT), fill: "#fbecec" }, svg);
+        svgEl("rect", { x: padL, y: yPx(0), width: pw, height: Math.max(0, H - padB - yPx(0)), fill: "#fbecec" }, svg);
+        svgEl("text", { x: padL + 8, y: padT + 16, fill: "#a32929", "font-size": 11, "font-weight": 700 }, svg).textContent = "Impossible: probability > 100%";
+        svgEl("text", { x: padL + 8, y: H - padB - 8, fill: "#a32929", "font-size": 11, "font-weight": 700 }, svg).textContent = "Impossible: probability < 0%";
+      }
+
+      // Grid & axes
+      const yTicks = isLogit ? [-3, -2, -1, 0, 1, 2, 3] : [0, 0.25, 0.5, 0.75, 1];
+      yTicks.forEach(function (t) {
+        const y = yPx(t);
+        const isBound = !isLogit && showBoundsError && (t === 0 || t === 1);
+        svgEl("line", {
+          x1: padL, x2: W - padR, y1: y, y2: y,
+          stroke: isBound ? "#a32929" : "#e5ecf4",
+          "stroke-width": isBound ? 1.5 : 1,
+          "stroke-dasharray": isBound ? "5 4" : "none"
+        }, svg);
+        svgEl("text", { x: padL - 10, y: y + 4, "text-anchor": "end", class: "svg-axis-text" }, svg).textContent =
+          isLogit ? (t < 0 ? "−" + Math.abs(t) : t) : Math.round(t * 100) + "%";
+      });
+
+      // Primary vertical guides for SMS = 0 and SMS = 1
+      [0, 1].forEach(function (xv) {
+        svgEl("line", { x1: xPx(xv), x2: xPx(xv), y1: padT, y2: H - padB, stroke: "#d4dee9", "stroke-width": 1.2 }, svg);
+        svgEl("text", { x: xPx(xv), y: H - padB + 22, "text-anchor": "middle", class: "svg-label-text" }, svg).textContent =
+          xv === 0 ? "No SMS (0)" : "SMS reminder (1)";
+      });
+
+      svgEl("line", { x1: padL, x2: padL, y1: padT, y2: H - padB, stroke: "#92a4b8", "stroke-width": 1.3 }, svg);
+      svgEl("line", { x1: padL, x2: W - padR, y1: H - padB, y2: H - padB, stroke: "#92a4b8", "stroke-width": 1.3 }, svg);
+      svgEl("text", {
+        x: 18, y: padT + ph / 2, "text-anchor": "middle", class: "svg-label-text",
+        transform: "rotate(-90 18 " + (padT + ph / 2) + ")"
+      }, svg).textContent = isLogit ? "Log-odds of vaccination" : "Probability of vaccination";
+
+      const sel = state.s2SelectedClinic;
+
+      // Clinic chips
+      const chipWrap = document.getElementById("s2-clinic-chips");
+      chipWrap.innerHTML = "";
+      VAX_CLINICS.forEach(function (c) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "clinic-chip";
+        b.textContent = c.name;
+        b.setAttribute("aria-pressed", sel === c.id ? "true" : "false");
+        b.addEventListener("click", function () {
+          state.s2SelectedClinic = sel === c.id ? null : c.id;
+          renderStage2();
+        });
+        chipWrap.appendChild(b);
+      });
+
+      // Draw error demonstration curves if triggered
+      if (state.s2VisualError === "identity" && !isLogit) {
+        const b0 = vaxFit.lpm.b0, b1 = vaxFit.lpm.b1;
+        VAX_CLINICS.forEach(function (c, i) {
+          const avgP = (c.y0 + c.y1) / 20;
+          const u = avgP - (b0 + 0.5 * b1);
+          const yA = b0 + u + b1 * (-0.35);
+          const yB = b0 + u + b1 * 1.35;
+          const col = (i === 0 || i === 11) ? "#a32929" : "#94a3b8";
+          svgEl("line", {
+            x1: xPx(-0.35), y1: yPx(yA), x2: xPx(1.35), y2: yPx(yB),
+            stroke: col, "stroke-width": (i === 0 || i === 11) ? 2.4 : 1.2,
+            opacity: (i === 0 || i === 11) ? 0.95 : 0.45
+          }, svg);
+        });
+      }
+
+      if (state.s2VisualError === "log" && !isLogit) {
+        // Exponential curve illustrating log-link exceeding 1
+        let d = "";
+        for (let i = 0; i <= 60; i++) {
+          const x = -0.35 + (1.7 * i) / 60;
+          const val = Math.exp(-0.48 + 0.55 * x);
+          if (val <= 1.24) {
+            d += (d === "" ? "M" : "L") + xPx(x).toFixed(1) + "," + yPx(val).toFixed(1) + " ";
+          }
+        }
+        svgEl("path", { d: d, fill: "none", stroke: "#a32929", "stroke-width": 2.8 }, svg);
+      }
+
+      // Draw fitted curves once Task 2A is solved (or pooled when showing pooled error)
+      const gb0 = vaxFit.glmm.b0, gb1 = vaxFit.glmm.b1;
+      const pb0 = vaxFit.pooled.b0, pb1 = vaxFit.pooled.b1;
+
+      if (state.s2aDone) {
+        VAX_CLINICS.forEach(function (c, i) {
+          const u = vaxFit.clinicU0[i];
+          const isSel = sel === c.id;
+          const faded = sel !== null && !isSel;
+          let d = "";
+          for (let s = 0; s <= 40; s++) {
+            const x = xMin + ((xMax - xMin) * s) / 40;
+            const eta = gb0 + u + gb1 * x;
+            const y = isLogit ? eta : sigmoid(eta);
+            d += (s === 0 ? "M" : "L") + xPx(x).toFixed(1) + "," + yPx(y).toFixed(1) + " ";
+          }
+          svgEl("path", {
+            d: d, fill: "none",
+            stroke: isSel ? "#b45309" : "#0f6270",
+            "stroke-width": isSel ? 3 : 1.4,
+            opacity: faded ? 0.16 : (isSel ? 1 : 0.45),
+            class: "svg-clinic-line"
+          }, svg).addEventListener("click", function () {
+            state.s2SelectedClinic = sel === c.id ? null : c.id;
+            renderStage2();
+          });
+        });
+      }
+
+      if (state.s2aDone || state.s2VisualError === "pooled") {
+        let dp = "";
+        for (let s = 0; s <= 40; s++) {
+          const x = xMin + ((xMax - xMin) * s) / 40;
+          const eta = pb0 + pb1 * x;
+          const y = isLogit ? eta : sigmoid(eta);
+          dp += (s === 0 ? "M" : "L") + xPx(x).toFixed(1) + "," + yPx(y).toFixed(1) + " ";
+        }
+        svgEl("path", {
+          d: dp, fill: "none",
+          stroke: state.s2VisualError === "pooled" ? "#a32929" : "#b45309",
+          "stroke-width": 2.8,
+          "stroke-dasharray": "7 5"
+        }, svg);
+      }
+
+      // Draw observed clinic pairs (always visible!)
+      VAX_CLINICS.forEach(function (c, idx) {
+        const isSel = sel === c.id;
+        const faded = sel !== null && !isSel;
+        const p0 = c.y0 / c.n0;
+        const p1 = c.y1 / c.n1;
+        const y0v = isLogit ? logit(p0) : p0;
+        const y1v = isLogit ? logit(p1) : p1;
+        const jitter = ((idx % 3) - 1) * 5;
+        const col = isSel ? "#b45309" : "#0f6270";
+
+        // Connecting segment between arm 0 and arm 1
+        svgEl("line", {
+          x1: xPx(0) + jitter, y1: yPx(y0v),
+          x2: xPx(1) + jitter, y2: yPx(y1v),
+          stroke: col, "stroke-width": isSel ? 2.4 : 1.3,
+          opacity: faded ? 0.14 : (state.s2aDone ? 0.28 : 0.65),
+          class: "svg-clinic-line"
+        }, svg).addEventListener("click", function () {
+          state.s2SelectedClinic = sel === c.id ? null : c.id;
+          renderStage2();
+        });
+
+        [ [0, y0v], [1, y1v] ].forEach(function (pair) {
+          const dot = svgEl("circle", {
+            cx: xPx(pair[0]) + jitter, cy: yPx(pair[1]),
+            r: isSel ? 6 : 4.3,
+            fill: col, stroke: "#ffffff", "stroke-width": 1.2,
+            opacity: faded ? 0.18 : 0.92,
+            class: "svg-hit"
+          }, svg);
+          dot.addEventListener("click", function () {
+            state.s2SelectedClinic = sel === c.id ? null : c.id;
+            renderStage2();
+          });
+        });
+
+        if (isSel || (!sel && (c.id === 1 || c.id === 6 || c.id === 12))) {
+          svgEl("text", {
+            x: xPx(1) + 14, y: yPx(y1v) + 4,
+            fill: isSel ? "#b45309" : "#4b5d73",
+            "font-size": 11, "font-weight": isSel ? 700 : 500
+          }, svg).textContent = c.name;
+        }
+      });
+
+      // Readout footer
+      const ro = document.getElementById("s2-clinic-readout");
+      if (sel !== null) {
+        const idx = VAX_CLINICS.findIndex(function (c) { return c.id === sel; });
+        const c = VAX_CLINICS[idx];
+        const u0 = vaxFit.clinicU0[idx];
+        ro.innerHTML = '<span><strong>' + c.name + ' clinic:</strong> No SMS = <span class="num">' + c.y0 + '/10 (' + (c.y0 * 10) +
+          '%)</span> · SMS = <span class="num">' + c.y1 + '/10 (' + (c.y1 * 10) + '%)</span>' +
+          (state.s2aDone ? ' · <span class="math">û</span><sub>0</sub> = <span class="num">' + (u0 >= 0 ? "+" : "") + fmt(u0, 2) + '</span>' : '') + '</span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btn-clear-s2-clinic">Show all</button>';
+        document.getElementById("btn-clear-s2-clinic").addEventListener("click", function () {
+          state.s2SelectedClinic = null;
+          renderStage2();
+        });
+      } else {
+        ro.innerHTML = '<span>' + (isLogit
+          ? 'On the log-odds scale, random-intercept clinic lines are straight and parallel.'
+          : 'Toggle to the Log-odds scale to see why random intercepts are parallel straight lines.') + '</span>' +
+          '<span>Totals: 46/120 (38.3%) vs 72/120 (60.0%)</span>';
+      }
+
+      // Live parameter comparison table
+      const resWrap = document.getElementById("s2-results-wrap");
+      resWrap.hidden = !state.s2aDone;
+      if (state.s2aDone) {
+        const P = vaxFit.pooled;
+        const G = vaxFit.glmm;
+        document.getElementById("s2-fit-tbody").innerHTML = [
+          ["Intercept (β̂₀, log-odds)", fmt(P.b0, 3) + " (SE " + fmt(P.se0, 3) + ")", fmt(G.b0, 3) + " (SE " + fmt(G.se0, 3) + ")"],
+          ["SMS slope (β̂₁, log-odds)", fmt(P.b1, 3) + " (SE " + fmt(P.se1, 3) + ")", fmt(G.b1, 3) + " (SE " + fmt(G.se1, 3) + ")"],
+          ["Odds ratio exp(β̂₁) (95% CI)", fmt(P.or, 2) + " (" + fmt(P.orLo, 2) + "–" + fmt(P.orHi, 2) + ")", fmt(G.or, 2) + " (" + fmt(G.orLo, 2) + "–" + fmt(G.orHi, 2) + ")"],
+          ["Clinic SD τ̂₀ (variance τ̂₀²)", "— (ignored)", fmt(G.tau, 3) + " (" + fmt(G.tau2, 3) + ")"],
+          ["Latent-variable ICC · MOR", "—", fmt(G.icc * 100, 1) + "% · " + fmt(G.mor, 2)],
+          ["Log-likelihood", fmt(P.ll, 2), fmt(G.ll, 2)],
+          ["AIC (lower = better fit)", fmt(P.aic, 2), fmt(G.aic, 2)]
+        ].map(function (row) {
+          return '<tr><td>' + row[0] + '</td><td class="num-cell">' + row[1] + '</td><td class="num-cell">' + row[2] + '</td></tr>';
+        }).join("");
+        document.getElementById("s2-lrt-text").textContent = "χ²₁ = " + fmt(vaxFit.lrt, 2) + ", p < 0.0001";
+      }
+    }
+
+    function updateBuilderEquation() {
+      const { dist, link, rand } = state.s2Builder;
+      const btn = document.getElementById("btn-fit-s2");
+      btn.disabled = !(dist && link && rand);
+      const eq = document.getElementById("s2-eq-text");
+      if (!dist && !link && !rand) {
+        eq.textContent = "Select one choice in each row above to assemble the model.";
+        return;
+      }
+      const lhs = link === "logit" ? 'logit(P(<span class="math">Y<sub>ij</sub></span> = 1))'
+        : link === "log" ? 'log(E[<span class="math">Y<sub>ij</sub></span>])'
+        : link === "identity" ? 'E[<span class="math">Y<sub>ij</sub></span>]'
+        : '[choose link]';
+      const rhs = rand === "ri" ? '<span class="math">β</span><sub>0</sub> + <span class="math">u</span><sub>0<span class="math">j</span></sub> + <span class="math">β</span><sub>1</sub>·SMS<sub><span class="math">ij</span></sub>'
+        : rand === "slope_only" ? '<span class="math">β</span><sub>0</sub> + (<span class="math">β</span><sub>1</sub> + <span class="math">u</span><sub>1<span class="math">j</span></sub>)·SMS<sub><span class="math">ij</span></sub>'
+        : rand === "none" ? '<span class="math">β</span><sub>0</sub> + <span class="math">β</span><sub>1</sub>·SMS<sub><span class="math">ij</span></sub>'
+        : '[choose random effect]';
+      const distLbl = dist === "binomial" ? "Binomial" : dist === "normal" ? "Normal" : dist === "poisson" ? "Poisson" : "[choose distribution]";
+      eq.innerHTML = lhs + " = " + rhs + '<br/><span style="font-size:0.82rem;color:var(--text-muted)">Outcome: ' + distLbl + (rand === "ri" ? ' · <span class="math">u</span><sub>0<span class="math">j</span></sub> ~ N(0, <span class="math">τ</span><sub>0</sub>²)' : '') + '</span>';
+    }
+
+    // =========================================================================
+    // 9. STAGE 3 RENDERER (CONDITIONAL VS MARGINAL CURVE EXPLORER)
+    // =========================================================================
+    function renderStage3() {
+      const svg = document.getElementById("s3-svg");
+      svg.innerHTML = "";
+      const W = 680, H = 420;
+      const padL = 62, padR = 54, padT = 28, padB = 48;
+      const pw = W - padL - padR, ph = H - padT - padB;
+
+      const xMin = -0.6, xMax = 1.6;
+      const xPx = function (x) { return padL + ((x - xMin) / (xMax - xMin)) * pw; };
+      const pPx = function (p) { return padT + (1 - p) * ph; };
+
+      const b0 = vaxFit.glmm.b0;
+      const b1 = vaxFit.glmm.b1;
+      const u0 = state.s3U0;
+      const tau = state.s3Tau;
+
+      // Grid
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (t) {
+        const y = pPx(t);
+        svgEl("line", { x1: padL, x2: W - padR, y1: y, y2: y, stroke: "#e5ecf4", "stroke-width": 1 }, svg);
+        svgEl("text", { x: padL - 10, y: y + 4, "text-anchor": "end", class: "svg-axis-text" }, svg).textContent = Math.round(t * 100) + "%";
+      });
+
+      [0, 1].forEach(function (xv) {
+        svgEl("line", { x1: xPx(xv), x2: xPx(xv), y1: padT, y2: H - padB, stroke: "#d4dee9", "stroke-width": 1.2 }, svg);
+        svgEl("text", { x: xPx(xv), y: H - padB + 22, "text-anchor": "middle", class: "svg-label-text" }, svg).textContent =
+          xv === 0 ? "No SMS (0)" : "SMS reminder (1)";
+      });
+
+      svgEl("line", { x1: padL, x2: padL, y1: padT, y2: H - padB, stroke: "#92a4b8", "stroke-width": 1.3 }, svg);
+      svgEl("line", { x1: padL, x2: W - padR, y1: H - padB, y2: H - padB, stroke: "#92a4b8", "stroke-width": 1.3 }, svg);
+      svgEl("text", {
+        x: 18, y: padT + ph / 2, "text-anchor": "middle", class: "svg-label-text",
+        transform: "rotate(-90 18 " + (padT + ph / 2) + ")"
+      }, svg).textContent = "Probability of vaccination";
+
+      // Faint background curves for the 12 clinics scaled by current tau / fitted tau
+      const tauRatio = vaxFit.glmm.tau > 0 ? tau / vaxFit.glmm.tau : 0;
+      vaxFit.clinicU0.forEach(function (cu) {
+        let d = "";
+        for (let s = 0; s <= 44; s++) {
+          const x = xMin + ((xMax - xMin) * s) / 44;
+          const p = sigmoid(b0 + cu * tauRatio + b1 * x);
+          d += (s === 0 ? "M" : "L") + xPx(x).toFixed(1) + "," + pPx(p).toFixed(1) + " ";
+        }
+        svgEl("path", { d: d, fill: "none", stroke: "#cbd5e1", "stroke-width": 1.2, opacity: 0.75 }, svg);
+      });
+
+      // Exact marginal curve via 21-point Gauss-Hermite quadrature
+      let dm = "";
+      for (let s = 0; s <= 48; s++) {
+        const x = xMin + ((xMax - xMin) * s) / 48;
+        const p = marginalProb(b0, b1, tau, x);
+        dm += (s === 0 ? "M" : "L") + xPx(x).toFixed(1) + "," + pPx(p).toFixed(1) + " ";
+      }
+      svgEl("path", { d: dm, fill: "none", stroke: "#b45309", "stroke-width": 2.9, "stroke-dasharray": "8 5" }, svg);
+
+      // Selected clinic conditional curve
+      let dc = "";
+      for (let s = 0; s <= 48; s++) {
+        const x = xMin + ((xMax - xMin) * s) / 48;
+        const p = sigmoid(b0 + u0 + b1 * x);
+        dc += (s === 0 ? "M" : "L") + xPx(x).toFixed(1) + "," + pPx(p).toFixed(1) + " ";
+      }
+      svgEl("path", { d: dc, fill: "none", stroke: "#0f6270", "stroke-width": 3.4 }, svg);
+
+      const p0 = sigmoid(b0 + u0);
+      const p1 = sigmoid(b0 + u0 + b1);
+      const dp = (p1 - p0) * 100;
+
+      // Guide step showing Δp on the selected clinic
+      svgEl("line", { x1: xPx(0), x2: xPx(1), y1: pPx(p0), y2: pPx(p0), stroke: "#0f6270", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.6 }, svg);
+      svgEl("line", { x1: xPx(1) + 12, x2: xPx(1) + 12, y1: pPx(p0), y2: pPx(p1), stroke: "#0f6270", "stroke-width": 2.6 }, svg);
+      svgEl("line", { x1: xPx(1) + 7, x2: xPx(1) + 17, y1: pPx(p0), y2: pPx(p0), stroke: "#0f6270", "stroke-width": 2 }, svg);
+      svgEl("line", { x1: xPx(1) + 7, x2: xPx(1) + 17, y1: pPx(p1), y2: pPx(p1), stroke: "#0f6270", "stroke-width": 2 }, svg);
+      svgEl("text", { x: xPx(1) + 22, y: (pPx(p0) + pPx(p1)) / 2 + 4, fill: "#0f6270", "font-size": 12.5, "font-weight": 700 }, svg).textContent = "+" + fmt(dp, 1) + " pp";
+
+      // Selected clinic dots at 0 and 1
+      svgEl("circle", { cx: xPx(0), cy: pPx(p0), r: 6.2, fill: "#0f6270", stroke: "#fff", "stroke-width": 1.8 }, svg);
+      svgEl("circle", { cx: xPx(1), cy: pPx(p1), r: 6.2, fill: "#0f6270", stroke: "#fff", "stroke-width": 1.8 }, svg);
+      svgEl("text", { x: xPx(0) - 10, y: pPx(p0) + 4, "text-anchor": "end", fill: "#0f6270", "font-size": 11.5, "font-weight": 700 }, svg).textContent = fmt(p0 * 100, 1) + "%";
+      svgEl("text", { x: xPx(1) - 10, y: pPx(p1) - 10, "text-anchor": "end", fill: "#0f6270", "font-size": 11.5, "font-weight": 700 }, svg).textContent = fmt(p1 * 100, 1) + "%";
+
+      // Marginal dots at 0 and 1
+      const mp0 = marginalProb(b0, b1, tau, 0);
+      const mp1 = marginalProb(b0, b1, tau, 1);
+      const mOR = (mp1 / (1 - mp1)) / (mp0 / (1 - mp0));
+      const icc = (tau * tau) / (tau * tau + (Math.PI * Math.PI) / 3);
+
+      svgEl("circle", { cx: xPx(0), cy: pPx(mp0), r: 4.5, fill: "#b45309", stroke: "#fff", "stroke-width": 1.2 }, svg);
+      svgEl("circle", { cx: xPx(1), cy: pPx(mp1), r: 4.5, fill: "#b45309", stroke: "#fff", "stroke-width": 1.2 }, svg);
+
+      // Update sliders & readouts
+      document.getElementById("sl-s3-u0").value = String(u0);
+      document.getElementById("val-s3-u0").textContent = (u0 > 0 ? "+" : "") + fmt(u0, 2) + " log-odds";
+      document.getElementById("sl-s3-tau").value = String(tau);
+      document.getElementById("val-s3-tau").textContent = fmt(tau, 2) + " log-odds";
+
+      document.querySelectorAll("#s3-preset-chips .clinic-chip").forEach(function (ch) {
+        const val = Number(ch.getAttribute("data-u0"));
+        ch.setAttribute("aria-pressed", Math.abs(val - u0) < 0.03 ? "true" : "false");
+      });
+
+      document.getElementById("m-probs").textContent = fmt(p0 * 100, 1) + "% → " + fmt(p1 * 100, 1) + "%";
+      document.getElementById("m-diff").textContent = "+" + fmt(dp, 1) + " pp";
+      document.getElementById("m-cor").textContent = fmt(Math.exp(b1), 2);
+      document.getElementById("m-mor-icc").textContent = fmt(mOR, 2) + " · " + fmt(icc * 100, 1) + "%";
+    }
+
+    // =========================================================================
+    // 10. SUMMARY & MODALS
+    // =========================================================================
+    function renderSummary() {
+      const checks = [
+        ["Stage 1: Random slopes", state.s1aDone && state.s1bDone],
+        ["Stage 2: Mixed logistic model", state.s2aDone && state.s2bDone],
+        ["Stage 3: Parameter interpretation", state.s3aDone && state.s3bDone && state.s3cDone]
+      ];
+      document.getElementById("summary-progress").innerHTML = checks.map(function (item) {
+        return '<span>' + (item[1]
+          ? '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#1b6b4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6"/></svg><strong>' + item[0] + ' completed</strong>'
+          : '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#94a3b8" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/></svg>' + item[0] + ' (in progress)') +
+          '</span>';
+      }).join("");
+    }
+
+    function populateStaticTables() {
+      document.getElementById("data-table-a").innerHTML = SBP_CLINICS.map(function (c) {
+        return '<tr><td>' + c.name + '</td>' +
+          c.y.map(function (v) { return '<td class="num-cell">' + v.toFixed(1) + '</td>'; }).join("") +
+          '</tr>';
+      }).join("");
+
+      document.getElementById("data-table-b").innerHTML = VAX_CLINICS.map(function (c) {
+        return '<tr><td>' + c.name + '</td>' +
+          '<td class="num-cell">' + c.y0 + ' / ' + c.n0 + '</td>' +
+          '<td class="num-cell">' + (c.y0 * 10) + '%</td>' +
+          '<td class="num-cell">' + c.y1 + ' / ' + c.n1 + '</td>' +
+          '<td class="num-cell">' + (c.y1 * 10) + '%</td></tr>';
+      }).join("");
+    }
+
+    function renderGlossary(query) {
+      const q = (query || "").trim().toLowerCase();
+      const filtered = GLOSSARY.filter(function (item) {
+        return !q || item.term.toLowerCase().includes(q) || item.def.toLowerCase().includes(q);
+      });
+      document.getElementById("glossary-list").innerHTML = filtered.length
+        ? filtered.map(function (item) {
+            return '<div class="glossary-item"><dt>' + item.term + '</dt><dd>' + item.def + '</dd></div>';
+          }).join("")
+        : '<p style="color:var(--text-muted);margin:0">No terms match that filter.</p>';
+    }
+
+    function openModal(id) {
+      lastFocusedBeforeModal = document.activeElement;
+      const el = document.getElementById(id);
+      el.classList.add("open");
+      const closeBtn = el.querySelector("[data-close-modal]");
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll(".modal-backdrop.open").forEach(function (m) {
+        m.classList.remove("open");
+      });
+      if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+        lastFocusedBeforeModal.focus();
+      }
+    }
+
+    // =========================================================================
+    // 11. EVENT WIRING
+    // =========================================================================
+    function switchTaskTab(prefix, target) {
+      document.querySelectorAll("[data-" + prefix + "-task]").forEach(function (b) {
+        b.setAttribute("aria-current", b.getAttribute("data-" + prefix + "-task") === target ? "true" : "false");
+      });
+      document.querySelectorAll('[id^="' + prefix + '-task-"]').forEach(function (pane) {
+        pane.classList.toggle("active", pane.id === prefix + "-task-" + target);
+      });
+    }
+
+    function bindRadioSelectionHighlight() {
+      document.querySelectorAll('.choice-option input[type="radio"]').forEach(function (inp) {
+        inp.addEventListener("change", function () {
+          document.querySelectorAll('input[name="' + inp.name + '"]').forEach(function (other) {
+            other.closest(".choice-option").classList.remove("selected", "locked-correct", "locked-wrong");
+          });
+          inp.closest(".choice-option").classList.add("selected");
+        });
+      });
+    }
+
+    function resetApp() {
+      state = makeInitialState();
+      document.querySelectorAll('input[type="radio"]').forEach(function (inp) {
+        inp.checked = false;
+        inp.closest(".choice-option").classList.remove("selected", "locked-correct", "locked-wrong");
+      });
+      ["fb-1a", "fb-1b", "fb-2a", "fb-2b", "fb-3a", "fb-3b", "fb-3c"].forEach(clearFeedback);
+      ["btn-retry-1a", "btn-retry-1b", "btn-retry-2a", "btn-retry-2b", "btn-retry-3a", "btn-retry-3b", "btn-retry-3c",
+       "s1-eq-box", "s1a-next-row", "s1-corr-summary", "s2a-next-row", "s2b-next-row",
+       "s3a-next-row", "s3b-next-row", "s3c-next-row"].forEach(function (id) {
+        document.getElementById(id).hidden = true;
+      });
+      document.querySelectorAll(".builder-opt").forEach(function (b) {
+        b.setAttribute("aria-pressed", "false");
+      });
+      document.getElementById("sl-tau0").value = String(state.s1Tau0);
+      document.getElementById("val-tau0").textContent = fmt(state.s1Tau0, 1) + " mmHg";
+      document.getElementById("sl-tau1").value = String(state.s1Tau1);
+      document.getElementById("val-tau1").textContent = fmt(state.s1Tau1, 2) + " /mo";
+      document.getElementById("sl-rho").value = String(state.s1Rho);
+      document.getElementById("val-rho").textContent = fmt(state.s1Rho, 2);
+
+      switchTaskTab("s1", "a");
+      switchTaskTab("s2", "a");
+      switchTaskTab("s3", "a");
+      updateBuilderEquation();
+      updateProgressBadges();
+      showView("start");
+    }
+
+    // Header / navigation
+    document.getElementById("btn-home").addEventListener("click", function () { showView("start"); });
+    document.getElementById("btn-start").addEventListener("click", function () { showView("stage-1"); });
+    document.getElementById("btn-start-data").addEventListener("click", function () { openModal("modal-data"); });
+    document.getElementById("btn-data").addEventListener("click", function () { openModal("modal-data"); });
+    document.getElementById("btn-help").addEventListener("click", function () { openModal("modal-help"); });
+    document.getElementById("btn-glossary").addEventListener("click", function () {
+      renderGlossary(document.getElementById("glossary-filter").value);
+      openModal("modal-glossary");
+    });
+    document.getElementById("btn-reset").addEventListener("click", resetApp);
+    document.getElementById("btn-summary-restart").addEventListener("click", resetApp);
+
+    document.querySelectorAll("[data-go-stage]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        showView("stage-" + btn.getAttribute("data-go-stage"));
+      });
+    });
+
+    // Modal controls
+    document.querySelectorAll("[data-close-modal]").forEach(function (b) {
+      b.addEventListener("click", closeAllModals);
+    });
+    document.querySelectorAll(".modal-backdrop").forEach(function (bg) {
+      bg.addEventListener("click", function (ev) {
+        if (ev.target === bg) closeAllModals();
+      });
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") closeAllModals();
+    });
+    document.getElementById("glossary-filter").addEventListener("input", function (ev) {
+      renderGlossary(ev.target.value);
+    });
+
+    // Stage 1 controls
+    document.querySelectorAll("[data-s1-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (btn.disabled) return;
+        state.s1Mode = btn.getAttribute("data-s1-mode");
+        renderStage1();
+      });
+    });
+    document.querySelectorAll("[data-s1-task]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.s1Task = btn.getAttribute("data-s1-task");
+        switchTaskTab("s1", state.s1Task);
+      });
+    });
+
+    document.getElementById("btn-check-1a").addEventListener("click", function () {
+      const picked = document.querySelector('input[name="q1a"]:checked');
+      if (!picked) {
+        setFeedback("fb-1a", "wrong", "Choose one option first", "Select a model structure before checking your prediction.");
+        return;
+      }
+      const val = picked.value;
+      if (val === "rs") {
+        markChoices("q1a", val, true);
+        state.s1aDone = true;
+        state.s1Mode = "rs";
+        document.getElementById("s1-eq-box").hidden = false;
+        document.getElementById("s1a-next-row").hidden = false;
+        document.getElementById("btn-retry-1a").hidden = true;
+        setFeedback("fb-1a", "correct", "Correct — random intercept and slope",
+          "Clinics differ in both baseline SBP (Month 0) and steepness of decline (Month 0 to 10). Residual error (RMSE) drops from 6.24 mmHg (fixed line) to 2.66 mmHg (parallel random intercepts) down to 0.48 mmHg with random slopes. Try toggling the overlay buttons above the plot.");
+        updateProgressBadges();
+        renderStage1();
+      } else if (val === "ri") {
+        markChoices("q1a", val, false);
+        state.s1Mode = "ri";
+        document.getElementById("s1-rmse-strip").hidden = true;
+        setFeedback("fb-1a", "wrong", "Not quite — parallel-slopes assumption",
+          "A random intercept model lets clinics start at different heights, but forces every clinic to share the exact same monthly drop. Look at the steepest clinics (Mildura, Wagga) compared with Orange—the lines are clearly not parallel. Choose another option and try again.");
+        document.getElementById("btn-retry-1a").hidden = false;
+        renderStage1();
+      } else {
+        markChoices("q1a", val, false);
+        state.s1Mode = "fixed";
+        setFeedback("fb-1a", "wrong", "Not quite — ignores clinic clustering",
+          "A single fixed line ignores both the large baseline gap (Mildura 164 mmHg vs Orange 137 mmHg) and the different rates of change. Choose another option and try again.");
+        document.getElementById("btn-retry-1a").hidden = false;
+        renderStage1();
+      }
+    });
+
+    document.getElementById("btn-retry-1a").addEventListener("click", function () {
+      document.querySelectorAll('input[name="q1a"]').forEach(function (i) {
+        i.checked = false;
+        i.closest(".choice-option").classList.remove("selected", "locked-correct", "locked-wrong");
+      });
+      clearFeedback("fb-1a");
+      document.getElementById("btn-retry-1a").hidden = true;
+      state.s1Mode = "data";
+      renderStage1();
+    });
+
+    document.getElementById("btn-to-1b").addEventListener("click", function () {
+      state.s1Task = "b";
+      switchTaskTab("s1", "b");
+    });
+
+    document.getElementById("btn-check-1b").addEventListener("click", function () {
+      const picked = document.querySelector('input[name="q1b"]:checked');
+      if (!picked) {
+        setFeedback("fb-1b", "wrong", "Choose one option first", "Predict the sign of ρ01 before checking.");
+        return;
+      }
+      const val = picked.value;
+      if (val === "neg") {
+        markChoices("q1b", val, true);
+        state.s1bDone = true;
+        state.s1Mode = "sim";
+        document.getElementById("s1-corr-summary").hidden = false;
+        document.getElementById("btn-retry-1b").hidden = true;
+        setFeedback("fb-1b", "correct", "Correct — negative correlation (ρ̂₀₁ = −0.84)",
+          "Clinics starting with higher SBP (large positive u₀ⱼ) also have more negative slopes (large negative u₁ⱼ), so the two deviations move in opposite directions and the lines converge. The live τ and ρ sliders are now unlocked beneath the chart.");
+        updateProgressBadges();
+        renderStage1();
+      } else if (val === "pos") {
+        markChoices("q1b", val, false);
+        setFeedback("fb-1b", "wrong", "Not quite — sign-reversal error",
+          "It is tempting to say 'positive' because higher baseline pairs with a bigger drop. Mathematically, a steeper drop is a more negative slope (for example, −2.7 vs −0.3 mmHg/month). Pairing high u₀ with low (more negative) u₁ produces a negative correlation. Try again.");
+        document.getElementById("btn-retry-1b").hidden = false;
+      } else {
+        markChoices("q1b", val, false);
+        setFeedback("fb-1b", "wrong", "Not quite — missing the converging pattern",
+          "If ρ₀₁ were near zero, clinics starting high and clinics starting low would be equally likely to have flat or steep slopes. Here the top clinics consistently drop faster than the bottom clinics. Try again.");
+        document.getElementById("btn-retry-1b").hidden = false;
+      }
+    });
+
+    document.getElementById("btn-retry-1b").addEventListener("click", function () {
+      document.querySelectorAll('input[name="q1b"]').forEach(function (i) {
+        i.checked = false;
+        i.closest(".choice-option").classList.remove("selected", "locked-correct", "locked-wrong");
+      });
+      clearFeedback("fb-1b");
+      document.getElementById("btn-retry-1b").hidden = true;
+    });
+
+    document.getElementById("btn-stage1-next").addEventListener("click", function () { showView("stage-2"); });
+
+    ["sl-tau0", "sl-tau1", "sl-rho"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function (ev) {
+        const v = Number(ev.target.value);
+        if (id === "sl-tau0") {
+          state.s1Tau0 = v;
+          document.getElementById("val-tau0").textContent = fmt(v, 1) + " mmHg";
+        } else if (id === "sl-tau1") {
+          state.s1Tau1 = v;
+          document.getElementById("val-tau1").textContent = fmt(v, 2) + " /mo";
+        } else {
+          state.s1Rho = v;
+          document.getElementById("val-rho").textContent = fmt(v, 2);
+        }
+        renderStage1();
+      });
+    });
+
+    // Stage 2 controls
+    document.querySelectorAll("[data-s2-scale]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.s2Scale = b.getAttribute("data-s2-scale");
+        renderStage2();
+      });
+    });
+    document.querySelectorAll("[data-s2-task]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.s2Task = b.getAttribute("data-s2-task");
+        switchTaskTab("s2", state.s2Task);
+      });
+    });
+    document.querySelectorAll(".builder-opt").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const key = btn.getAttribute("data-b-key");
+        const val = btn.getAttribute("data-b-val");
+        state.s2Builder[key] = val;
+        document.querySelectorAll('.builder-opt[data-b-key="' + key + '"]').forEach(function (other) {
+          other.setAttribute("aria-pressed", other === btn ? "true" : "false");
+        });
+        updateBuilderEquation();
+      });
+    });
+
+    document.getElementById("btn-fit-s2").addEventListener("click", function () {
+      const { dist, link, rand } = state.s2Builder;
+      state.s2VisualError = null;
+      if (dist === "binomial" && link === "logit" && rand === "ri") {
+        state.s2aDone = true;
+        document.getElementById("s2a-next-row").hidden = false;
+        document.getElementById("btn-retry-2a").hidden = true;
+        setFeedback("fb-2a", "correct", "Correct specification — model fitted",
+          "A binomial outcome with a logit link keeps predicted probabilities strictly within (0, 1), and the clinic random intercept u₀ⱼ captures strong between-clinic differences (τ̂₀ = 0.926, LRT χ²₁ = 21.44, p < 0.0001). Inspect the fitted table below the plot or switch to the Log-odds scale.");
+        updateProgressBadges();
+        renderStage2();
+        return;
+      }
+
+      document.getElementById("btn-retry-2a").hidden = false;
+      if (link === "identity") {
+        state.s2Scale = "prob";
+        state.s2VisualError = "identity";
+        setFeedback("fb-2a", "wrong", "Not quite — identity link breaks probability bounds",
+          "With an identity link, predicted values change in constant straight-line steps and can shoot below 0% or above 100% (shown in red on the plot). Binary outcomes need the logit link so probabilities stay strictly between 0 and 1.");
+      } else if (dist === "poisson" || link === "log") {
+        state.s2Scale = "prob";
+        state.s2VisualError = "log";
+        setFeedback("fb-2a", "wrong", "Not quite — Poisson / log link is for counts",
+          "A Poisson distribution and log link model non-negative counts (0, 1, 2, ...), not a yes/no outcome capped at 1. The red curve rises above 100%. Use a binomial distribution with a logit link.");
+      } else if (dist === "normal") {
+        setFeedback("fb-2a", "wrong", "Not quite — outcome is binary, not continuous",
+          "A Normal distribution assumes continuous symmetric residuals with constant variance. Each patient's vaccination status is binary (0 or 1), so use a binomial distribution.");
+      } else if (rand === "none") {
+        state.s2VisualError = "pooled";
+        setFeedback("fb-2a", "wrong", "Not quite — ignores clinic clustering",
+          "Without a random intercept, all 12 clinics are forced onto a single dashed curve. Patients within the same clinic share staff, stock, and local factors, so omitting u₀ⱼ underestimates standard errors (SE for β̂₀ drops from 0.339 to 0.188).");
+      } else {
+        state.s2VisualError = "slope_only";
+        setFeedback("fb-2a", "wrong", "Not quite — missing the random intercept",
+          "Allowing a random slope without a random intercept forces every clinic to share the exact same baseline vaccination rate when SMS = 0. Look at the plot: baseline rates range from 10% (Fitzroy) to 80% (Darwin), so a random intercept u₀ⱼ is essential first.");
+      }
+      renderStage2();
+    });
+
+    document.getElementById("btn-retry-2a").addEventListener("click", function () {
+      state.s2VisualError = null;
+      clearFeedback("fb-2a");
+      document.getElementById("btn-retry-2a").hidden = true;
+      renderStage2();
+    });
+
+    document.getElementById("btn-to-2b").addEventListener("click", function () {
+      state.s2Task = "b";
+      switchTaskTab("s2", "b");
+    });
+
+    document.getElementById("btn-check-2b").addEventListener("click", function () {
+      const picked = document.querySelector('input[name="q2b"]:checked');
+      if (!picked) {
+        setFeedback("fb-2b", "wrong", "Choose one option first", "Select an explanation before checking.");
+        return;
+      }
+      if (picked.value === "noncoll") {
+        markChoices("q2b", picked.value, true);
+        state.s2bDone = true;
+        document.getElementById("s2b-next-row").hidden = false;
+        document.getElementById("btn-retry-2b").hidden = true;
+        setFeedback("fb-2b", "correct", "Correct — non-collapsibility of the logit link",
+          "Because SMS assignment is balanced (10 vs 10) inside every clinic, there is no confounding. The difference occurs because the logit link is non-linear: averaging S-curves across clinics flattens the pooled curve (OR = 2.41) compared with the steeper within-clinic curve (OR = 2.85).");
+        updateProgressBadges();
+      } else if (picked.value === "confound") {
+        markChoices("q2b", picked.value, false);
+        document.getElementById("btn-retry-2b").hidden = false;
+        setFeedback("fb-2b", "wrong", "Not quite — check the design",
+          "Every clinic assigned exactly 10 patients to SMS and 10 to standard care, so SMS status is completely balanced across clinics. There is zero clinic-level confounding here; look instead at how the non-linear logit link behaves when clinics are pooled.");
+      } else {
+        markChoices("q2b", picked.value, false);
+        document.getElementById("btn-retry-2b").hidden = false;
+        setFeedback("fb-2b", "wrong", "Not quite — different target parameters",
+          "The gap between 0.88 and 1.05 is systematic, not sampling noise or rounding. Even with an infinite sample size, a random-intercept logistic model produces a steeper slope than a pooled logistic model whenever τ₀ > 0.");
+      }
+    });
+
+    document.getElementById("btn-retry-2b").addEventListener("click", function () {
+      document.querySelectorAll('input[name="q2b"]').forEach(function (i) {
+        i.checked = false;
+        i.closest(".choice-option").classList.remove("selected", "locked-correct", "locked-wrong");
+      });
+      clearFeedback("fb-2b");
+      document.getElementById("btn-retry-2b").hidden = true;
+    });
+
+    document.getElementById("btn-stage2-next").addEventListener("click", function () { showView("stage-3"); });
+
+    // Stage 3 controls
+    document.querySelectorAll("[data-s3-task]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.s3Task = b.getAttribute("data-s3-task");
+        switchTaskTab("s3", state.s3Task);
+      });
+    });
+
+    document.querySelectorAll("#s3-preset-chips .clinic-chip").forEach(function (ch) {
+      ch.addEventListener("click", function () {
+        state.s3U0 = Number(ch.getAttribute("data-u0"));
+        renderStage3();
+      });
+    });
+
+    document.getElementById("sl-s3-u0").addEventListener("input", function (ev) {
+      state.s3U0 = Number(ev.target.value);
+      renderStage3();
+    });
+    document.getElementById("sl-s3-tau").addEventListener("input", function (ev) {
+      state.s3Tau = Number(ev.target.value);
+      renderStage3();
+    });
+    document.getElementById("btn-s3-reset-fit").addEventListener("click", function () {
+      state.s3U0 = 0;
+      state.s3Tau = Number(vaxFit.glmm.tau.toFixed(2));
+      renderStage3();
+    });
+
+    document.getElementById("btn-check-3a").addEventListener("click", function () {
+      const picked = document.querySelector('input[name="q3a"]:checked');
+      if (!picked) {
+        setFeedback("fb-3a", "wrong", "Choose one option first", "Commit to an interpretation before checking.");
+        return;
+      }
+      if (picked.value === "cond") {
+        markChoices("q3a", picked.value, true);
+        state.s3aDone = true;
+        document.getElementById("s3a-next-row").hidden = false;
+        document.getElementById("btn-retry-3a").hidden = true;
+        setFeedback("fb-3a", "correct", "Correct — conditional (within-clinic) odds ratio",
+          "Because u₀ⱼ sits inside the logit equation, exp(β̂₁) = 2.85 compares SMS versus no SMS within the same clinic (holding u₀ⱼ fixed). By contrast, the population-averaged marginal OR is smaller (2.43) because τ̂₀ = 0.926 attenuates the dashed amber curve.");
+        updateProgressBadges();
+      } else if (picked.value === "marg") {
+        markChoices("q3a", picked.value, false);
+        document.getElementById("btn-retry-3a").hidden = false;
+        setFeedback("fb-3a", "wrong", "Not quite — conditional vs marginal mix-up",
+          "This is the most common error with mixed logistic models. exp(β̂₁) = 2.85 is the clinic-specific (conditional) OR, not the population-averaged OR. Drag the τ₀ slider to see how larger clinic variation pulls the marginal OR further below 2.85.");
+      } else {
+        markChoices("q3a", picked.value, false);
+        document.getElementById("btn-retry-3a").hidden = false;
+        setFeedback("fb-3a", "wrong", "Not quite — odds ratio vs risk ratio",
+          "Odds ratios are not probability (risk) ratios. In a median clinic, vaccination rises from 36.3% to 61.9% — a risk ratio of 1.71, far smaller than the odds ratio of 2.85.");
+      }
+    });
+
+    document.getElementById("btn-retry-3a").addEventListener("click", function () {
+      document.querySelectorAll('input[name="q3a"]').forEach(function (i) {
+        i.checked = false;
+        i.closest(".choice-option").classList.remove("selected", "locked-correct", "locked-wrong");
+      });
+      clearFeedback("fb-3a");
+      document.getElementById("btn-retry-3a").hidden = true;
+    });
+
+    document.getElementById("btn-to-3b").addEventListener("click", function () {
+      state.s3Task = "b";
+      switchTaskTab("s3", "b");
+    });
+
+    document.getElementById("btn-check-3b").addEventListener("click", function () {
+      const picked = document.querySelector('input[name="q3b"]:checked');
+      if (!picked) {
+        setFeedback("fb-3b", "wrong", "Choose one option first", "Try clicking Fitzroy, Median, and Darwin on the chart first, then choose.");
+        return;
+      }
+      if (picked.value === "same_or_diff_pp") {
+        markChoices("q3b", picked.value, true);
+        state.s3bDone = true;
+        document.getElementById("s3b-next-row").hidden = false;
+        document.getElementById("btn-retry-3b").hidden = true;
+        setFeedback("fb-3b", "correct", "Correct — constant OR, varying percentage-point gain",
+          "Every clinic shares the exact same conditional OR of 2.85, because β₁ is constant on the log-odds scale. On the probability scale, the S-curve is steepest near 50%: a median clinic gains +25.6 pp (36.3% → 61.9%), whereas Fitzroy gains +17.0 pp (13.2% → 30.2%) and Darwin gains +17.2 pp (69.4% → 86.6%).");
+        updateProgressBadges();
+      } else if (picked.value === "same_pp") {
+        markChoices("q3b", picked.value, false);
+        document.getElementById("btn-retry-3b").hidden = false;
+        setFeedback("fb-3b", "wrong", "Not quite — S-curve compression",
+          "Click between Fitzroy, Median clinic, and Darwin above the chart and watch the vertical +pp arrow. A constant log-odds shift adds fewer percentage points near 0% and 100% than it does near 50%.");
+      } else {
+        markChoices("q3b", picked.value, false);
+        document.getElementById("btn-retry-3b").hidden = false;
+        setFeedback("fb-3b", "wrong", "Not quite — there is no random slope or interaction here",
+          "This model has a random intercept only, so β₁ = 1.047 (OR = 2.85) is identical for every clinic regardless of baseline uptake. Look at the Conditional OR readout as you switch between clinics.");
+      }
+    });
+
+    document.getElementById("btn-retry-3b").addEventListener("click", function () {
+      document.querySelectorAll('input[name="q3b"]').forEach(function (i) {
+        i.checked = false;
+        i.closest(".choice-option").classList.remove("selected", "locked-correct", "locked-wrong");
+      });
+      clearFeedback("fb-3b");
+      document.getElementById("btn-retry-3b").hidden = true;
+    });
+
+    document.getElementById("btn-to-3c").addEventListener("click", function () {
+      state.s3Task = "c";
+      switchTaskTab("s3", "c");
+    });
+
+    document.getElementById("btn-check-3c").addEventListener("click", function () {
+      const picked = document.querySelector('input[name="q3c"]:checked');
+      if (!picked) {
+        setFeedback("fb-3c", "wrong", "Choose one option first", "Select the correct interpretation of τ̂₀ and ICC.");
+        return;
+      }
+      if (picked.value === "correct") {
+        markChoices("q3c", picked.value, true);
+        state.s3cDone = true;
+        document.getElementById("s3c-next-row").hidden = false;
+        document.getElementById("btn-retry-3c").hidden = true;
+        setFeedback("fb-3c", "correct", "Correct — variance scale matters",
+          "τ̂₀ = 0.926 is measured in log-odds units (not percentage points). Squaring it gives the variance τ̂₀² = 0.857, so the latent-variable ICC is 0.857 / (0.857 + 3.29) = 20.7%. Roughly one-fifth of the latent variation in vaccination propensity lies between clinics.");
+        updateProgressBadges();
+      } else if (picked.value === "unsquared") {
+        markChoices("q3c", picked.value, false);
+        document.getElementById("btn-retry-3c").hidden = false;
+        setFeedback("fb-3c", "wrong", "Not quite — SD used instead of variance",
+          "The ICC formula compares variances, not standard deviations. Square τ̂₀ first (0.926² = 0.857) before dividing by τ̂₀² + π²/3 ≈ 0.857 + 3.29.");
+      } else {
+        markChoices("q3c", picked.value, false);
+        document.getElementById("btn-retry-3c").hidden = false;
+        setFeedback("fb-3c", "wrong", "Not quite — wrong scale for τ₀",
+          "τ̂₀ is on the log-odds scale, not the probability scale. A log-odds SD of 0.926 actually corresponds to wide variation in baseline uptake (roughly 13% to 69% between Fitzroy and Darwin, MOR = 2.42).");
+      }
+    });
+
+    document.getElementById("btn-retry-3c").addEventListener("click", function () {
+      document.querySelectorAll('input[name="q3c"]').forEach(function (i) {
+        i.checked = false;
+        i.closest(".choice-option").classList.remove("selected", "locked-correct", "locked-wrong");
+      });
+      clearFeedback("fb-3c");
+      document.getElementById("btn-retry-3c").hidden = true;
+    });
+
+    document.getElementById("btn-to-summary").addEventListener("click", function () { showView("summary"); });
+
+    // Init
+    bindRadioSelectionHighlight();
+    populateStaticTables();
+    renderGlossary("");
+    renderHeroSvg();
+    updateBuilderEquation();
+    updateProgressBadges();
+  })();
+  </script>
+</body>
+</html>

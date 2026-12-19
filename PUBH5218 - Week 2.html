@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Week 2: Non-Linear Effects - Fractional Polynomials</title>
+  <meta name="description" content="Interactive public health biostatistics lab on assessing linearity, fitting fractional polynomials, plotting curves, interpreting non-linear effects, and comparing models using AIC and BIC." />
+  <style>
+    :root {
+      --bg-canvas: #f5f7fa; --bg-surface: #ffffff; --bg-subtle: #eef2f6;
+      --border-hairline: #d8e0ea; --border-strong: #b8c4d4;
+      --text-primary: #142032; --text-secondary: #475569; --text-muted: #64748b;
+      --accent: #0f766e; --accent-hover: #0d5e58; --accent-soft: #e6f4f1;
+      --amber: #b45309; --amber-soft: #fef3c7; --indigo: #4338ca; --indigo-soft: #eef2ff;
+      --success: #047857; --success-soft: #ecfdf5; --error: #be123c; --error-soft: #fff1f2;
+      --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --radius-lg: 14px; --radius-md: 10px; --radius-sm: 7px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    button, input, select { font-family: inherit; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 2px; }
+    .tabular { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    .topbar { background: var(--bg-surface); border-bottom: 1px solid var(--border-hairline); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1320px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand-title { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; margin: 0; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .stage-nav { display: flex; align-items: center; gap: 6px; background: var(--bg-subtle); padding: 4px; border-radius: var(--radius-md); flex-wrap: wrap; }
+    .stage-tab { border: none; background: transparent; color: var(--text-secondary); font-size: 0.85rem; font-weight: 600; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
+    .stage-tab:hover:not(:disabled) { color: var(--text-primary); background: rgba(255,255,255,0.75); }
+    .stage-tab.active { background: var(--bg-surface); color: var(--accent); box-shadow: 0 1px 3px rgba(15,23,42,0.08); }
+    .stage-tab:disabled { opacity: 0.55; cursor: not-allowed; }
+    .support-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn-ghost { border: 1px solid var(--border-hairline); background: var(--bg-surface); color: var(--text-primary); font-size: 0.875rem; font-weight: 600; padding: 8px 14px; min-height: 40px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: border-color 0.15s ease, background-color 0.15s ease; }
+    .btn-ghost:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .btn-primary { border: none; background: var(--accent); color: #fff; font-size: 0.95rem; font-weight: 600; padding: 11px 22px; min-height: 44px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; transition: background-color 0.15s ease, transform 0.1s ease; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); font-size: 0.9rem; font-weight: 600; padding: 9px 16px; min-height: 40px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; transition: background-color 0.15s ease; }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
+
+    .reset-confirm-bar { background: var(--amber-soft); border-bottom: 1px solid #fcd34d; padding: 10px 20px; }
+    .reset-confirm-inner { max-width: 1320px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.9rem; color: #78350f; font-weight: 600; }
+
+    .main-wrap { max-width: 1320px; margin: 0 auto; padding: 20px; }
+    .centre-card { max-width: 840px; margin: 28px auto; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 36px; }
+    .start-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; align-items: center; }
+    .hero-title { font-size: clamp(1.65rem, 2.8vw, 2.2rem); font-weight: 750; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 14px 0; text-wrap: balance; }
+    .hero-lead { font-size: 1.03rem; color: var(--text-secondary); margin: 0 0 20px 0; }
+    .roadmap-list { margin: 0 0 26px 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .roadmap-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.94rem; }
+    .step-num { width: 24px; height: 24px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .hero-svg-box { background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 14px; }
+
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); gap: 20px; align-items: start; }
+    .panel { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 20px; }
+    .stage-header { margin-bottom: 14px; }
+    .stage-kicker { font-size: 0.82rem; font-weight: 600; color: var(--accent); margin: 0 0 4px 0; }
+    .stage-title { font-size: 1.28rem; font-weight: 700; margin: 0 0 6px 0; letter-spacing: -0.01em; }
+    .dataset-desc { font-size: 0.91rem; color: var(--text-secondary); margin: 0; }
+
+    .plot-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-hairline); border-bottom: 1px solid var(--border-hairline); margin-bottom: 12px; }
+    .toggle-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toggle-btn { border: 1px solid var(--border-hairline); background: var(--bg-canvas); color: var(--text-secondary); font-size: 0.82rem; font-weight: 600; padding: 6px 11px; min-height: 36px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.15s ease; }
+    .toggle-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .toggle-btn.amber[aria-pressed="true"] { background: var(--amber-soft); border-color: var(--amber); color: #92400e; }
+    .toggle-btn.indigo[aria-pressed="true"] { background: var(--indigo-soft); border-color: var(--indigo); color: var(--indigo); }
+    .legend-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 0.8rem; color: var(--text-secondary); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .swatch-line { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+    .swatch-dashed { width: 18px; height: 0; border-top: 2.5px dashed var(--amber); display: inline-block; }
+    .swatch-dotted { width: 18px; height: 0; border-top: 2.5px dotted var(--indigo); display: inline-block; }
+
+    .svg-stage { width: 100%; user-select: none; touch-action: pan-y; }
+    .svg-stage svg { width: 100%; height: auto; display: block; }
+
+    .probe-bar { margin-top: 10px; background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 12px 14px; }
+    .probe-slider-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .probe-slider-row label { font-size: 0.84rem; font-weight: 600; white-space: nowrap; }
+    .probe-slider-row input[type="range"] { flex: 1; accent-color: var(--accent); min-height: 28px; cursor: pointer; }
+    .probe-readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 0.84rem; }
+    .probe-stat { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 7px 10px; }
+    .probe-stat-label { display: block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 2px; }
+    .probe-stat-val { font-weight: 700; font-size: 0.88rem; }
+
+    .deck-stack { display: grid; gap: 16px; }
+    .task-step { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 16px; background: var(--bg-surface); transition: opacity 0.2s ease; }
+    .task-step.locked { background: var(--bg-canvas); opacity: 0.65; }
+    .task-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .task-title { font-size: 1rem; font-weight: 700; margin: 0; }
+    .status-text { font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+    .status-done { color: var(--success); }
+    .status-active { color: var(--accent); }
+    .status-locked { color: var(--text-muted); }
+    .prompt-text { font-size: 0.93rem; margin: 0 0 12px 0; }
+
+    .options-list { display: grid; gap: 8px; margin-bottom: 12px; }
+    .option-btn { width: 100%; text-align: left; background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 10px 12px; min-height: 44px; font-size: 0.89rem; line-height: 1.4; color: var(--text-primary); cursor: pointer; display: flex; align-items: flex-start; gap: 10px; transition: border-color 0.15s ease, background-color 0.15s ease; }
+    .option-btn:hover:not(:disabled) { border-color: var(--accent); background: #f0fdfa; }
+    .option-btn.selected { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+    .option-btn.correct { border-color: var(--success); background: var(--success-soft); color: #064e3b; }
+    .option-btn.wrong { border-color: var(--error); background: var(--error-soft); color: #881337; }
+    .option-marker { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border-strong); flex-shrink: 0; margin-top: 1px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; background: var(--bg-surface); }
+    .option-btn.selected .option-marker { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .option-btn.correct .option-marker { border-color: var(--success); background: var(--success); color: #fff; }
+    .option-btn.wrong .option-marker { border-color: var(--error); background: var(--error); color: #fff; }
+
+    .feedback-box { border-radius: var(--radius-sm); padding: 11px 13px; font-size: 0.88rem; line-height: 1.45; margin-top: 10px; border: 1px solid transparent; }
+    .feedback-box.ok { background: var(--success-soft); border-color: #a7f3d0; color: #064e3b; }
+    .feedback-box.err { background: var(--error-soft); border-color: #fecdd3; color: #881337; }
+    .feedback-box strong { display: block; margin-bottom: 3px; }
+
+    .power-section { margin-bottom: 12px; }
+    .power-label { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .power-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .power-btn { border: 1px solid var(--border-hairline); background: var(--bg-canvas); color: var(--text-primary); padding: 7px 4px; min-height: 40px; border-radius: var(--radius-sm); font-size: 0.84rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; transition: all 0.14s ease; }
+    .power-btn small { font-size: 0.7rem; font-weight: 500; color: var(--text-muted); }
+    .power-btn:hover:not(:disabled) { border-color: var(--accent); background: #f0fdfa; }
+    .power-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .power-btn.active small { color: #ccfbf1; }
+
+    .seg-control { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg-subtle); padding: 4px; border-radius: var(--radius-sm); margin-bottom: 12px; }
+    .seg-btn { border: none; background: transparent; color: var(--text-secondary); font-size: 0.84rem; font-weight: 600; padding: 8px 10px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+    .seg-btn.active { background: var(--bg-surface); color: var(--accent); box-shadow: 0 1px 2px rgba(15,23,42,0.08); }
+
+    .equation-box { background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; font-size: 0.88rem; overflow-x: auto; }
+    .equation-label { font-size: 0.74rem; color: var(--text-muted); display: block; margin-bottom: 3px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .metric-cell { background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 8px 9px; }
+    .metric-name { display: block; font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px; }
+    .metric-value { font-size: 0.92rem; font-weight: 700; }
+    .metric-delta { display: block; font-size: 0.72rem; margin-top: 2px; color: var(--text-secondary); }
+
+    .ic-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 12px; }
+    .ic-table th, .ic-table td { padding: 7px 8px; border-bottom: 1px solid var(--border-hairline); text-align: left; }
+    .ic-table th { color: var(--text-muted); font-weight: 600; font-size: 0.75rem; }
+    .ic-table td.num, .ic-table th.num { text-align: right; }
+    .ic-table tr.clickable { cursor: pointer; }
+    .ic-table tr.clickable:hover { background: var(--bg-canvas); }
+    .ic-table tr.active-row { background: var(--accent-soft); font-weight: 600; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 22px 0 26px 0; }
+    .summary-item { background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 16px; }
+    .summary-item h3 { margin: 0 0 6px 0; font-size: 0.96rem; color: var(--accent); }
+    .summary-item p { margin: 0 0 8px 0; font-size: 0.86rem; color: var(--text-secondary); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .modal-dialog { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); box-shadow: 0 18px 40px rgba(15,23,42,0.18); max-width: 640px; width: 100%; max-height: 86vh; display: flex; flex-direction: column; }
+    .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border-hairline); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .modal-header h2 { margin: 0; font-size: 1.15rem; }
+    .modal-body { padding: 20px; overflow-y: auto; font-size: 0.93rem; }
+    .glossary-list { margin: 0; padding: 0; display: grid; gap: 14px; }
+    .glossary-entry { border-bottom: 1px solid var(--border-hairline); padding-bottom: 12px; }
+    .glossary-entry:last-child { border-bottom: none; padding-bottom: 0; }
+    .glossary-entry dt { font-weight: 700; margin-bottom: 3px; }
+    .glossary-entry dd { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+    .help-steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--text-secondary); }
+    .help-steps strong { color: var(--text-primary); }
+
+    @media (max-width: 980px) {
+      .workspace-grid, .start-hero, .summary-grid { grid-template-columns: 1fr; }
+      .centre-card { padding: 22px; }
+    }
+    @media (max-width: 560px) {
+      .probe-readout, .metrics-grid { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 10px 14px; }
+      .main-wrap { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="brand-title">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#e6f4f1" stroke="#0f766e" stroke-width="1.6"/>
+          <path d="M5.5 16.5C7.5 9.5 11.5 7.5 18.5 7" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="9.5" cy="11" r="1.4" fill="#142032"/><circle cx="14.5" cy="8.5" r="1.4" fill="#142032"/>
+        </svg>
+        <span>Week 2: Fractional Polynomials Lab</span>
+      </h1>
+      <nav class="stage-nav" id="stageNav" aria-label="Module stages">
+        <button type="button" class="stage-tab active" data-nav="stage1" id="tabStage1">Stage 1 · Linearity &amp; FP1</button>
+        <button type="button" class="stage-tab" data-nav="stage2" id="tabStage2" disabled aria-disabled="true">Stage 2 · U-Shapes &amp; FP2</button>
+        <button type="button" class="stage-tab" data-nav="stage3" id="tabStage3" disabled aria-disabled="true">Stage 3 · AIC &amp; BIC</button>
+        <button type="button" class="stage-tab" data-nav="summary" id="tabSummary" disabled aria-disabled="true">Summary</button>
+      </nav>
+      <div class="support-actions">
+        <button type="button" class="btn-ghost" id="btnHelp">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/></svg>
+          <span>Help</span>
+        </button>
+        <button type="button" class="btn-ghost" id="btnGlossary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Glossary</span>
+        </button>
+        <button type="button" class="btn-ghost" id="btnReset">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+    <div class="reset-confirm-bar hidden" id="resetConfirmBar" role="region" aria-label="Confirm reset">
+      <div class="reset-confirm-inner">
+        <span>Reset all answers and return to the start screen?</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-secondary" id="btnCancelReset" style="min-height:36px; padding:5px 12px;">Cancel</button>
+          <button type="button" class="btn-primary" id="btnConfirmReset" style="min-height:36px; padding:5px 14px; background:var(--error);">Confirm Reset</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <section id="startScreen" class="centre-card" aria-labelledby="startHeading">
+      <div class="start-hero">
+        <div>
+          <h2 id="startHeading" class="hero-title">Week 2: Non-Linear Effects - Fractional Polynomials</h2>
+          <p class="hero-lead">Learn how to assess whether a public health covariate behaves linearly, fit flexible fractional polynomial curves, graph and interpret non-linear effects, and compare competing models using AIC and BIC.</p>
+          <ul class="roadmap-list">
+            <li><span class="step-num">1</span><span><strong>Stage 1:</strong> Assess linearity and fit a degree-1 fractional polynomial (FP1) to children's air pollution and lung function data.</span></li>
+            <li><span class="step-num">2</span><span><strong>Stage 2:</strong> Model a U-shaped sleep duration and cardiometabolic risk relationship using degree-2 fractional polynomials (FP2).</span></li>
+            <li><span class="step-num">3</span><span><strong>Stage 3:</strong> Compare candidate models on dietary glycaemic load and HbA<sub>1c</sub> using AIC and BIC without falling into overfitting.</span></li>
+          </ul>
+          <button type="button" class="btn-primary" id="btnStart">
+            <span>Start Interactive Lab</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="hero-svg-box" aria-hidden="true">
+          <svg viewBox="0 0 320 250" width="100%" height="auto">
+            <rect x="0" y="0" width="320" height="250" rx="8" fill="#ffffff"/>
+            <line x1="42" y1="26" x2="42" y2="210" stroke="#cbd5e1" stroke-width="1.5"/>
+            <line x1="42" y1="210" x2="296" y2="210" stroke="#cbd5e1" stroke-width="1.5"/>
+            <line x1="42" y1="72" x2="296" y2="72" stroke="#f1f5f9"/><line x1="42" y1="118" x2="296" y2="118" stroke="#f1f5f9"/><line x1="42" y1="164" x2="296" y2="164" stroke="#f1f5f9"/>
+            <line x1="54" y1="68" x2="286" y2="165" stroke="#b45309" stroke-width="2" stroke-dasharray="6 5"/>
+            <path d="M54 38 C92 108, 165 144, 286 164 L286 188 C165 168, 92 136, 54 62 Z" fill="rgba(15,118,110,0.12)"/>
+            <path d="M54 50 C92 122, 165 156, 286 176" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="62" cy="58" r="3.5" fill="#1e293b" opacity="0.65"/><circle cx="80" cy="92" r="3.5" fill="#1e293b" opacity="0.65"/><circle cx="102" cy="116" r="3.5" fill="#1e293b" opacity="0.65"/><circle cx="128" cy="134" r="3.5" fill="#1e293b" opacity="0.65"/><circle cx="155" cy="148" r="3.5" fill="#1e293b" opacity="0.65"/><circle cx="186" cy="154" r="3.5" fill="#1e293b" opacity="0.65"/><circle cx="218" cy="166" r="3.5" fill="#1e293b" opacity="0.65"/><circle cx="248" cy="171" r="3.5" fill="#1e293b" opacity="0.65"/><circle cx="276" cy="175" r="3.5" fill="#1e293b" opacity="0.65"/>
+            <text x="54" y="232" font-size="11" fill="#64748b" font-family="system-ui, sans-serif">Covariate (x)</text>
+            <text x="16" y="130" font-size="11" fill="#64748b" font-family="system-ui, sans-serif" transform="rotate(-90 16 130)">Outcome (y)</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="workspaceScreen" class="hidden" aria-live="polite">
+      <div class="workspace-grid">
+        <div class="panel">
+          <div class="stage-header">
+            <p class="stage-kicker" id="stageKicker"></p>
+            <h2 class="stage-title" id="stageTitle"></h2>
+            <p class="dataset-desc" id="datasetDesc"></p>
+          </div>
+          <div class="plot-toolbar">
+            <div class="toggle-group" role="group" aria-label="Graph display options">
+              <button type="button" class="toggle-btn amber" id="toggleLinear" aria-pressed="true">Linear Fit</button>
+              <button type="button" class="toggle-btn" id="toggleCI" aria-pressed="true">95% Confidence Band</button>
+              <button type="button" class="toggle-btn" id="toggleResiduals" aria-pressed="true">Residuals Plot</button>
+              <button type="button" class="toggle-btn indigo hidden" id="toggleOverfit" aria-pressed="false">Degree-5 Overfit</button>
+            </div>
+            <div class="legend-inline">
+              <span class="legend-item"><span class="swatch-line" style="background:var(--accent);"></span><span>Active Model</span></span>
+              <span class="legend-item" id="legendLinear"><span class="swatch-dashed"></span><span>Linear (p = 1)</span></span>
+              <span class="legend-item hidden" id="legendOverfit"><span class="swatch-dotted"></span><span>Poly Degree 5</span></span>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg id="mainSvg" viewBox="0 0 680 375" role="img" aria-label="Interactive scatter plot and fitted fractional polynomial curve">
+              <g id="gridLayer"></g><g id="ciLayer"></g><g id="linearLayer"></g><g id="overfitLayer"></g>
+              <g id="curveLayer"></g><g id="pointsLayer"></g><g id="nadirLayer"></g><g id="probeLayer"></g><g id="axesLayer"></g>
+            </svg>
+          </div>
+
+          <div class="svg-stage" id="residualPlotWrap" style="margin-top:6px;">
+            <svg id="residualSvg" viewBox="0 0 680 142" role="img" aria-label="Residuals plot across covariate range">
+              <g id="resGridLayer"></g><g id="resPointsLayer"></g><g id="resProbeLayer"></g><g id="resAxesLayer"></g>
+            </svg>
+          </div>
+
+          <div class="svg-stage hidden" id="icVisualWrap" style="margin-top:12px; border-top:1px solid var(--border-hairline); padding-top:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
+              <strong style="font-size:0.9rem;">Visual Information Criterion Breakdown (Fit vs Complexity Penalty)</strong>
+              <div class="seg-control" style="width:auto; margin:0;" role="group" aria-label="Information criterion metric">
+                <button type="button" class="seg-btn active" id="icModeAIC">AIC (−2ℓ + 2k)</button>
+                <button type="button" class="seg-btn" id="icModeBIC">BIC (−2ℓ + k ln n)</button>
+              </div>
+            </div>
+            <svg id="icSvg" viewBox="0 0 680 186" role="img" aria-label="Stacked bar chart comparing model fit and complexity penalty"></svg>
+          </div>
+
+          <div class="probe-bar">
+            <div class="probe-slider-row">
+              <label for="probeSlider" id="probeSliderLabel">Covariate Probe (x):</label>
+              <input type="range" id="probeSlider" min="0" max="100" step="0.5" value="50" />
+            </div>
+            <div class="probe-readout">
+              <div class="probe-stat"><span class="probe-stat-label" id="probeXLabel">Covariate</span><span class="probe-stat-val tabular" id="probeXVal">—</span></div>
+              <div class="probe-stat"><span class="probe-stat-label">Predicted Outcome (95% CI)</span><span class="probe-stat-val tabular" id="probeYVal">—</span></div>
+              <div class="probe-stat"><span class="probe-stat-label">Local Rate of Change</span><span class="probe-stat-val tabular" id="probeSlopeVal">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="deck-stack" aria-label="Model controls and learning tasks">
+          <section class="task-step" id="step1Card" aria-labelledby="step1Heading">
+            <div class="task-head">
+              <h3 class="task-title" id="step1Heading">1. Predict First</h3>
+              <span class="status-text status-active" id="step1Status">Action required</span>
+            </div>
+            <p class="prompt-text" id="step1Prompt"></p>
+            <div id="step1Extra"></div>
+            <div class="options-list" id="step1Options" role="radiogroup" aria-labelledby="step1Prompt"></div>
+            <button type="button" class="btn-primary" id="btnStep1Submit" style="width:100%;">Check Prediction</button>
+            <div class="feedback-box hidden" id="step1Feedback" role="status"></div>
+          </section>
+
+          <section class="task-step locked" id="step2Card" aria-labelledby="step2Heading">
+            <div class="task-head">
+              <h3 class="task-title" id="step2Heading">2. Model &amp; Explore</h3>
+              <span class="status-text status-locked" id="step2Status">Complete Step 1</span>
+            </div>
+            <p class="prompt-text" id="step2Prompt"></p>
+            <div id="step2Controls" class="hidden">
+              <div class="seg-control hidden" id="degreeToggle" role="group" aria-label="Fractional polynomial degree">
+                <button type="button" class="seg-btn active" id="btnDeg1">FP1 (1 power)</button>
+                <button type="button" class="seg-btn" id="btnDeg2">FP2 (2 powers)</button>
+              </div>
+              <div class="power-section" id="p1Section">
+                <div class="power-label"><span id="p1LabelText">Power p₁ (FP set S)</span><span class="tabular" id="p1CurrentVal">p₁ = 1</span></div>
+                <div class="power-grid" id="p1Grid"></div>
+              </div>
+              <div class="power-section hidden" id="p2Section">
+                <div class="power-label"><span>Second power p₂</span><span class="tabular" id="p2CurrentVal">p₂ = 1</span></div>
+                <div class="power-grid" id="p2Grid"></div>
+              </div>
+              <div id="stage3TableWrap" class="hidden">
+                <table class="ic-table" aria-label="Candidate models comparison">
+                  <thead><tr><th>Model</th><th class="num">k</th><th class="num">RSS</th><th class="num">AIC</th><th class="num">BIC</th></tr></thead>
+                  <tbody id="stage3TableBody"></tbody>
+                </table>
+              </div>
+              <div class="equation-box"><span class="equation-label">Fitted Model Equation</span><span class="tabular" id="equationText">—</span></div>
+              <div class="metrics-grid">
+                <div class="metric-cell"><span class="metric-name">RSS (k params)</span><span class="metric-value tabular" id="metricRSS">—</span><span class="metric-delta tabular" id="metricR2">—</span></div>
+                <div class="metric-cell"><span class="metric-name">AIC</span><span class="metric-value tabular" id="metricAIC">—</span><span class="metric-delta tabular" id="metricDeltaAIC">—</span></div>
+                <div class="metric-cell"><span class="metric-name">BIC</span><span class="metric-value tabular" id="metricBIC">—</span><span class="metric-delta tabular" id="metricDeltaBIC">—</span></div>
+              </div>
+              <button type="button" class="btn-primary" id="btnStep2Confirm" style="width:100%;">Confirm Selected Model</button>
+              <div class="feedback-box hidden" id="step2Feedback" role="status"></div>
+            </div>
+          </section>
+
+          <section class="task-step locked" id="step3Card" aria-labelledby="step3Heading">
+            <div class="task-head">
+              <h3 class="task-title" id="step3Heading">3. Interpret the Relationship</h3>
+              <span class="status-text status-locked" id="step3Status">Complete Step 2</span>
+            </div>
+            <div id="step3Body" class="hidden">
+              <p class="prompt-text" id="step3Prompt"></p>
+              <div class="options-list" id="step3Options" role="radiogroup" aria-labelledby="step3Prompt"></div>
+              <button type="button" class="btn-primary" id="btnStep3Submit" style="width:100%;">Check Interpretation</button>
+              <div class="feedback-box hidden" id="step3Feedback" role="status"></div>
+              <button type="button" class="btn-primary hidden" id="btnNextStage" style="width:100%; margin-top:12px;">Continue</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section id="summaryScreen" class="centre-card hidden" aria-labelledby="summaryHeading">
+      <h2 id="summaryHeading" class="hero-title" style="margin-bottom:10px;">Module Summary</h2>
+      <p class="hero-lead" style="margin-bottom:18px;">
+        Fractional polynomials replace rigid straight-line assumptions with compact power transformations from <em>S</em> = {−2, −1, −0.5, 0, 0.5, 1, 2, 3}, allowing you to model curved and U-shaped public health relationships accurately. Comparing models with information criteria (AIC and BIC) ensures you capture genuine non-linear patterns while penalising unnecessary complexity that overfits noise.
+      </p>
+      <div class="summary-grid" id="summaryGrid"></div>
+      <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+        <button type="button" class="btn-primary" id="btnRestartFromSummary">Start Again</button>
+        <button type="button" class="btn-secondary" data-review="stage1">Review Stage 1</button>
+        <button type="button" class="btn-secondary" data-review="stage2">Review Stage 2</button>
+        <button type="button" class="btn-secondary" data-review="stage3">Review Stage 3</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-dialog">
+      <div class="modal-header"><h2 id="helpTitle">How to Use This Lab</h2><button type="button" class="btn-ghost" data-close-modal="helpModal">Close</button></div>
+      <div class="modal-body">
+        <ol class="help-steps">
+          <li><strong>Predict first:</strong> Inspect the scatter plot (and toggle the Linear Fit or Residuals Plot) to commit to a prediction before unlocking the fractional polynomial controls.</li>
+          <li><strong>Fit fractional polynomials:</strong> Choose degree 1 (FP1) or degree 2 (FP2) powers from <em>S</em> = {−2, −1, −0.5, 0, 0.5, 1, 2, 3}. Watch how the curve, residuals, equation, AIC, and BIC update immediately.</li>
+          <li><strong>Probe the graph:</strong> Hover or drag directly on the plot — or use the <em>Covariate Probe</em> slider — to read predicted outcomes, 95% confidence intervals, and local slopes at any covariate value.</li>
+          <li><strong>Compare with AIC &amp; BIC:</strong> Look for models that remove systematic curvature in the residuals while achieving the lowest AIC and BIC, rather than chasing the lowest training RSS.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="glossaryModal" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
+    <div class="modal-dialog">
+      <div class="modal-header"><h2 id="glossaryTitle">Biostatistics Glossary</h2><button type="button" class="btn-ghost" data-close-modal="glossaryModal">Close</button></div>
+      <div class="modal-body">
+        <dl class="glossary-list">
+          <div class="glossary-entry"><dt>Linearity Assumption</dt><dd>The assumption that a 1-unit rise in covariate <em>x</em> yields the exact same constant change in outcome <em>y</em> across all <em>x</em>. Checked visually via scatter and residual plots.</dd></div>
+          <div class="glossary-entry"><dt>Fractional Polynomial Power Set (S)</dt><dd>Standard set <em>S</em> = {−2, −1, −0.5, 0, 0.5, 1, 2, 3}, where 0 denotes ln(<em>x</em>). Requires strictly positive covariate values (<em>x</em> &gt; 0).</dd></div>
+          <div class="glossary-entry"><dt>Degree-1 Fractional Polynomial (FP1)</dt><dd><em>ŷ</em> = <em>β</em><sub>0</sub> + <em>β</em><sub>1</sub><em>x</em><sup>(<em>p</em>₁)</sup>. All FP1 curves are monotonic on <em>x</em> &gt; 0; <em>p</em>₁ = 1 gives a straight line.</dd></div>
+          <div class="glossary-entry"><dt>Degree-2 Fractional Polynomial (FP2)</dt><dd><em>ŷ</em> = <em>β</em><sub>0</sub> + <em>β</em><sub>1</sub><em>x</em><sup>(<em>p</em>₁)</sup> + <em>β</em><sub>2</sub><em>x</em><sup>(<em>p</em>₂)</sup> when <em>p</em>₁ ≠ <em>p</em>₂, or <em>β</em><sub>0</sub> + <em>β</em><sub>1</sub><em>x</em><sup>(<em>p</em>)</sup> + <em>β</em><sub>2</sub><em>x</em><sup>(<em>p</em>)</sup>ln(<em>x</em>) for repeated powers (<em>p</em>₁ = <em>p</em>₂ = <em>p</em>). Captures U- and J-shapes.</dd></div>
+          <div class="glossary-entry"><dt>Residuals</dt><dd>Observed minus fitted values (<em>y</em><sub><em>i</em></sub> − <em>ŷ</em><sub><em>i</em></sub>). Well-specified models produce residuals scattered randomly around zero without curvature.</dd></div>
+          <div class="glossary-entry"><dt>Akaike Information Criterion (AIC)</dt><dd>AIC = −2ℓ + 2<em>k</em>, where ℓ is the maximised Gaussian log-likelihood and <em>k</em> is the count of estimated parameters (coefficients plus <em>σ</em><sup>2</sup>). Lower AIC is better.</dd></div>
+          <div class="glossary-entry"><dt>Bayesian Information Criterion (BIC)</dt><dd>BIC = −2ℓ + <em>k</em> ln(<em>n</em>). For <em>n</em> ≥ 8, BIC penalises extra parameters more strongly than AIC, favouring parsimony.</dd></div>
+          <div class="glossary-entry"><dt>Overfitting &amp; Parsimony</dt><dd>Overfitting happens when high-degree terms chase random sample noise, lowering training RSS while creating unstable curves. Parsimony prefers the simplest model that fits the underlying pattern.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    const POWER_SET = [-2, -1, -0.5, 0, 0.5, 1, 2, 3];
+
+    const DATA_STAGE_1 = [
+      [4.8,2.55],[5.9,2.515],[6.8,2.511],[7.3,2.514],[8.3,2.435],[9,2.332],[9.8,2.432],[10.8,2.323],
+      [11.5,2.442],[12.6,2.34],[13.7,2.332],[14.1,2.406],[15.2,2.196],[15.8,2.415],[17.2,2.339],[17.9,2.288],
+      [18.4,2.341],[19.3,2.2],[20.6,2.207],[21.3,2.302],[22.1,2.183],[23.1,2.243],[23.5,2.175],[24.7,2.305],
+      [25.6,2.188],[26.4,2.197],[27.2,2.175],[28.2,2.257],[29,2.137],[29.7,2.112],[30.5,2.064],[31.7,2.121],
+      [32,2.102],[33.4,2.05],[34,2.19],[35,2.226],[35.7,2.096],[36.4,2.105],[37.4,2.005],[38.3,2.054],
+      [39.1,2.079],[39.8,2.167],[40.6,2.124],[41.8,2.095],[42.3,2.063],[43.2,2.169],[44.4,2.051],[45.2,2.123]
+    ];
+
+    const DATA_STAGE_2 = [
+      [3.97,54.89],[4.17,49.21],[4.22,50.49],[4.45,44.74],[4.48,43.37],[4.61,44.94],[4.84,39.91],[4.88,38.35],
+      [5.04,38.03],[5.24,33.16],[5.33,35.66],[5.43,34.22],[5.64,33.46],[5.67,31.99],[5.85,31.04],[6.03,30.6],
+      [6.16,27.31],[6.27,27.84],[6.41,29.87],[6.56,27.91],[6.6,31.42],[6.79,29.56],[6.89,31.33],[7.04,27.05],
+      [7.2,25.56],[7.36,28.71],[7.47,25.25],[7.52,27.46],[7.7,28.09],[7.86,26.06],[7.95,26.35],[8.12,28.72],
+      [8.28,28.44],[8.33,29.68],[8.51,28.57],[8.67,30.37],[8.8,27.42],[8.84,28.16],[9.07,29.19],[9.14,28.62],
+      [9.31,31.31],[9.44,30.61],[9.55,32.45],[9.7,31.11],[9.77,30.48],[10,33.02],[10.05,33.71],[10.23,35.95],
+      [10.36,34.53],[10.53,36.26],[10.57,38.55],[10.69,36.53],[10.84,38.89],[10.96,37.35]
+    ];
+
+    const DATA_STAGE_3 = [
+      [39,5.16],[44,5.16],[46,5.34],[49,5.27],[54,5.33],[56,5.05],[61,5.3],[63,5.26],
+      [68,5.29],[71,5.47],[75,5.42],[78,5.4],[80,5.23],[85,5.81],[86,5.58],[92,5.71],
+      [93,5.3],[96,5.42],[101,5.64],[103,5.44],[108,5.43],[111,5.64],[115,5.74],[118,5.58],
+      [121,5.84],[124,5.68],[129,5.89],[130,5.65],[136,6.05],[137,6],[141,6.39],[144,6.12],
+      [148,6.07],[151,5.98],[154,6.26],[159,6.1],[163,6.51],[166,6.55],[168,5.97],[172,6.26],
+      [176,6.78],[178,6.66],[181,6.71],[185,6.51],[190,6.65],[194,6.77],[195,6.74],[199,6.88],
+      [202,6.67],[206,6.83],[210,7.05],[214,7.17],[218,7.38],[219,7.05],[222,7.03],[227,7.35],
+      [229,7.67],[234,7.27],[235,7.4],[241,7.72]
+    ];
+
+    const STAGES = {
+      stage1: {
+        id: "stage1",
+        kicker: "Stage 1 of 3 · Assessing Linearity & FP1",
+        title: "Air Pollution (PM2.5) and Children's Lung Function (FEV₁)",
+        desc: "Cross-sectional respiratory cohort (n = 48 primary school children). Covariate x: residential PM₂.₅ (µg/m³, range 4.8–45.2). Outcome y: Forced Expiratory Volume in 1 second, FEV₁ (litres).",
+        data: DATA_STAGE_1, xLabel: "Residential PM₂.₅ (µg/m³)", xShort: "PM₂.₅", xUnit: "µg/m³",
+        yLabel: "FEV₁ (litres)", yShort: "FEV₁", yUnit: "L",
+        xDomain: [3, 47], yDomain: [1.92, 2.66], xTicks: [5,10,15,20,25,30,35,40,45], yTicks: [2.0,2.15,2.3,2.45,2.6],
+        resTicks: [-0.15, 0, 0.15], resDomain: [-0.22, 0.22], yDecimals: 3, xDecimals: 1, tCrit: 2.0129,
+        step1: {
+          prompt: "Inspect the scatter plot, the dashed Linear Fit, and the Residuals Plot below it. Does a straight linear line adequately describe the relationship between PM₂.₅ and FEV₁?",
+          options: [
+            { id: "s1a", text: "Yes — FEV₁ clearly declines as PM₂.₅ rises, so a linear regression slope captures the relationship.", correct: false,
+              feedbackTitle: "Misconception: Strong trend ≠ linearity",
+              feedbackBody: "A significant downward slope only tells you y changes on average with x. Look at the Residuals Plot: at moderate PM₂.₅ (15–30 µg/m³) residuals sit mostly below zero, whereas at low and high exposures they sit above zero." },
+            { id: "s1b", text: "No — the residuals curve systematically (above zero at low and high PM₂.₅, below zero in the middle), showing diminishing harm at higher exposures.", correct: true,
+              feedbackTitle: "Correct — non-linearity detected",
+              feedbackBody: "The systematic U-shaped pattern in the linear residuals shows that FEV₁ drops steeply at lower PM₂.₅ levels and flattens out at higher concentrations. Now explore FP1 powers in Step 2 to model this curve." },
+            { id: "s1c", text: "No — FEV₁ turns sharply upward again above 35 µg/m³, forming a U-shaped relationship.", correct: false,
+              feedbackTitle: "Check the right-hand tail carefully",
+              feedbackBody: "Observed FEV₁ values above 35 µg/m³ remain around 2.05–2.15 L; they level off rather than climbing back toward 2.5 L. The relationship is monotonic and flattening, not U-shaped." },
+            { id: "s1d", text: "Yes — individual points vary naturally around the straight line, so no transformation is needed.", correct: false,
+              feedbackTitle: "Misconception: Random noise vs systematic curvature",
+              feedbackBody: "Random scatter is expected, but systematic curvature means the average residual is positive in some x-regions and negative in others. Check the Residuals Plot across 5–45 µg/m³." }
+          ]
+        },
+        step2: { prompt: "Click powers in the FP1 set S to reshape the curve. Find the power p₁ that removes the curvature in the residuals and minimises AIC and BIC, then confirm your model.", bestP1: 0 },
+        step3: {
+          prompt: "Drag the Covariate Probe across your fitted FP1 (p₁ = 0, ln x) curve. How should you interpret the effect of PM₂.₅ on children's FEV₁?",
+          options: [
+            { id: "s1_3a", text: "Each +10 µg/m³ increase in PM₂.₅ reduces FEV₁ by the exact same constant amount across all exposure levels.", correct: false,
+              feedbackTitle: "That describes a linear model, not a logarithmic FP1 curve",
+              feedbackBody: "Check the Covariate Probe: the local slope at 10 µg/m³ is about −0.022 L per µg/m³, whereas at 40 µg/m³ it is only about −0.0055 L per µg/m³." },
+            { id: "s1_3b", text: "Lung function falls most steeply with initial increases in PM₂.₅ (e.g. 5 to 15 µg/m³), and the marginal reduction per additional µg/m³ diminishes at higher concentrations.", correct: true,
+              feedbackTitle: "Spot on — accurate non-linear interpretation",
+              feedbackBody: "Because ŷ = 2.916 − 0.222 ln(PM₂.₅), the local rate of change is −0.222 / x. Moving from 5 to 15 µg/m³ lowers predicted FEV₁ by 0.244 L, whereas 35 to 45 µg/m³ lowers it by only 0.056 L." },
+            { id: "s1_3c", text: "Because the logarithmic curve flattens above 30 µg/m³, higher PM₂.₅ becomes protective for lung function.", correct: false,
+              feedbackTitle: "Flattening slope is still negative",
+              feedbackBody: "The local slope remains negative across the entire range; FEV₁ continues to decrease with higher PM₂.₅, just more gradually than at low exposures." }
+          ]
+        }
+      },
+      stage2: {
+        id: "stage2",
+        kicker: "Stage 2 of 3 · Turning Points & FP2",
+        title: "Habitual Sleep Duration and Cardiometabolic Risk",
+        desc: "Australian adult community cohort (n = 54). Covariate x: average nightly sleep duration (hours/night, range 3.97–10.96). Outcome y: Cardiometabolic Risk Score (0–60 scale; higher = greater risk).",
+        data: DATA_STAGE_2, xLabel: "Habitual Sleep Duration (hours/night)", xShort: "Sleep", xUnit: "h",
+        yLabel: "Cardiometabolic Risk Score", yShort: "Risk", yUnit: "pts",
+        xDomain: [3.5, 11.4], yDomain: [20, 58], xTicks: [4,5,6,7,8,9,10,11], yTicks: [25,35,45,55],
+        resTicks: [-10, 0, 10], resDomain: [-15, 15], yDecimals: 2, xDecimals: 2, tCrit: 2.0076,
+        step1: {
+          prompt: "Examine the scatter plot of sleep duration versus cardiometabolic risk. Can ANY degree-1 fractional polynomial (FP1: ŷ = β₀ + β₁ x^(p₁)) adequately model this relationship?",
+          options: [
+            { id: "s2a", text: "Yes — choosing a curved power such as p₁ = −2 or p₁ = 2 will bend the line into a U-shape.", correct: false,
+              feedbackTitle: "Common misconception: curvature vs direction reversal",
+              feedbackBody: "Every single-term power x^(p₁) is strictly monotonic for x > 0: its derivative never changes sign. An FP1 curve can accelerate or flatten, but it can never decrease and then turn upward." },
+            { id: "s2b", text: "Yes — if we select p₁ = 0 (natural log), the logarithm captures both short-sleep and long-sleep risk.", correct: false,
+              feedbackTitle: "Logarithmic curves are strictly monotonic",
+              feedbackBody: "For x > 0, ln(x) always increases at a slowing rate (slope 1/x > 0). It cannot create a minimum risk trough near 7.5 hours." },
+            { id: "s2c", text: "No — risk falls from 4 to 7.5 hours and rises again toward 11 hours, so at least two opposing power terms (FP2) are required to form a turning point.", correct: true,
+              feedbackTitle: "Correct — FP2 is needed for a turning point",
+              feedbackBody: "Because every FP1 model is monotonic on x > 0, capturing a U- or J-shaped curve requires a degree-2 fractional polynomial (FP2) combining two terms." }
+          ]
+        },
+        step2: { prompt: "Compare FP1 and FP2 models. Switch to FP2 and test power pairs (p₁, p₂) from S — notice repeated powers (p₁ = p₂) are also valid. Find the FP2 pair that minimises AIC and BIC, then confirm." },
+        step3: {
+          prompt: "Use the Covariate Probe on your fitted FP2 (−2, 3) curve to examine risk at short, optimal, and long sleep durations. Which public health interpretation is accurate?",
+          options: [
+            { id: "s2_3a", text: "Cardiometabolic risk shows a J-shaped relationship with an estimated nadir near 7.54 hours/night (~27.3 pts); both short sleep (4.5 h: ~44.4 pts) and prolonged sleep (10.5 h: ~36.0 pts) carry higher risk.", correct: true,
+              feedbackTitle: "Correct — accurate turning-point interpretation",
+              feedbackBody: "Reporting the nadir (7.54 hours) and comparing predicted risk at both tails captures the asymmetric J-shape: short sleep carries a steeper elevation (+17.1 pts at 4.5 h vs nadir) than prolonged sleep (+8.65 pts at 10.5 h)." },
+            { id: "s2_3b", text: "Sleep duration has a negative linear effect overall (around −1.9 pts per extra hour), so sleeping 11 hours is healthiest.", correct: false,
+              feedbackTitle: "Misconception: averaging across a U-shape hides tail risk",
+              feedbackBody: "A single negative slope only arises because short sleep (4–5 h) pulls the left end high. Beyond 7.54 hours, the local slope turns positive and risk climbs steadily." },
+            { id: "s2_3c", text: "The positive coefficient on x³ means risk increases continuously at every sleep duration.", correct: false,
+              feedbackTitle: "Interpret FP2 terms jointly, not in isolation",
+              feedbackBody: "In an FP2 model, individual coefficients cannot be read in isolation because x⁻² dominates below 7.5 hours while x³ dominates above 7.5 hours. Always interpret the combined fitted curve." }
+          ]
+        }
+      },
+      stage3: {
+        id: "stage3",
+        kicker: "Stage 3 of 3 · Model Comparison (AIC & BIC)",
+        title: "Dietary Glycaemic Load and HbA₁c in Screening Adults",
+        desc: "Metabolic screening cohort (n = 60 adults). Covariate x: daily dietary glycaemic load (GL units, range 39–241). Outcome y: Glycated haemoglobin, HbA₁c (%, range 5.05–7.72%).",
+        data: DATA_STAGE_3, xLabel: "Daily Dietary Glycaemic Load (GL units)", xShort: "Glycaemic Load", xUnit: "GL",
+        yLabel: "HbA₁c (%)", yShort: "HbA₁c", yUnit: "%",
+        xDomain: [32, 248], yDomain: [4.85, 7.95], xTicks: [40,80,120,160,200,240], yTicks: [5.0,5.5,6.0,6.5,7.0,7.5],
+        resTicks: [-0.3, 0, 0.3], resDomain: [-0.45, 0.45], yDecimals: 2, xDecimals: 0, tCrit: 2.0017,
+        step1: {
+          prompt: "Before revealing AIC and BIC, examine the four candidate models' parameter counts (k) and Residual Sum of Squares (RSS) below. Model D (Degree-5 Polynomial) achieves the lowest RSS (1.495). Should we select Model D?",
+          options: [
+            { id: "s3a", text: "Yes — the lowest RSS means Model D predicts the data with the least error and highest R², so it is the best model.", correct: false,
+              feedbackTitle: "Overfitting trap: training RSS always drops when adding parameters",
+              feedbackBody: "Adding polynomial terms always reduces or maintains training RSS, even when extra parameters merely wiggle through random sample noise. Information criteria penalise extra parameters to prevent overfitting." },
+            { id: "s3b", text: "No — Model D uses 7 parameters to shave only 0.035 off RSS compared with the 3-parameter FP1 (p₁ = 2) model, risking overfitting.", correct: true,
+              feedbackTitle: "Correct — parsimony over raw RSS",
+              feedbackBody: "Comparing the tiny RSS drop (1.530 → 1.495) against the jump from k = 3 to k = 7 parameters shows diminishing returns. Let us now inspect the exact AIC and BIC breakdown in Step 2." },
+            { id: "s3c", text: "Yes — public health curves are complex, so higher-degree polynomials are always safer than fractional polynomials.", correct: false,
+              feedbackTitle: "High-degree polynomials behave poorly at boundaries",
+              feedbackBody: "High-degree ordinary polynomials often oscillate near the edges of the covariate range and generalise poorly to new cohorts. Information criteria test whether extra complexity is justified." }
+          ]
+        },
+        step2: { prompt: "Click each candidate model in the table to inspect its curve, confidence band, and stacked AIC/BIC breakdown. Select the model that minimises both AIC and BIC, then confirm.", bestCandidateId: "fp1_2" },
+        step3: {
+          prompt: "Toggle 'Degree-5 Overfit' on the graph and review the AIC/BIC breakdown. Which conclusion best supports selecting FP1 (p₁ = 2) for this screening cohort?",
+          options: [
+            { id: "s3_3a", text: "FP1 (p₁ = 2) achieves the lowest AIC (−43.86) and lowest BIC (−37.58): it captures the accelerating rise in HbA₁c with k = 3 parameters, whereas FP2 (0, 2) and Degree-5 Poly incur parameter penalties that outweigh their trivial RSS gains.", correct: true,
+              feedbackTitle: "Correct — clear model selection and interpretation",
+              feedbackBody: "ΔAIC = +1.78 for FP2 (0, 2) and +6.61 for Degree-5 Poly (ΔBIC = +3.88 and +14.99). FP1 (p₁ = 2) provides a smooth, parsimonious curve showing HbA₁c accelerates more steeply at high glycaemic loads." },
+            { id: "s3_3b", text: "Linear (p₁ = 1) should be chosen because it has the same parameter count (k = 3) as FP1 (p₁ = 2) and is easier to explain.", correct: false,
+              feedbackTitle: "Equal k, much worse fit",
+              feedbackBody: "Linear (p₁ = 1) has RSS = 2.414 and AIC = −16.51, which is 27.35 AIC points worse than FP1 (p₁ = 2). Check its Residuals Plot: it systematically underpredicts HbA₁c at both low and high GL." },
+            { id: "s3_3c", text: "BIC favours FP1 (p₁ = 2) only because BIC ignores goodness-of-fit and looks exclusively at parameter count.", correct: false,
+              feedbackTitle: "BIC combines both fit (−2ℓ) and penalty (k ln n)",
+              feedbackBody: "Look at the stacked bar chart: BIC starts with the exact same −2ℓ fit term as AIC and adds k ln(60) ≈ 4.094k instead of 2k. It rewards better fit whenever the improvement outweighs 4.094 per extra parameter." }
+          ]
+        }
+      }
+    };
+
+    const STAGE3_CANDIDATES = [
+      { id: "lin", label: "Model A: Linear (p₁ = 1)", shortLabel: "Linear (p₁ = 1)", spec: { kind: "fp1", p1: 1 } },
+      { id: "fp1_2", label: "Model B: FP1 (p₁ = 2)", shortLabel: "FP1 (p₁ = 2)", spec: { kind: "fp1", p1: 2 } },
+      { id: "fp2_02", label: "Model C: FP2 (0, 2)", shortLabel: "FP2 (0, 2)", spec: { kind: "fp2", p1: 0, p2: 2 } },
+      { id: "poly5", label: "Model D: Poly Degree 5", shortLabel: "Poly Degree 5", spec: { kind: "poly5" } }
+    ];
+
+    function transformX(x, p) { return p === 0 ? Math.log(x) : Math.pow(x, p); }
+
+    function solveLinearSystem(A, b) {
+      const m = A.length, M = A.map((row, i) => row.slice().concat([b[i]]));
+      for (let col = 0; col < m; col++) {
+        let maxR = col;
+        for (let r = col + 1; r < m; r++) if (Math.abs(M[r][col]) > Math.abs(M[maxR][col])) maxR = r;
+        const tmp = M[col]; M[col] = M[maxR]; M[maxR] = tmp;
+        const piv = M[col][col];
+        if (Math.abs(piv) < 1e-14) return null;
+        for (let j = col; j <= m; j++) M[col][j] /= piv;
+        for (let r = 0; r < m; r++) if (r !== col) {
+          const f = M[r][col];
+          for (let j = col; j <= m; j++) M[r][j] -= f * M[col][j];
+        }
+      }
+      return M.map(r => r[m]);
+    }
+
+    function invertMatrix(A) {
+      const m = A.length, M = A.map((row, i) => { const id = new Array(m).fill(0); id[i] = 1; return row.slice().concat(id); });
+      for (let col = 0; col < m; col++) {
+        let maxR = col;
+        for (let r = col + 1; r < m; r++) if (Math.abs(M[r][col]) > Math.abs(M[maxR][col])) maxR = r;
+        const tmp = M[col]; M[col] = M[maxR]; M[maxR] = tmp;
+        const piv = M[col][col];
+        if (Math.abs(piv) < 1e-14) return null;
+        for (let j = col; j < 2 * m; j++) M[col][j] /= piv;
+        for (let r = 0; r < m; r++) if (r !== col) {
+          const f = M[r][col];
+          for (let j = col; j < 2 * m; j++) M[r][j] -= f * M[col][j];
+        }
+      }
+      return M.map(r => r.slice(m));
+    }
+
+    function buildDesignRow(x, spec) {
+      if (spec.kind === "fp1") return [1, transformX(x, spec.p1)];
+      if (spec.kind === "fp2") {
+        if (spec.p1 === spec.p2) { const t = transformX(x, spec.p1); return [1, t, t * Math.log(x)]; }
+        return [1, transformX(x, spec.p1), transformX(x, spec.p2)];
+      }
+      if (spec.kind === "poly5") {
+        const u = (x - 140) / 100;
+        return [1, u, u * u, u * u * u, Math.pow(u, 4), Math.pow(u, 5)];
+      }
+      return [1, x];
+    }
+
+    function derivativeAt(x, spec, beta) {
+      if (spec.kind === "fp1") return spec.p1 === 0 ? beta[1] / x : beta[1] * spec.p1 * Math.pow(x, spec.p1 - 1);
+      if (spec.kind === "fp2") {
+        const p1 = spec.p1, p2 = spec.p2;
+        if (p1 === p2) {
+          if (p1 === 0) return (beta[1] + 2 * beta[2] * Math.log(x)) / x;
+          return beta[1] * p1 * Math.pow(x, p1 - 1) + beta[2] * Math.pow(x, p1 - 1) * (p1 * Math.log(x) + 1);
+        }
+        return (p1 === 0 ? beta[1] / x : beta[1] * p1 * Math.pow(x, p1 - 1)) + (p2 === 0 ? beta[2] / x : beta[2] * p2 * Math.pow(x, p2 - 1));
+      }
+      if (spec.kind === "poly5") {
+        const u = (x - 140) / 100;
+        return (beta[1] + 2 * beta[2] * u + 3 * beta[3] * u * u + 4 * beta[4] * Math.pow(u, 3) + 5 * beta[5] * Math.pow(u, 4)) / 100;
+      }
+      return beta[1];
+    }
+
+    function fitModel(data, spec, tCrit) {
+      const n = data.length, X = data.map(pt => buildDesignRow(pt[0], spec)), y = data.map(pt => pt[1]), m = X[0].length;
+      const XtX = Array.from({ length: m }, () => new Array(m).fill(0)), Xty = new Array(m).fill(0);
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+        Xty[j] += X[i][j] * y[i];
+        for (let c = 0; c < m; c++) XtX[j][c] += X[i][j] * X[i][c];
+      }
+      const beta = solveLinearSystem(XtX, Xty), covInv = invertMatrix(XtX);
+      let rss = 0, yMean = 0, tss = 0;
+      for (let i = 0; i < n; i++) yMean += y[i];
+      yMean /= n;
+      const residuals = [];
+      for (let i = 0; i < n; i++) {
+        let yhat = 0;
+        for (let j = 0; j < m; j++) yhat += X[i][j] * beta[j];
+        const res = y[i] - yhat;
+        residuals.push([data[i][0], res, yhat]);
+        rss += res * res;
+        tss += (y[i] - yMean) * (y[i] - yMean);
+      }
+      const sigma = Math.sqrt(rss / (n - m)), k = m + 1;
+      const ll = -0.5 * n * (Math.log(2 * Math.PI) + Math.log(rss / n) + 1);
+      const aic = -2 * ll + 2 * k, bic = -2 * ll + k * Math.log(n), r2 = 1 - rss / tss;
+
+      function predictAt(x) {
+        const row = buildDesignRow(x, spec);
+        let yhat = 0, se2 = 0;
+        for (let j = 0; j < m; j++) yhat += row[j] * beta[j];
+        if (covInv) for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) se2 += row[a] * covInv[a][b] * row[b];
+        const halfWidth = tCrit * sigma * Math.sqrt(Math.max(0, se2));
+        return { yhat, lo: yhat - halfWidth, hi: yhat + halfWidth, slope: derivativeAt(x, spec, beta) };
+      }
+      return { spec, beta, rss, r2, ll, aic, bic, k, n, residuals, predictAt };
+    }
+
+    function formatTerm(p) { return p === 0 ? "ln(x)" : (p === 1 ? "x" : "x^(" + p + ")"); }
+    function formatNum(v, dec) { return Math.abs(v) < 0.00005 && v !== 0 ? v.toExponential(2) : v.toFixed(dec); }
+    function formatSignedCoeff(v, dec) {
+      const a = Math.abs(v);
+      const s = (a < 0.0005 && a > 0) ? a.toExponential(2) : (a < 0.1 && a > 0 ? a.toFixed(Math.max(dec, 4)) : a.toFixed(dec));
+      return (v >= 0 ? " + " : " − ") + s;
+    }
+    function formatEquation(fit, yShort) {
+      const b = fit.beta, spec = fit.spec;
+      if (spec.kind === "fp1") return yShort + " = " + formatNum(b[0], 3) + formatSignedCoeff(b[1], 4) + "·" + formatTerm(spec.p1);
+      if (spec.kind === "fp2") {
+        if (spec.p1 === spec.p2) {
+          const t = formatTerm(spec.p1), rep = spec.p1 === 0 ? "[ln(x)]²" : t + "·ln(x)";
+          return yShort + " = " + formatNum(b[0], 2) + formatSignedCoeff(b[1], 3) + "·" + t + formatSignedCoeff(b[2], 3) + "·" + rep;
+        }
+        return yShort + " = " + formatNum(b[0], 2) + formatSignedCoeff(b[1], 3) + "·" + formatTerm(spec.p1) + formatSignedCoeff(b[2], 3) + "·" + formatTerm(spec.p2);
+      }
+      if (spec.kind === "poly5") return yShort + " = " + formatNum(b[0], 3) + " + Σ βⱼ·((x−140)/100)ʲ  (j = 1..5)";
+      return "";
+    }
+
+    const state = {
+      screen: "start",
+      unlocked: { stage1: true, stage2: false, stage3: false, summary: false },
+      stageState: {
+        stage1: { step1Done: false, step1Sel: null, step2Done: false, degree: 1, p1: 1, p2: 1, step3Done: false, step3Sel: null, probeX: 25 },
+        stage2: { step1Done: false, step1Sel: null, step2Done: false, degree: 1, p1: 1, p2: 1, step3Done: false, step3Sel: null, probeX: 7.5 },
+        stage3: { step1Done: false, step1Sel: null, step2Done: false, candidateId: "lin", icMode: "aic", step3Done: false, step3Sel: null, probeX: 140 }
+      },
+      toggles: { linear: true, ci: true, residuals: true, overfit: false },
+      anim: { rafId: null, currentSamples: null }
+    };
+
+    const $ = id => document.getElementById(id);
+    const el = {
+      startScreen: $("startScreen"), workspaceScreen: $("workspaceScreen"), summaryScreen: $("summaryScreen"),
+      tabStage1: $("tabStage1"), tabStage2: $("tabStage2"), tabStage3: $("tabStage3"), tabSummary: $("tabSummary"),
+      btnStart: $("btnStart"), btnHelp: $("btnHelp"), btnGlossary: $("btnGlossary"), btnReset: $("btnReset"),
+      resetConfirmBar: $("resetConfirmBar"), btnCancelReset: $("btnCancelReset"), btnConfirmReset: $("btnConfirmReset"),
+      stageKicker: $("stageKicker"), stageTitle: $("stageTitle"), datasetDesc: $("datasetDesc"),
+      toggleLinear: $("toggleLinear"), toggleCI: $("toggleCI"), toggleResiduals: $("toggleResiduals"), toggleOverfit: $("toggleOverfit"),
+      legendLinear: $("legendLinear"), legendOverfit: $("legendOverfit"),
+      mainSvg: $("mainSvg"), gridLayer: $("gridLayer"), ciLayer: $("ciLayer"), linearLayer: $("linearLayer"),
+      overfitLayer: $("overfitLayer"), curveLayer: $("curveLayer"), pointsLayer: $("pointsLayer"),
+      nadirLayer: $("nadirLayer"), probeLayer: $("probeLayer"), axesLayer: $("axesLayer"),
+      residualPlotWrap: $("residualPlotWrap"), resGridLayer: $("resGridLayer"), resPointsLayer: $("resPointsLayer"),
+      resProbeLayer: $("resProbeLayer"), resAxesLayer: $("resAxesLayer"),
+      icVisualWrap: $("icVisualWrap"), icModeAIC: $("icModeAIC"), icModeBIC: $("icModeBIC"), icSvg: $("icSvg"),
+      probeSlider: $("probeSlider"), probeSliderLabel: $("probeSliderLabel"), probeXLabel: $("probeXLabel"),
+      probeXVal: $("probeXVal"), probeYVal: $("probeYVal"), probeSlopeVal: $("probeSlopeVal"),
+      step1Status: $("step1Status"), step1Prompt: $("step1Prompt"), step1Extra: $("step1Extra"),
+      step1Options: $("step1Options"), btnStep1Submit: $("btnStep1Submit"), step1Feedback: $("step1Feedback"),
+      step2Card: $("step2Card"), step2Status: $("step2Status"), step2Prompt: $("step2Prompt"), step2Controls: $("step2Controls"),
+      degreeToggle: $("degreeToggle"), btnDeg1: $("btnDeg1"), btnDeg2: $("btnDeg2"),
+      p1Section: $("p1Section"), p1LabelText: $("p1LabelText"), p1CurrentVal: $("p1CurrentVal"), p1Grid: $("p1Grid"),
+      p2Section: $("p2Section"), p2CurrentVal: $("p2CurrentVal"), p2Grid: $("p2Grid"),
+      stage3TableWrap: $("stage3TableWrap"), stage3TableBody: $("stage3TableBody"),
+      equationText: $("equationText"), metricRSS: $("metricRSS"), metricR2: $("metricR2"),
+      metricAIC: $("metricAIC"), metricDeltaAIC: $("metricDeltaAIC"), metricBIC: $("metricBIC"), metricDeltaBIC: $("metricDeltaBIC"),
+      btnStep2Confirm: $("btnStep2Confirm"), step2Feedback: $("step2Feedback"),
+      step3Card: $("step3Card"), step3Status: $("step3Status"), step3Body: $("step3Body"), step3Prompt: $("step3Prompt"),
+      step3Options: $("step3Options"), btnStep3Submit: $("btnStep3Submit"), step3Feedback: $("step3Feedback"), btnNextStage: $("btnNextStage"),
+      summaryGrid: $("summaryGrid"), btnRestartFromSummary: $("btnRestartFromSummary")
+    };
+
+    const PLOT = { w: 680, h: 375, resH: 142, padL: 64, padR: 22, padT: 18, padB: 44, resPadT: 14, resPadB: 32 };
+    function svgEl(tag, attrs, txt) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const k in attrs) n.setAttribute(k, String(attrs[k]));
+      if (txt !== undefined) n.textContent = txt;
+      return n;
+    }
+    const mapX = (x, d) => PLOT.padL + ((x - d[0]) / (d[1] - d[0])) * (PLOT.w - PLOT.padL - PLOT.padR);
+    const mapY = (y, d) => PLOT.padT + (PLOT.h - PLOT.padT - PLOT.padB) - ((y - d[0]) / (d[1] - d[0])) * (PLOT.h - PLOT.padT - PLOT.padB);
+    const mapResY = (r, d) => PLOT.resPadT + (PLOT.resH - PLOT.resPadT - PLOT.resPadB) - ((r - d[0]) / (d[1] - d[0])) * (PLOT.resH - PLOT.resPadT - PLOT.resPadB);
+
+    function getActiveSpec(stageId) {
+      const ss = state.stageState[stageId];
+      if (!ss.step1Done) return null;
+      if (stageId === "stage1") return { kind: "fp1", p1: ss.p1 };
+      if (stageId === "stage2") return ss.degree === 1 ? { kind: "fp1", p1: ss.p1 } : { kind: "fp2", p1: ss.p1, p2: ss.p2 };
+      return (STAGE3_CANDIDATES.find(c => c.id === ss.candidateId) || STAGE3_CANDIDATES[0]).spec;
+    }
+
+    function sampleCurve(fit, xMin, xMax, count) {
+      const pts = [];
+      for (let i = 0; i <= count; i++) {
+        const x = xMin + ((xMax - xMin) * i) / count, p = fit.predictAt(x);
+        pts.push({ x, yhat: p.yhat, lo: p.lo, hi: p.hi });
+      }
+      return pts;
+    }
+    const buildCurvePath = (s, xD, yD) => s.map((p, i) => (i ? "L" : "M") + mapX(p.x, xD).toFixed(2) + " " + mapY(p.yhat, yD).toFixed(2)).join(" ");
+    function buildCIPath(s, xD, yD) {
+      const top = s.map((p, i) => (i ? "L" : "M") + mapX(p.x, xD).toFixed(2) + " " + mapY(p.hi, yD).toFixed(2));
+      const bot = [];
+      for (let i = s.length - 1; i >= 0; i--) bot.push("L" + mapX(s[i].x, xD).toFixed(2) + " " + mapY(s[i].lo, yD).toFixed(2));
+      return top.join(" ") + " " + bot.join(" ") + " Z";
+    }
+
+    function renderPlotStatic(stage, linearFit, overfitFit) {
+      el.gridLayer.innerHTML = ""; el.axesLayer.innerHTML = ""; el.pointsLayer.innerHTML = "";
+      el.linearLayer.innerHTML = ""; el.overfitLayer.innerHTML = ""; el.resGridLayer.innerHTML = ""; el.resAxesLayer.innerHTML = "";
+      const x0 = PLOT.padL, x1 = PLOT.w - PLOT.padR, y0 = PLOT.padT, y1 = PLOT.h - PLOT.padB;
+
+      stage.yTicks.forEach(yt => {
+        const py = mapY(yt, stage.yDomain);
+        el.gridLayer.appendChild(svgEl("line", { x1: x0, y1: py, x2: x1, y2: py, stroke: "#edf2f7" }));
+        el.axesLayer.appendChild(svgEl("text", { x: x0 - 9, y: py + 4, "text-anchor": "end", "font-size": 11, fill: "#475569", class: "tabular" }, yt.toFixed(stage.yDecimals === 3 ? 2 : 1)));
+      });
+      stage.xTicks.forEach(xt => {
+        const px = mapX(xt, stage.xDomain);
+        el.gridLayer.appendChild(svgEl("line", { x1: px, y1: y0, x2: px, y2: y1, stroke: "#f1f5f9" }));
+        el.axesLayer.appendChild(svgEl("text", { x: px, y: y1 + 17, "text-anchor": "middle", "font-size": 11, fill: "#475569", class: "tabular" }, String(xt)));
+      });
+
+      el.axesLayer.appendChild(svgEl("line", { x1: x0, y1: y0, x2: x0, y2: y1, stroke: "#94a3b8", "stroke-width": 1.4 }));
+      el.axesLayer.appendChild(svgEl("line", { x1: x0, y1: y1, x2: x1, y2: y1, stroke: "#94a3b8", "stroke-width": 1.4 }));
+      el.axesLayer.appendChild(svgEl("text", { x: (x0 + x1) / 2, y: PLOT.h - 6, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#334155" }, stage.xLabel));
+      el.axesLayer.appendChild(svgEl("text", { x: 16, y: (y0 + y1) / 2, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#334155", transform: "rotate(-90 16 " + ((y0 + y1) / 2) + ")" }, stage.yLabel));
+
+      const dataMinX = Math.min.apply(null, stage.data.map(d => d[0])), dataMaxX = Math.max.apply(null, stage.data.map(d => d[0]));
+      stage.data.forEach(pt => el.pointsLayer.appendChild(svgEl("circle", { cx: mapX(pt[0], stage.xDomain), cy: mapY(pt[1], stage.yDomain), r: 4.3, fill: "#1e293b", "fill-opacity": 0.65, stroke: "#fff", "stroke-width": 1 })));
+
+      if (state.toggles.linear && linearFit) {
+        el.linearLayer.appendChild(svgEl("path", { d: buildCurvePath(sampleCurve(linearFit, dataMinX, dataMaxX, 40), stage.xDomain, stage.yDomain), fill: "none", stroke: "#b45309", "stroke-width": 2.2, "stroke-dasharray": "6 5" }));
+      }
+      if (stage.id === "stage3" && state.toggles.overfit && overfitFit && state.stageState.stage3.step1Done) {
+        el.overfitLayer.appendChild(svgEl("path", { d: buildCurvePath(sampleCurve(overfitFit, dataMinX, dataMaxX, 80), stage.xDomain, stage.yDomain), fill: "none", stroke: "#4338ca", "stroke-width": 2.4, "stroke-dasharray": "3 4" }));
+      }
+
+      const ry0 = PLOT.resPadT, ry1 = PLOT.resH - PLOT.resPadB, zeroY = mapResY(0, stage.resDomain);
+      el.resGridLayer.appendChild(svgEl("line", { x1: x0, y1: zeroY, x2: x1, y2: zeroY, stroke: "#64748b", "stroke-width": 1.2, "stroke-dasharray": "4 4" }));
+      stage.resTicks.forEach(rt => {
+        const py = mapResY(rt, stage.resDomain);
+        el.resGridLayer.appendChild(svgEl("line", { x1: x0, y1: py, x2: x1, y2: py, stroke: "#f1f5f9" }));
+        el.resAxesLayer.appendChild(svgEl("text", { x: x0 - 9, y: py + 4, "text-anchor": "end", "font-size": 10.5, fill: "#475569", class: "tabular" }, rt === 0 ? "0" : rt.toFixed(2)));
+      });
+      el.resAxesLayer.appendChild(svgEl("line", { x1: x0, y1: ry0, x2: x0, y2: ry1, stroke: "#94a3b8", "stroke-width": 1.2 }));
+      el.resAxesLayer.appendChild(svgEl("line", { x1: x0, y1: ry1, x2: x1, y2: ry1, stroke: "#94a3b8", "stroke-width": 1.2 }));
+      el.resAxesLayer.appendChild(svgEl("text", { x: 16, y: (ry0 + ry1) / 2, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#334155", transform: "rotate(-90 16 " + ((ry0 + ry1) / 2) + ")" }, "Residuals"));
+      el.resAxesLayer.appendChild(svgEl("text", { x: x1, y: PLOT.resH - 8, "text-anchor": "end", "font-size": 10.5, fill: "#64748b" }, "Residual = Observed − Fitted"));
+    }
+
+    function drawActiveCurveImmediate(stage, fit, samples) {
+      el.ciLayer.innerHTML = ""; el.curveLayer.innerHTML = ""; el.nadirLayer.innerHTML = "";
+      if (!fit || !samples) return;
+      if (state.toggles.ci) el.ciLayer.appendChild(svgEl("path", { d: buildCIPath(samples, stage.xDomain, stage.yDomain), fill: "rgba(15,118,110,0.14)" }));
+      el.curveLayer.appendChild(svgEl("path", { d: buildCurvePath(samples, stage.xDomain, stage.yDomain), fill: "none", stroke: "#0f766e", "stroke-width": 3, "stroke-linecap": "round" }));
+
+      if (stage.id === "stage2" && fit.spec.kind === "fp2") {
+        let minS = samples[0];
+        for (let i = 1; i < samples.length; i++) if (samples[i].yhat < minS.yhat) minS = samples[i];
+        if (minS.x > samples[0].x + 0.3 && minS.x < samples[samples.length - 1].x - 0.3) {
+          const nx = mapX(minS.x, stage.xDomain), ny = mapY(minS.yhat, stage.yDomain);
+          el.nadirLayer.appendChild(svgEl("line", { x1: nx, y1: ny, x2: nx, y2: PLOT.h - PLOT.padB, stroke: "#0f766e", "stroke-width": 1.4, "stroke-dasharray": "3 3" }));
+          el.nadirLayer.appendChild(svgEl("circle", { cx: nx, cy: ny, r: 5, fill: "#fff", stroke: "#0f766e", "stroke-width": 2.4 }));
+          el.nadirLayer.appendChild(svgEl("text", { x: nx, y: ny - 11, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#0f766e", class: "tabular" }, "Nadir: " + minS.x.toFixed(2) + " h"));
+        }
+      }
+    }
+
+    function renderResiduals(stage, activeFit, linearFit) {
+      el.resPointsLayer.innerHTML = "";
+      const fitToUse = activeFit || (state.toggles.linear ? linearFit : null);
+      if (!fitToUse) return;
+      const zeroY = mapResY(0, stage.resDomain), isLinear = !activeFit || (activeFit.spec.kind === "fp1" && activeFit.spec.p1 === 1);
+      const colour = isLinear ? "#b45309" : "#0f766e";
+      fitToUse.residuals.forEach(r => {
+        const px = mapX(r[0], stage.xDomain), py = mapResY(Math.max(stage.resDomain[0], Math.min(stage.resDomain[1], r[1])), stage.resDomain);
+        el.resPointsLayer.appendChild(svgEl("line", { x1: px, y1: zeroY, x2: px, y2: py, stroke: colour, "stroke-opacity": 0.45, "stroke-width": 1.3 }));
+        el.resPointsLayer.appendChild(svgEl("circle", { cx: px, cy: py, r: 3.4, fill: colour, "fill-opacity": 0.85 }));
+      });
+    }
+
+    function animateCurveTo(stage, fit) {
+      if (state.anim.rafId) { cancelAnimationFrame(state.anim.rafId); state.anim.rafId = null; }
+      if (!fit) { state.anim.currentSamples = null; drawActiveCurveImmediate(stage, null, null); return; }
+      const dataMinX = Math.min.apply(null, stage.data.map(d => d[0])), dataMaxX = Math.max.apply(null, stage.data.map(d => d[0]));
+      const target = sampleCurve(fit, dataMinX, dataMaxX, 84), prev = state.anim.currentSamples;
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!prev || prev.length !== target.length || reduced) { state.anim.currentSamples = target; drawActiveCurveImmediate(stage, fit, target); return; }
+      const startTime = performance.now(), duration = 240;
+      function frame(now) {
+        const rawT = Math.min(1, (now - startTime) / duration), ease = 1 - Math.pow(1 - rawT, 3);
+        const interp = target.map((t, i) => ({ x: t.x, yhat: prev[i].yhat + (t.yhat - prev[i].yhat) * ease, lo: prev[i].lo + (t.lo - prev[i].lo) * ease, hi: prev[i].hi + (t.hi - prev[i].hi) * ease }));
+        drawActiveCurveImmediate(stage, fit, interp);
+        if (rawT < 1) state.anim.rafId = requestAnimationFrame(frame);
+        else { state.anim.currentSamples = target; state.anim.rafId = null; }
+      }
+      state.anim.rafId = requestAnimationFrame(frame);
+    }
+
+    function renderProbe(stage, activeFit, linearFit) {
+      el.probeLayer.innerHTML = ""; el.resProbeLayer.innerHTML = "";
+      const ss = state.stageState[stage.id];
+      const minX = Math.min.apply(null, stage.data.map(d => d[0])), maxX = Math.max.apply(null, stage.data.map(d => d[0]));
+      const x = Math.max(minX, Math.min(maxX, ss.probeX));
+      ss.probeX = x;
+      const px = mapX(x, stage.xDomain);
+      el.probeLayer.appendChild(svgEl("line", { x1: px, y1: PLOT.padT, x2: px, y2: PLOT.h - PLOT.padB, stroke: "#142032", "stroke-width": 1.2, "stroke-dasharray": "2 3", "stroke-opacity": 0.65 }));
+      el.resProbeLayer.appendChild(svgEl("line", { x1: px, y1: PLOT.resPadT, x2: px, y2: PLOT.resH - PLOT.resPadB, stroke: "#142032", "stroke-width": 1.2, "stroke-dasharray": "2 3", "stroke-opacity": 0.55 }));
+
+      const fitForProbe = activeFit || (state.toggles.linear ? linearFit : null);
+      el.probeXLabel.textContent = stage.xShort;
+      el.probeXVal.textContent = x.toFixed(stage.xDecimals) + " " + stage.xUnit;
+      if (!fitForProbe) { el.probeYVal.textContent = "Enable Linear Fit or complete Step 1"; el.probeSlopeVal.textContent = "—"; return; }
+
+      const pred = fitForProbe.predictAt(x), py = mapY(pred.yhat, stage.yDomain);
+      el.probeLayer.appendChild(svgEl("circle", { cx: px, cy: py, r: 5.5, fill: activeFit ? "#0f766e" : "#b45309", stroke: "#fff", "stroke-width": 2 }));
+      el.probeYVal.textContent = pred.yhat.toFixed(stage.yDecimals) + " " + stage.yUnit + " (" + pred.lo.toFixed(stage.yDecimals) + "–" + pred.hi.toFixed(stage.yDecimals) + ")";
+      el.probeSlopeVal.textContent = (pred.slope >= 0 ? "+" : "−") + Math.abs(pred.slope).toFixed(stage.yDecimals === 3 ? 4 : 3) + " " + stage.yUnit + "/" + stage.xUnit;
+    }
+
+    function renderStage3ICChart(stage, candFits) {
+      el.icSvg.innerHTML = "";
+      const ss = state.stageState.stage3, mode = ss.icMode, n = stage.data.length;
+      const rows = candFits.map(c => {
+        const neg2ll = -2 * c.fit.ll, penalty = mode === "aic" ? 2 * c.fit.k : c.fit.k * Math.log(n);
+        return { id: c.id, label: c.shortLabel, neg2ll, penalty, total: neg2ll + penalty };
+      });
+      const baseRef = Math.min.apply(null, rows.map(r => r.neg2ll)) - 4;
+      const minTotal = Math.min.apply(null, rows.map(r => r.total));
+      const maxBarVal = Math.max.apply(null, rows.map(r => (r.neg2ll - baseRef) + r.penalty));
+      const leftPad = 135, barAreaW = 680 - leftPad - 110;
+
+      el.icSvg.appendChild(svgEl("rect", { x: leftPad, y: 6, width: 12, height: 12, rx: 2, fill: "#0f766e" }));
+      el.icSvg.appendChild(svgEl("text", { x: leftPad + 17, y: 16, "font-size": 11, fill: "#334155" }, "Fit (−2ℓ, relative)"));
+      el.icSvg.appendChild(svgEl("rect", { x: leftPad + 135, y: 6, width: 12, height: 12, rx: 2, fill: "#d97706" }));
+      el.icSvg.appendChild(svgEl("text", { x: leftPad + 152, y: 16, "font-size": 11, fill: "#334155" }, mode === "aic" ? "Complexity Penalty (2k)" : "Complexity Penalty (k ln 60)"));
+
+      rows.forEach((r, idx) => {
+        const y = 34 + idx * 36, fitW = Math.max(4, ((r.neg2ll - baseRef) / maxBarVal) * barAreaW), penW = Math.max(4, (r.penalty / maxBarVal) * barAreaW);
+        const isBest = Math.abs(r.total - minTotal) < 1e-6, isSel = r.id === ss.candidateId, delta = r.total - minTotal;
+        if (isSel) el.icSvg.appendChild(svgEl("rect", { x: 4, y: y - 4, width: 672, height: 30, rx: 6, fill: "#e6f4f1" }));
+        el.icSvg.appendChild(svgEl("text", { x: leftPad - 10, y: y + 15, "text-anchor": "end", "font-size": 11.5, "font-weight": isSel ? 700 : 600, fill: "#142032" }, r.label));
+        el.icSvg.appendChild(svgEl("rect", { x: leftPad, y: y + 1, width: fitW, height: 20, rx: 3, fill: "#0f766e" }));
+        el.icSvg.appendChild(svgEl("rect", { x: leftPad + fitW + 1.5, y: y + 1, width: penW, height: 20, rx: 3, fill: "#d97706" }));
+        el.icSvg.appendChild(svgEl("text", { x: leftPad + fitW + penW + 10, y: y + 15, "font-size": 11, "font-weight": isBest ? 700 : 500, fill: isBest ? "#047857" : "#475569", class: "tabular" }, r.total.toFixed(2) + (isBest ? " (Lowest)" : " (+" + delta.toFixed(2) + ")")));
+      });
+    }
+
+    function updateNav() {
+      [
+        { id: "stage1", el: el.tabStage1, label: "Stage 1 · Linearity & FP1" },
+        { id: "stage2", el: el.tabStage2, label: "Stage 2 · U-Shapes & FP2" },
+        { id: "stage3", el: el.tabStage3, label: "Stage 3 · AIC & BIC" },
+        { id: "summary", el: el.tabSummary, label: "Summary" }
+      ].forEach(t => {
+        const unlocked = state.unlocked[t.id], done = t.id !== "summary" && state.stageState[t.id].step3Done;
+        t.el.disabled = !unlocked;
+        t.el.setAttribute("aria-disabled", String(!unlocked));
+        t.el.classList.toggle("active", state.screen === t.id);
+        t.el.textContent = (done ? "✓ " : (!unlocked ? "🔒 " : "")) + t.label;
+      });
+    }
+
+    function renderRadioOptions(container, options, selectedId, lockedDone, onSelect) {
+      container.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn" + (selectedId === opt.id ? " selected" : "") + (lockedDone && opt.correct ? " correct" : "");
+        if (lockedDone) btn.disabled = true;
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", String(selectedId === opt.id));
+        const marker = document.createElement("span");
+        marker.className = "option-marker";
+        marker.textContent = (lockedDone && opt.correct) ? "✓" : letters[idx];
+        const span = document.createElement("span");
+        span.textContent = opt.text;
+        btn.appendChild(marker); btn.appendChild(span);
+        btn.addEventListener("click", () => onSelect(opt.id));
+        container.appendChild(btn);
+      });
+    }
+
+    function renderPowerButtons(container, activeP, onPick) {
+      container.innerHTML = "";
+      POWER_SET.forEach(p => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "power-btn" + (activeP === p ? " active" : "");
+        btn.innerHTML = "<span class='tabular'>p = " + p + "</span><small>" + (p === 0 ? "ln(x)" : (p === 1 ? "linear" : "x^(" + p + ")")) + "</small>";
+        btn.addEventListener("click", () => onPick(p));
+        container.appendChild(btn);
+      });
+    }
+
+    function showFeedback(box, isOk, title, body) {
+      box.classList.remove("hidden", "ok", "err");
+      box.classList.add(isOk ? "ok" : "err");
+      box.innerHTML = "";
+      const strong = document.createElement("strong"); strong.textContent = (isOk ? "✓ " : "✕ ") + title;
+      const span = document.createElement("span"); span.textContent = body;
+      box.appendChild(strong); box.appendChild(span);
+    }
+
+    function renderWorkspace() {
+      const stageId = state.screen, stage = STAGES[stageId], ss = state.stageState[stageId];
+      el.stageKicker.textContent = stage.kicker;
+      el.stageTitle.textContent = stage.title;
+      el.datasetDesc.textContent = stage.desc;
+
+      el.toggleLinear.setAttribute("aria-pressed", String(state.toggles.linear));
+      el.toggleCI.setAttribute("aria-pressed", String(state.toggles.ci));
+      el.toggleResiduals.setAttribute("aria-pressed", String(state.toggles.residuals));
+      el.legendLinear.classList.toggle("hidden", !state.toggles.linear);
+      el.residualPlotWrap.classList.toggle("hidden", !state.toggles.residuals);
+
+      const showOverfitToggle = stageId === "stage3" && ss.step1Done;
+      el.toggleOverfit.classList.toggle("hidden", !showOverfitToggle);
+      el.toggleOverfit.setAttribute("aria-pressed", String(state.toggles.overfit));
+      el.legendOverfit.classList.toggle("hidden", !(showOverfitToggle && state.toggles.overfit));
+
+      const dataMinX = Math.min.apply(null, stage.data.map(d => d[0])), dataMaxX = Math.max.apply(null, stage.data.map(d => d[0]));
+      el.probeSlider.min = String(dataMinX); el.probeSlider.max = String(dataMaxX);
+      el.probeSlider.step = stageId === "stage3" ? "1" : "0.1"; el.probeSlider.value = String(ss.probeX);
+      el.probeSliderLabel.textContent = "Covariate Probe (" + stage.xShort + "):";
+
+      const linearFit = fitModel(stage.data, { kind: "fp1", p1: 1 }, stage.tCrit);
+      const activeSpec = getActiveSpec(stageId);
+      const activeFit = activeSpec ? fitModel(stage.data, activeSpec, stage.tCrit) : null;
+      const overfitFit = stageId === "stage3" ? fitModel(stage.data, { kind: "poly5" }, stage.tCrit) : null;
+
+      renderPlotStatic(stage, linearFit, overfitFit);
+      animateCurveTo(stage, activeFit);
+      renderResiduals(stage, activeFit, linearFit);
+      renderProbe(stage, activeFit, linearFit);
+
+      el.step1Prompt.textContent = stage.step1.prompt;
+      el.step1Extra.innerHTML = "";
+      if (stageId === "stage3") {
+        const tbl = document.createElement("table");
+        tbl.className = "ic-table";
+        tbl.innerHTML = "<thead><tr><th>Candidate Model</th><th class='num'>k</th><th class='num'>Training RSS</th></tr></thead>";
+        const tb = document.createElement("tbody");
+        STAGE3_CANDIDATES.forEach(c => {
+          const f = fitModel(stage.data, c.spec, stage.tCrit), tr = document.createElement("tr");
+          tr.innerHTML = "<td>" + c.label + "</td><td class='num tabular'>" + f.k + "</td><td class='num tabular'>" + f.rss.toFixed(4) + "</td>";
+          tb.appendChild(tr);
+        });
+        tbl.appendChild(tb); el.step1Extra.appendChild(tbl);
+      }
+
+      function handleStep1Pick(optId) {
+        ss.step1Sel = optId;
+        renderRadioOptions(el.step1Options, stage.step1.options, ss.step1Sel, ss.step1Done, handleStep1Pick);
+      }
+      renderRadioOptions(el.step1Options, stage.step1.options, ss.step1Sel, ss.step1Done, handleStep1Pick);
+      el.btnStep1Submit.classList.toggle("hidden", ss.step1Done);
+      el.step1Status.textContent = ss.step1Done ? "✓ Completed" : "Action required";
+      el.step1Status.className = "status-text " + (ss.step1Done ? "status-done" : "status-active");
+      if (ss.step1Done) {
+        const ok = stage.step1.options.find(o => o.correct);
+        showFeedback(el.step1Feedback, true, ok.feedbackTitle, ok.feedbackBody);
+      } else if (!el.step1Feedback.dataset.keep) el.step1Feedback.classList.add("hidden");
+
+      el.step2Card.classList.toggle("locked", !ss.step1Done);
+      el.step2Controls.classList.toggle("hidden", !ss.step1Done);
+      el.step2Prompt.textContent = stage.step2.prompt;
+      el.step2Status.textContent = ss.step2Done ? "✓ Completed" : (ss.step1Done ? "Explore & confirm" : "Complete Step 1");
+      el.step2Status.className = "status-text " + (ss.step2Done ? "status-done" : (ss.step1Done ? "status-active" : "status-locked"));
+
+      if (ss.step1Done) {
+        const isStage3 = stageId === "stage3";
+        el.degreeToggle.classList.toggle("hidden", stageId !== "stage2");
+        el.p1Section.classList.toggle("hidden", isStage3);
+        el.p2Section.classList.toggle("hidden", isStage3 || ss.degree !== 2);
+        el.stage3TableWrap.classList.toggle("hidden", !isStage3);
+        el.icVisualWrap.classList.toggle("hidden", !isStage3);
+
+        if (stageId === "stage2") {
+          el.btnDeg1.classList.toggle("active", ss.degree === 1);
+          el.btnDeg2.classList.toggle("active", ss.degree === 2);
+        }
+        if (!isStage3) {
+          el.p1LabelText.textContent = ss.degree === 2 ? "First power p₁ (FP set S)" : "Power p₁ (FP set S)";
+          el.p1CurrentVal.textContent = "p₁ = " + ss.p1;
+          renderPowerButtons(el.p1Grid, ss.p1, p => { ss.p1 = p; delete el.step2Feedback.dataset.keep; el.step2Feedback.classList.add("hidden"); renderWorkspace(); });
+          if (ss.degree === 2) {
+            el.p2CurrentVal.textContent = "p₂ = " + ss.p2;
+            renderPowerButtons(el.p2Grid, ss.p2, p => { ss.p2 = p; delete el.step2Feedback.dataset.keep; el.step2Feedback.classList.add("hidden"); renderWorkspace(); });
+          }
+        } else {
+          const candFits = STAGE3_CANDIDATES.map(c => ({ ...c, fit: fitModel(stage.data, c.spec, stage.tCrit) }));
+          el.stage3TableBody.innerHTML = "";
+          candFits.forEach(c => {
+            const tr = document.createElement("tr");
+            tr.className = "clickable" + (ss.candidateId === c.id ? " active-row" : "");
+            tr.tabIndex = 0; tr.setAttribute("aria-label", "Inspect " + c.label);
+            tr.innerHTML = "<td>" + c.shortLabel + "</td><td class='num tabular'>" + c.fit.k + "</td><td class='num tabular'>" + c.fit.rss.toFixed(4) + "</td><td class='num tabular'>" + c.fit.aic.toFixed(2) + "</td><td class='num tabular'>" + c.fit.bic.toFixed(2) + "</td>";
+            const pick = () => { ss.candidateId = c.id; delete el.step2Feedback.dataset.keep; el.step2Feedback.classList.add("hidden"); renderWorkspace(); };
+            tr.addEventListener("click", pick);
+            tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+            el.stage3TableBody.appendChild(tr);
+          });
+          el.icModeAIC.classList.toggle("active", ss.icMode === "aic");
+          el.icModeBIC.classList.toggle("active", ss.icMode === "bic");
+          renderStage3ICChart(stage, candFits);
+        }
+
+        el.equationText.textContent = formatEquation(activeFit, stage.yShort);
+        el.metricRSS.textContent = activeFit.rss.toFixed(stage.yDecimals === 3 ? 4 : 2) + " (" + activeFit.k + ")";
+        el.metricR2.textContent = "R² = " + (activeFit.r2 * 100).toFixed(1) + "%";
+        el.metricAIC.textContent = activeFit.aic.toFixed(2);
+        const dAic = activeFit.aic - linearFit.aic;
+        el.metricDeltaAIC.textContent = dAic === 0 ? "Baseline (Linear)" : (dAic < 0 ? "−" + Math.abs(dAic).toFixed(2) + " vs Linear" : "+" + dAic.toFixed(2) + " vs Linear");
+        el.metricBIC.textContent = activeFit.bic.toFixed(2);
+        const dBic = activeFit.bic - linearFit.bic;
+        el.metricDeltaBIC.textContent = dBic === 0 ? "Baseline (Linear)" : (dBic < 0 ? "−" + Math.abs(dBic).toFixed(2) + " vs Linear" : "+" + dBic.toFixed(2) + " vs Linear");
+
+        el.btnStep2Confirm.classList.toggle("hidden", ss.step2Done);
+        if (ss.step2Done) {
+          if (stageId === "stage1") showFeedback(el.step2Feedback, true, "FP1 (p₁ = 0, ln x) confirmed", "Curved residuals flatten around zero and AIC drops by 14.79 points compared with the linear model.");
+          else if (stageId === "stage2") showFeedback(el.step2Feedback, true, "FP2 (−2, 3) confirmed", "Combining x⁻² and x³ captures the asymmetric J-shaped curve (AIC = 192.11), improving on the best FP1 model by 132.37 AIC points.");
+          else showFeedback(el.step2Feedback, true, "FP1 (p₁ = 2) confirmed", "FP1 (p₁ = 2) minimises both AIC (−43.86) and BIC (−37.58), balancing curvature fit and parameter parsimony.");
+        } else if (!el.step2Feedback.dataset.keep) el.step2Feedback.classList.add("hidden");
+      }
+
+      el.step3Card.classList.toggle("locked", !ss.step2Done);
+      el.step3Body.classList.toggle("hidden", !ss.step2Done);
+      el.step3Status.textContent = ss.step3Done ? "✓ Completed" : (ss.step2Done ? "Action required" : "Complete Step 2");
+      el.step3Status.className = "status-text " + (ss.step3Done ? "status-done" : (ss.step2Done ? "status-active" : "status-locked"));
+      if (ss.step2Done) {
+        el.step3Prompt.textContent = stage.step3.prompt;
+        function handleStep3Pick(optId) {
+          ss.step3Sel = optId;
+          renderRadioOptions(el.step3Options, stage.step3.options, ss.step3Sel, ss.step3Done, handleStep3Pick);
+        }
+        renderRadioOptions(el.step3Options, stage.step3.options, ss.step3Sel, ss.step3Done, handleStep3Pick);
+        el.btnStep3Submit.classList.toggle("hidden", ss.step3Done);
+        el.btnNextStage.classList.toggle("hidden", !ss.step3Done);
+        el.btnNextStage.textContent = stageId === "stage1" ? "Continue to Stage 2" : (stageId === "stage2" ? "Continue to Stage 3" : "View Module Summary");
+        if (ss.step3Done) {
+          const ok3 = stage.step3.options.find(o => o.correct);
+          showFeedback(el.step3Feedback, true, ok3.feedbackTitle, ok3.feedbackBody);
+        } else if (!el.step3Feedback.dataset.keep) el.step3Feedback.classList.add("hidden");
+      }
+    }
+
+    function renderSummary() {
+      el.summaryGrid.innerHTML = "";
+      [
+        { title: "1. PM₂.₅ & Children's FEV₁", model: "FP1 (p₁ = 0): ŷ = 2.916 − 0.2217 ln(x)", ic: "AIC = −131.35 (−14.79 vs Linear) · BIC = −125.73", takeaway: "Non-linear logarithmic decline: lung function drops steepest at low-to-moderate PM₂.₅ and tapers off at higher levels." },
+        { title: "2. Sleep & Cardiometabolic Risk", model: "FP2 (−2, 3): ŷ = 5.10 + 757.482 x⁻² + 0.0207 x³", ic: "AIC = 192.11 (−132.37 vs best FP1) · BIC = 200.07", takeaway: "J-shaped relationship with nadir at 7.54 hours/night (~27.3 pts); FP2 is essential whenever a curve reverses direction." },
+        { title: "3. Glycaemic Load & HbA₁c", model: "FP1 (p₁ = 2): ŷ = 5.143 + 4.28×10⁻⁵ x²", ic: "AIC = −43.86 (lowest) · BIC = −37.58 (lowest)", takeaway: "Information criteria reject the 7-parameter Degree-5 polynomial despite its lower RSS, preventing overfitting." }
+      ].forEach(c => {
+        const div = document.createElement("div");
+        div.className = "summary-item";
+        div.innerHTML = "<h3>" + c.title + "</h3><p class='tabular' style='color:var(--text-primary); font-weight:600;'>" + c.model + "</p><p class='tabular' style='font-size:0.78rem;'>" + c.ic + "</p><p style='margin-bottom:0;'>" + c.takeaway + "</p>";
+        el.summaryGrid.appendChild(div);
+      });
+    }
+
+    function goToScreen(next) {
+      state.screen = next; state.anim.currentSamples = null;
+      delete el.step1Feedback.dataset.keep; delete el.step2Feedback.dataset.keep; delete el.step3Feedback.dataset.keep;
+      el.startScreen.classList.toggle("hidden", next !== "start");
+      el.workspaceScreen.classList.toggle("hidden", !next.startsWith("stage"));
+      el.summaryScreen.classList.toggle("hidden", next !== "summary");
+      updateNav();
+      if (next.startsWith("stage")) renderWorkspace();
+      else if (next === "summary") renderSummary();
+    }
+
+    el.btnStart.addEventListener("click", () => goToScreen("stage1"));
+    [el.tabStage1, el.tabStage2, el.tabStage3, el.tabSummary].forEach(tab => {
+      tab.addEventListener("click", () => { if (state.unlocked[tab.dataset.nav]) goToScreen(tab.dataset.nav); });
+    });
+
+    el.toggleLinear.addEventListener("click", () => { state.toggles.linear = !state.toggles.linear; renderWorkspace(); });
+    el.toggleCI.addEventListener("click", () => { state.toggles.ci = !state.toggles.ci; renderWorkspace(); });
+    el.toggleResiduals.addEventListener("click", () => { state.toggles.residuals = !state.toggles.residuals; renderWorkspace(); });
+    el.toggleOverfit.addEventListener("click", () => { state.toggles.overfit = !state.toggles.overfit; renderWorkspace(); });
+    el.icModeAIC.addEventListener("click", () => { state.stageState.stage3.icMode = "aic"; renderWorkspace(); });
+    el.icModeBIC.addEventListener("click", () => { state.stageState.stage3.icMode = "bic"; renderWorkspace(); });
+    el.btnDeg1.addEventListener("click", () => { state.stageState.stage2.degree = 1; delete el.step2Feedback.dataset.keep; el.step2Feedback.classList.add("hidden"); renderWorkspace(); });
+    el.btnDeg2.addEventListener("click", () => { state.stageState.stage2.degree = 2; delete el.step2Feedback.dataset.keep; el.step2Feedback.classList.add("hidden"); renderWorkspace(); });
+
+    function setProbeFromX(xVal) {
+      if (!state.screen.startsWith("stage")) return;
+      const stage = STAGES[state.screen], ss = state.stageState[state.screen];
+      ss.probeX = xVal; el.probeSlider.value = String(ss.probeX);
+      const lin = fitModel(stage.data, { kind: "fp1", p1: 1 }, stage.tCrit), spec = getActiveSpec(stage.id);
+      renderProbe(stage, spec ? fitModel(stage.data, spec, stage.tCrit) : null, lin);
+    }
+    el.probeSlider.addEventListener("input", () => setProbeFromX(parseFloat(el.probeSlider.value)));
+    let pointerDragging = false;
+    function updateProbeFromPointer(clientX) {
+      if (!state.screen.startsWith("stage")) return;
+      const stage = STAGES[state.screen], rect = el.mainSvg.getBoundingClientRect();
+      const svgX = ((clientX - rect.left) / rect.width) * PLOT.w;
+      const frac = Math.max(0, Math.min(1, (svgX - PLOT.padL) / (PLOT.w - PLOT.padL - PLOT.padR)));
+      setProbeFromX(stage.xDomain[0] + frac * (stage.xDomain[1] - stage.xDomain[0]));
+    }
+    el.mainSvg.addEventListener("pointerdown", e => { pointerDragging = true; updateProbeFromPointer(e.clientX); });
+    window.addEventListener("pointermove", e => {
+      if (pointerDragging || (e.pointerType === "mouse" && e.target.closest && e.target.closest("#mainSvg"))) updateProbeFromPointer(e.clientX);
+    });
+    window.addEventListener("pointerup", () => { pointerDragging = false; });
+
+    el.btnStep1Submit.addEventListener("click", () => {
+      const stage = STAGES[state.screen], ss = state.stageState[state.screen];
+      if (!ss.step1Sel) { el.step1Feedback.dataset.keep = "1"; showFeedback(el.step1Feedback, false, "Choose an option first", "Select one of the choices above to commit to your prediction."); return; }
+      const chosen = stage.step1.options.find(o => o.id === ss.step1Sel);
+      if (chosen.correct) { ss.step1Done = true; delete el.step1Feedback.dataset.keep; renderWorkspace(); }
+      else {
+        el.step1Feedback.dataset.keep = "1"; showFeedback(el.step1Feedback, false, chosen.feedbackTitle, chosen.feedbackBody);
+        Array.from(el.step1Options.children).forEach((btn, i) => btn.classList.toggle("wrong", stage.step1.options[i].id === chosen.id));
+      }
+    });
+
+    el.btnStep2Confirm.addEventListener("click", () => {
+      const stageId = state.screen, stage = STAGES[stageId], ss = state.stageState[stageId];
+      if (stageId === "stage1") {
+        if (ss.p1 === stage.step2.bestP1) { ss.step2Done = true; delete el.step2Feedback.dataset.keep; renderWorkspace(); }
+        else {
+          el.step2Feedback.dataset.keep = "1";
+          showFeedback(el.step2Feedback, false, "Not the best-fitting FP1 power yet", ss.p1 === 1 ? "You still have the linear model (p₁ = 1) selected. Test powers near 0 and watch the residuals and AIC drop." : "p₁ = " + ss.p1 + " does not achieve the lowest AIC and BIC. Compare powers around 0 (ln x) and watch the residual curvature disappear.");
+        }
+      } else if (stageId === "stage2") {
+        if (ss.degree === 1) { el.step2Feedback.dataset.keep = "1"; showFeedback(el.step2Feedback, false, "FP1 cannot form a turning point", "Every FP1 curve stays monotonic and leaves huge AIC (~324+). Switch to FP2 to combine two power terms."); return; }
+        const pair = [ss.p1, ss.p2].slice().sort((a, b) => a - b);
+        if (pair[0] === -2 && pair[1] === 3) { ss.step2Done = true; delete el.step2Feedback.dataset.keep; renderWorkspace(); }
+        else {
+          const cur = fitModel(stage.data, { kind: "fp2", p1: ss.p1, p2: ss.p2 }, stage.tCrit);
+          el.step2Feedback.dataset.keep = "1";
+          showFeedback(el.step2Feedback, false, cur.aic < 200 ? "Very close — check the steepness of both tails" : "Keep exploring FP2 pairs",
+            cur.aic < 200 ? "FP2 (" + ss.p1 + ", " + ss.p2 + ") gives AIC = " + cur.aic.toFixed(2) + ", which captures the U-shape well, but pairing an inverse-square drop with a cubic rise reaches an even lower AIC (192.11)." : "Current AIC is " + cur.aic.toFixed(2) + ". Pair a negative power (short-sleep rise) with a positive power (long-sleep rise).");
+        }
+      } else if (stageId === "stage3") {
+        if (ss.candidateId === stage.step2.bestCandidateId) { ss.step2Done = true; delete el.step2Feedback.dataset.keep; renderWorkspace(); }
+        else {
+          el.step2Feedback.dataset.keep = "1";
+          if (ss.candidateId === "poly5") showFeedback(el.step2Feedback, false, "Poly Degree 5 overfits the data", "Although Poly Degree 5 has the lowest RSS (1.4953), its 7 parameters incur large penalties, giving higher AIC (−37.25) and much worse BIC (−22.59).");
+          else if (ss.candidateId === "fp2_02") showFeedback(el.step2Feedback, false, "Extra FP2 term is not justified", "Adding ln(x) to x² lowers RSS by only 0.0054 while adding a parameter, raising AIC (+1.78) and BIC (+3.88).");
+          else showFeedback(el.step2Feedback, false, "Linear model underfits the curve", "Linear (p₁ = 1) has the highest RSS (2.4141) and worst AIC (−16.51) and BIC (−10.22). Select the row with the lowest AIC and BIC.");
+        }
+      }
+    });
+
+    el.btnStep3Submit.addEventListener("click", () => {
+      const stage = STAGES[state.screen], ss = state.stageState[state.screen];
+      if (!ss.step3Sel) { el.step3Feedback.dataset.keep = "1"; showFeedback(el.step3Feedback, false, "Choose an interpretation first", "Select one of the options above before checking."); return; }
+      const chosen = stage.step3.options.find(o => o.id === ss.step3Sel);
+      if (chosen.correct) {
+        ss.step3Done = true; delete el.step3Feedback.dataset.keep;
+        if (stage.id === "stage1") state.unlocked.stage2 = true;
+        if (stage.id === "stage2") state.unlocked.stage3 = true;
+        if (stage.id === "stage3") state.unlocked.summary = true;
+        updateNav(); renderWorkspace();
+      } else {
+        el.step3Feedback.dataset.keep = "1"; showFeedback(el.step3Feedback, false, chosen.feedbackTitle, chosen.feedbackBody);
+        Array.from(el.step3Options.children).forEach((btn, i) => btn.classList.toggle("wrong", stage.step3.options[i].id === chosen.id));
+      }
+    });
+
+    el.btnNextStage.addEventListener("click", () => goToScreen(state.screen === "stage1" ? "stage2" : (state.screen === "stage2" ? "stage3" : "summary")));
+
+    function performFullReset() {
+      state.unlocked = { stage1: true, stage2: false, stage3: false, summary: false };
+      state.stageState.stage1 = { step1Done: false, step1Sel: null, step2Done: false, degree: 1, p1: 1, p2: 1, step3Done: false, step3Sel: null, probeX: 25 };
+      state.stageState.stage2 = { step1Done: false, step1Sel: null, step2Done: false, degree: 1, p1: 1, p2: 1, step3Done: false, step3Sel: null, probeX: 7.5 };
+      state.stageState.stage3 = { step1Done: false, step1Sel: null, step2Done: false, candidateId: "lin", icMode: "aic", step3Done: false, step3Sel: null, probeX: 140 };
+      state.toggles = { linear: true, ci: true, residuals: true, overfit: false };
+      el.resetConfirmBar.classList.add("hidden");
+      goToScreen("start");
+    }
+    el.btnReset.addEventListener("click", () => state.screen === "start" ? performFullReset() : el.resetConfirmBar.classList.toggle("hidden"));
+    el.btnCancelReset.addEventListener("click", () => el.resetConfirmBar.classList.add("hidden"));
+    el.btnConfirmReset.addEventListener("click", performFullReset);
+    el.btnRestartFromSummary.addEventListener("click", performFullReset);
+    document.querySelectorAll("[data-review]").forEach(btn => btn.addEventListener("click", () => goToScreen(btn.dataset.review)));
+
+    let lastFocus = null;
+    function openModal(id) { lastFocus = document.activeElement; const m = $(id); m.classList.remove("hidden"); const c = m.querySelector("[data-close-modal]"); if (c) c.focus(); }
+    function closeModal(id) { $(id).classList.add("hidden"); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+    el.btnHelp.addEventListener("click", () => openModal("helpModal"));
+    el.btnGlossary.addEventListener("click", () => openModal("glossaryModal"));
+    document.querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.closeModal)));
+    document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd) closeModal(bd.id); }));
+    window.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal("helpModal"); closeModal("glossaryModal"); } });
+
+    goToScreen("start");
+  })();
+  </script>
+</body>
+</html>

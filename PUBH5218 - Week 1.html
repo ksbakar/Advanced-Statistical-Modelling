@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title> Week 1: Generalised Linear Models </title>
+  <meta name="description" content="Interactive public health biostatistics simulation for Master of Public Health students covering data import and summary in R, linear, logistic, and Poisson regression, confidence intervals, interaction terms, and model diagnostics." />
+  <style>
+    :root {
+      --bg-canvas: #F6F8FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --border-hairline: #D8E0E8;
+      --border-strong: #94A3B8;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --accent: #0F766E;
+      --accent-hover: #115E59;
+      --accent-soft: #F0FDFA;
+      --accent-border: #99F6E4;
+      --blue: #2563EB;
+      --blue-soft: #EFF6FF;
+      --amber: #B45309;
+      --crimson: #BE123C;
+      --crimson-soft: #FFF1F2;
+      --green: #047857;
+      --green-soft: #ECFDF5;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg-canvas); color: var(--text-primary);
+      font-family: var(--font-sans); font-size: 15px; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font-family: inherit; font-size: inherit; }
+    button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid var(--accent); outline-offset: 2px;
+    }
+    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .top-bar {
+      background: var(--bg-surface); border-bottom: 1px solid var(--border-hairline);
+      padding: 12px 24px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .top-bar-title-group { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .app-title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .app-subtitle-meta { font-size: 13px; color: var(--text-secondary); }
+    .utility-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 40px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline); background: var(--bg-surface);
+      color: var(--text-primary); font-weight: 600; font-size: 14px; cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-quiet { background: transparent; border-color: transparent; color: var(--text-secondary); padding: 8px 12px; }
+    .btn-quiet:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text-primary); }
+    .btn-sm { min-height: 34px; padding: 5px 11px; font-size: 13px; }
+    .stage-nav-wrap {
+      background: var(--bg-surface); border-bottom: 1px solid var(--border-hairline);
+      padding: 8px 24px; overflow-x: auto;
+    }
+    .stage-nav { max-width: 1340px; margin: 0 auto; display: flex; align-items: center; gap: 6px; }
+    .stage-tab {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px;
+      border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent;
+      color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .stage-tab:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .stage-tab.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-hover); }
+    .stage-tab.done { color: var(--green); }
+    .tab-check { font-size: 12px; font-weight: 700; }
+    .main-content { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 20px 24px 32px; }
+    .hero-card {
+      max-width: 780px; margin: 36px auto; background: var(--bg-surface);
+      border: 1px solid var(--border-hairline); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md); padding: 36px 40px;
+    }
+    .hero-card.summary-card-wide { max-width: 960px; }
+    .hero-title { margin: 0 0 12px; font-size: clamp(24px, 3vw, 32px); font-weight: 700; line-height: 1.22; text-wrap: balance; }
+    .hero-lead { margin: 0 0 24px; font-size: 16px; color: var(--text-secondary); line-height: 1.6; }
+    .hero-visual-box {
+      background: var(--bg-canvas); border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md); padding: 16px; margin-bottom: 24px;
+    }
+    .hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+    .panel {
+      background: var(--bg-surface); border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 20px;
+    }
+    .visual-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .visual-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .visual-caption { font-size: 13px; color: var(--text-secondary); }
+    .svg-frame { width: 100%; background: #FCFDFE; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); overflow: hidden; }
+    .svg-frame svg { display: block; width: 100%; height: auto; user-select: none; }
+    .legend-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .segmented {
+      display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+      background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-hairline);
+    }
+    .seg-btn {
+      min-height: 32px; padding: 4px 10px; border: none; border-radius: 5px;
+      background: transparent; color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .seg-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+    .r-output-card { margin-top: 16px; border-top: 1px solid var(--border-hairline); padding-top: 14px; }
+    .r-output-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+    .r-call-formula {
+      font-family: var(--font-mono); font-size: 13px; background: var(--bg-subtle);
+      padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border-hairline);
+    }
+    .r-table-wrap { overflow-x: auto; }
+    table.r-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    table.r-table th {
+      text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--border-hairline);
+      color: var(--text-secondary); font-weight: 600; font-family: var(--font-sans); font-size: 12px; white-space: nowrap;
+    }
+    table.r-table th:first-child, table.r-table td:first-child { text-align: left; }
+    table.r-table td { text-align: right; padding: 7px 10px; border-bottom: 1px solid #EEF2F6; white-space: nowrap; }
+    .r-gof-strip { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .r-gof-strip strong { color: var(--text-primary); font-family: var(--font-mono); }
+    .masked-box {
+      background: var(--bg-subtle); border: 1px dashed var(--border-strong); border-radius: var(--radius-md);
+      padding: 16px; text-align: center; color: var(--text-secondary); font-size: 14px;
+    }
+    .stage-kicker { font-size: 12.5px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+    .task-heading { margin: 0 0 8px; font-size: 19px; font-weight: 700; line-height: 1.3; }
+    .task-desc { margin: 0 0 16px; font-size: 14.5px; color: var(--text-secondary); }
+    .interactive-box {
+      background: var(--bg-canvas); border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px;
+    }
+    .interactive-box-title { margin: 0 0 10px; font-size: 13.5px; font-weight: 700; }
+    .choice-list { display: flex; flex-direction: column; gap: 8px; }
+    .choice-option {
+      display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-hairline);
+      background: var(--bg-surface); cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .choice-option:hover { border-color: var(--accent); background: #FAFCFC; }
+    .choice-option.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .choice-option input[type="radio"] { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+    .choice-text { font-size: 14px; line-height: 1.45; }
+    .mono-inline { font-family: var(--font-mono); font-size: 0.92em; background: var(--bg-subtle); padding: 1px 5px; border-radius: 4px; }
+    .slider-row { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .slider-label-line { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .action-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .feedback-box {
+      margin-top: 14px; padding: 13px 14px; border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline); font-size: 14px; line-height: 1.5; animation: fadeSlide 0.18s ease-out;
+    }
+    .feedback-box.success { background: var(--green-soft); border-color: #A7F3D0; color: #064E3B; }
+    .feedback-box.error { background: var(--crimson-soft); border-color: #FECDD3; color: #881337; }
+    .feedback-box.info { background: var(--blue-soft); border-color: #BFDBFE; color: #1E3A8A; }
+    .feedback-box.compact { margin-top: 0; margin-bottom: 14px; }
+    .feedback-status { display: flex; align-items: center; gap: 7px; font-weight: 700; margin-bottom: 4px; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .record-strip {
+      margin-top: 10px; padding: 10px 12px; background: var(--bg-subtle); border-radius: var(--radius-sm);
+      font-size: 13px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 14px; font-variant-numeric: tabular-nums;
+    }
+    .record-strip strong { color: var(--text-primary); }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 22px 0; }
+    .summary-model-card { background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 16px; }
+    .summary-model-card h3 { margin: 0 0 6px; font-size: 15px; }
+    .summary-model-card p { margin: 4px 0; font-size: 13.5px; color: var(--text-secondary); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal-dialog {
+      background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md); width: 100%; max-width: 620px; max-height: 84vh; display: flex; flex-direction: column;
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border-hairline); }
+    .modal-title { margin: 0; font-size: 18px; font-weight: 700; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; font-size: 14.5px; color: var(--text-secondary); }
+    .glossary-item { padding: 10px 0; border-bottom: 1px solid #EEF2F6; }
+    .glossary-item:last-child { border-bottom: none; }
+    .glossary-term { font-weight: 700; color: var(--text-primary); margin-bottom: 2px; }
+    .help-steps { padding-left: 20px; margin: 8px 0 0; }
+    .help-steps li { margin-bottom: 10px; }
+    .svg-handle { cursor: ns-resize; transition: r 0.12s ease; touch-action: none; }
+    .svg-handle:hover { r: 9; }
+    .svg-point { cursor: pointer; }
+    .svg-line-anim { transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .scale-check-wrap { margin-top: 12px; }
+    .scale-check-label { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .val-crimson { color: var(--crimson) !important; }
+    .val-green { color: var(--green) !important; }
+    .val-amber { color: var(--amber) !important; }
+    @media (max-width: 980px) { .workspace-grid, .summary-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) {
+      .top-bar, .stage-nav-wrap { padding-left: 16px; padding-right: 16px; }
+      .main-content { padding: 14px 16px 28px; }
+      .hero-card { padding: 24px 20px; margin: 16px auto; }
+      .panel { padding: 16px; }
+      .btn { min-height: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-bar-title-group">
+        <h1 class="app-title">Week 1: Generalised Linear Models </h1>
+        <span class="app-subtitle-meta" id="headerProgress"> </span>
+      </div>
+      <div class="utility-actions">
+        <button type="button" class="btn btn-quiet" id="btnHelp">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          Help
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnGlossary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          Glossary
+        </button>
+        <button type="button" class="btn" id="btnReset">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <nav class="stage-nav-wrap" id="stageNavWrap" aria-label="Module stages" hidden>
+      <div class="stage-nav" id="stageNav"></div>
+    </nav>
+
+    <main class="main-content" id="mainRoot" tabindex="-1"></main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Help</h2>
+        <button type="button" class="btn btn-sm" id="btnCloseModal" aria-label="Close dialog">Close</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // Regional community health cohort (n = 24 adults)
+    const BASE_COHORT = [
+      { id: 'P01', age: 26, smoker: 0, bmi: 21.4, sbp: 108, htn: 0, ed: 0 },
+      { id: 'P02', age: 29, smoker: 0, bmi: 22.1, sbp: 117, htn: 0, ed: 2 },
+      { id: 'P03', age: 33, smoker: 0, bmi: 23.0, sbp: 112, htn: 0, ed: 0 },
+      { id: 'P04', age: 36, smoker: 0, bmi: 22.8, sbp: 121, htn: 0, ed: 0 },
+      { id: 'P05', age: 41, smoker: 0, bmi: 24.2, sbp: 118, htn: 0, ed: 1 },
+      { id: 'P06', age: 44, smoker: 0, bmi: 23.9, sbp: 126, htn: 1, ed: 0 },
+      { id: 'P07', age: 48, smoker: 0, bmi: 25.1, sbp: 122, htn: 0, ed: 3 },
+      { id: 'P08', age: 52, smoker: 0, bmi: 25.8, sbp: 131, htn: 0, ed: 0 },
+      { id: 'P09', age: 56, smoker: 0, bmi: 26.0, sbp: 127, htn: 1, ed: 1 },
+      { id: 'P10', age: 60, smoker: 0, bmi: 26.4, sbp: 136, htn: 0, ed: 4 },
+      { id: 'P11', age: 64, smoker: 0, bmi: 27.2, sbp: 133, htn: 1, ed: 0 },
+      { id: 'P12', age: 68, smoker: 0, bmi: 26.9, sbp: 142, htn: 1, ed: 2 },
+      { id: 'P13', age: 71, smoker: 0, bmi: 27.5, sbp: 138, htn: 1, ed: 1 },
+      { id: 'P14', age: 38, smoker: 0, bmi: 24.0, sbp: 123, htn: 0, ed: 1 },
+      { id: 'P15', age: 28, smoker: 1, bmi: 23.5, sbp: 115, htn: 0, ed: 0 },
+      { id: 'P16', age: 34, smoker: 1, bmi: 24.8, sbp: 124, htn: 0, ed: 3 },
+      { id: 'P17', age: 40, smoker: 1, bmi: 25.6, sbp: 127, htn: 1, ed: 1 },
+      { id: 'P18', age: 46, smoker: 1, bmi: 27.0, sbp: 138, htn: 0, ed: 0 },
+      { id: 'P19', age: 51, smoker: 1, bmi: 28.1, sbp: 139, htn: 1, ed: 4 },
+      { id: 'P20', age: 55, smoker: 1, bmi: 29.4, sbp: 149, htn: 1, ed: 1 },
+      { id: 'P21', age: 59, smoker: 1, bmi: 30.2, sbp: 148, htn: 1, ed: 7 },
+      { id: 'P22', age: 63, smoker: 1, bmi: 31.5, sbp: 159, htn: 1, ed: 2 },
+      { id: 'P23', age: 67, smoker: 1, bmi: 32.1, sbp: 161, htn: 1, ed: 8 },
+      { id: 'P24', age: 70, smoker: 1, bmi: 33.0, sbp: 169, htn: 1, ed: 3 }
+    ];
+
+    // Exact linear algebra and IRLS solvers
+    function solveLinearSystem(A, b) {
+      const n = A.length;
+      const M = A.map((r, i) => [...r, b[i]]);
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+        [M[i], M[maxRow]] = [M[maxRow], M[i]];
+        const div = M[i][i] || 1e-12;
+        for (let j = i; j <= n; j++) M[i][j] /= div;
+        for (let k = 0; k < n; k++) {
+          if (k !== i) {
+            const f = M[k][i];
+            for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+          }
+        }
+      }
+      return M.map(r => r[n]);
+    }
+
+    function invertMatrix(A) {
+      const n = A.length;
+      const M = A.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+        [M[i], M[maxRow]] = [M[maxRow], M[i]];
+        const div = M[i][i] || 1e-12;
+        for (let j = 0; j < 2 * n; j++) M[i][j] /= div;
+        for (let k = 0; k < n; k++) {
+          if (k !== i) {
+            const f = M[k][i];
+            for (let j = 0; j < 2 * n; j++) M[k][j] -= f * M[i][j];
+          }
+        }
+      }
+      return M.map(r => r.slice(n));
+    }
+
+    function erf(x) {
+      const sign = x >= 0 ? 1 : -1, ax = Math.abs(x), t = 1 / (1 + 0.3275911 * ax);
+      const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax));
+      return sign * y;
+    }
+
+    function normalPValue(z) { return 1 - erf(Math.abs(z) / Math.SQRT2); }
+
+    function tCrit95(df) {
+      if (df === 20) return 2.086;
+      if (df === 21) return 2.080;
+      if (df === 22) return 2.074;
+      return 1.96 + 2.37 / Math.max(1, df);
+    }
+
+    function fitOLS(X, y) {
+      const n = X.length, p = X[0].length;
+      const XtX = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => X.reduce((s, r) => s + r[i] * r[j], 0)));
+      const Xty = Array.from({ length: p }, (_, i) => X.reduce((s, r, idx) => s + r[i] * y[idx], 0));
+      const beta = solveLinearSystem(XtX, Xty), inv = invertMatrix(XtX);
+      const fitted = X.map(r => r.reduce((s, v, j) => s + v * beta[j], 0));
+      const resid = y.map((yi, i) => yi - fitted[i]);
+      const rss = resid.reduce((s, e) => s + e * e, 0);
+      const ymean = y.reduce((a, b) => a + b, 0) / n;
+      const tss = y.reduce((s, yi) => s + (yi - ymean) ** 2, 0);
+      const df = n - p, mse = rss / df;
+      const se = inv.map((r, i) => Math.sqrt(Math.max(0, r[i] * mse)));
+      const tstat = beta.map((b, i) => b / se[i]);
+      const tc = tCrit95(df);
+      const ci = beta.map((b, i) => [b - tc * se[i], b + tc * se[i]]);
+      const h = X.map(row => {
+        let sum = 0;
+        for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) sum += row[i] * inv[i][j] * row[j];
+        return Math.min(0.999, Math.max(0, sum));
+      });
+      const stdRes = resid.map((e, i) => e / Math.sqrt(mse * Math.max(1e-6, 1 - h[i])));
+      const cooksD = resid.map((e, i) => ((e * e) / (p * mse)) * (h[i] / Math.pow(Math.max(1e-6, 1 - h[i]), 2)));
+      const aic = n * Math.log(rss / n) + n * (Math.log(2 * Math.PI) + 1) + 2 * (p + 1);
+      return { beta, se, tstat, ci, fitted, resid, rss, r2: 1 - rss / tss, sigma: Math.sqrt(mse), df, h, stdRes, cooksD, aic };
+    }
+
+    function fitGLM(X, y, family) {
+      const n = X.length, p = X[0].length;
+      let beta = Array(p).fill(0);
+      if (family === 'poisson' || family === 'quasipoisson') beta[0] = Math.log(Math.max(0.1, y.reduce((a, b) => a + b, 0) / n));
+      for (let iter = 0; iter < 50; iter++) {
+        const eta = X.map(r => r.reduce((s, v, j) => s + v * beta[j], 0));
+        const mu = eta.map(e => (family === 'binomial' ? 1 / (1 + Math.exp(-e)) : Math.exp(e)));
+        const w = mu.map(m => (family === 'binomial' ? Math.max(1e-8, m * (1 - m)) : Math.max(1e-8, m)));
+        const z = eta.map((e, i) => e + (y[i] - mu[i]) / w[i]);
+        const XtWX = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => X.reduce((s, r, k) => s + r[i] * w[k] * r[j], 0)));
+        const XtWz = Array.from({ length: p }, (_, i) => X.reduce((s, r, k) => s + r[i] * w[k] * z[k], 0));
+        const nextBeta = solveLinearSystem(XtWX, XtWz);
+        if (Math.max(...nextBeta.map((b, i) => Math.abs(b - beta[i]))) < 1e-10) { beta = nextBeta; break; }
+        beta = nextBeta;
+      }
+      const eta = X.map(r => r.reduce((s, v, j) => s + v * beta[j], 0));
+      const mu = eta.map(e => (family === 'binomial' ? 1 / (1 + Math.exp(-e)) : Math.exp(e)));
+      const w = mu.map(m => (family === 'binomial' ? Math.max(1e-8, m * (1 - m)) : Math.max(1e-8, m)));
+      const XtWX = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => X.reduce((s, r, k) => s + r[i] * w[k] * r[j], 0)));
+      const cov = invertMatrix(XtWX);
+      let dev = 0, logLik = 0;
+      for (let i = 0; i < n; i++) {
+        if (family === 'binomial') {
+          const m = Math.min(1 - 1e-12, Math.max(1e-12, mu[i]));
+          dev += 2 * ((y[i] === 1 ? Math.log(1 / m) : 0) + (y[i] === 0 ? Math.log(1 / (1 - m)) : 0));
+          logLik += y[i] * Math.log(m) + (1 - y[i]) * Math.log(1 - m);
+        } else {
+          const m = Math.max(1e-12, mu[i]);
+          dev += 2 * (y[i] > 0 ? y[i] * Math.log(y[i] / m) - (y[i] - m) : m);
+          let logFact = 0;
+          for (let k = 2; k <= y[i]; k++) logFact += Math.log(k);
+          logLik += y[i] * Math.log(m) - m - logFact;
+        }
+      }
+      const df = n - p, disp = dev / df;
+      const scale = family === 'quasipoisson' ? Math.sqrt(Math.max(1, disp)) : 1;
+      const se = cov.map((r, i) => Math.sqrt(Math.max(0, r[i])) * scale);
+      const zstat = beta.map((b, i) => b / se[i]);
+      const crit = family === 'quasipoisson' ? tCrit95(df) : 1.96;
+      const ci = beta.map((b, i) => [b - crit * se[i], b + crit * se[i]]);
+      return { beta, se, zstat, ci, mu, dev, df, disp, aic: family === 'quasipoisson' ? null : -2 * logLik + 2 * p };
+    }
+
+    function computeVarSummary(arr) {
+      const s = [...arr].sort((a, b) => a - b), n = s.length;
+      const mean = s.reduce((a, b) => a + b, 0) / n;
+      const q = p => {
+        const idx = p * (n - 1), lo = Math.floor(idx), hi = Math.ceil(idx);
+        return s[lo] + (s[hi] - s[lo]) * (idx - lo);
+      };
+      return { min: s[0], q1: q(0.25), median: q(0.5), mean, q3: q(0.75), max: s[n - 1] };
+    }
+
+    function fmtP(p) { return p < 0.001 ? '<0.001' : p.toFixed(3); }
+
+    function invNorm(p) {
+      const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239];
+      const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
+      const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+      const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+      let q, r;
+      if (p < 0.02425) {
+        q = Math.sqrt(-2 * Math.log(p));
+        return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+      }
+      if (p > 0.97575) {
+        q = Math.sqrt(-2 * Math.log(1 - p));
+        return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+      }
+      q = p - 0.5; r = q * q;
+      return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+    }
+
+    // Shared UI & SVG helpers
+    function scaleLin(val, d0, d1, r0, r1) { return r0 + ((val - d0) / (d1 - d0)) * (r1 - r0); }
+
+    function svgAxes(W, H, padL, padR, padT, padB, xMin, xMax, yMin, yMax, xTicks, yTicks, xLabel, yLabel, yFmt) {
+      let s = '';
+      xTicks.forEach(tk => {
+        const x = scaleLin(tk, xMin, xMax, padL, W - padR);
+        s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="#E2E8F0"/>`;
+        s += `<text x="${x}" y="${H - padB + 18}" text-anchor="middle" font-size="12" fill="#475569">${tk}</text>`;
+      });
+      yTicks.forEach(tk => {
+        const y = scaleLin(tk, yMin, yMax, H - padB, padT);
+        s += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0"/>`;
+        s += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#475569">${yFmt ? yFmt(tk) : tk}</text>`;
+      });
+      s += `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#94A3B8" stroke-width="1.5"/>`;
+      s += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#94A3B8" stroke-width="1.5"/>`;
+      s += `<text x="${(padL + W - padR) / 2}" y="${H - 10}" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">${xLabel}</text>`;
+      s += `<text x="18" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A" transform="rotate(-90 18 ${(padT + H - padB) / 2})">${yLabel}</text>`;
+      return s;
+    }
+
+    function svgPoints(data, getX, getY, isTri, sx, sy) {
+      return data.map((d, idx) => {
+        const px = sx(getX(d, idx)), py = sy(getY(d, idx));
+        return isTri(d)
+          ? `<polygon points="${px},${py - 5.5} ${px + 5.5},${py + 4.5} ${px - 5.5},${py + 4.5}" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>`
+          : `<circle cx="${px}" cy="${py}" r="5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>`;
+      }).join('');
+    }
+
+    function renderLegend(lbl0, lbl1, extraHtml) {
+      return `<div class="legend-row">
+        <span class="legend-item"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#2563EB"/></svg>${lbl0}</span>
+        <span class="legend-item"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1 11,11 1,11" fill="#D97706"/></svg>${lbl1}</span>
+        ${extraHtml || ''}
+      </div>`;
+    }
+
+    function renderTable(headers, rows) {
+      return `<div class="r-table-wrap"><table class="r-table"><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function renderChoices(name, selected, opts, ariaLabel) {
+      return `<div class="choice-list" role="radiogroup" aria-label="${ariaLabel}">${opts.map(o =>
+        `<label class="choice-option ${selected === o.id ? 'selected' : ''}"><input type="radio" name="${name}" value="${o.id}" ${selected === o.id ? 'checked' : ''}/><span class="choice-text">${o.text}</span></label>`
+      ).join('')}</div>`;
+    }
+
+    function renderFeedback(status, okLabel, errLabel, msg) {
+      if (!status) return '';
+      return `<div class="feedback-box ${status}" role="status" aria-live="polite"><div class="feedback-status"><span>${status === 'success' ? '&#10003; ' + okLabel : '&#9888; ' + errLabel}</span></div><div>${msg}</div></div>`;
+    }
+
+    const STAGES = [
+      { id: '1A', label: '1A · Data & Summary' },
+      { id: '1B', label: '1B · Linear Models' },
+      { id: '2A', label: '2A · Logistic GLM' },
+      { id: '2B', label: '2B · Poisson & CIs' },
+      { id: '3A', label: '3A · Interactions' },
+      { id: '3B', label: '3B · Diagnostics' },
+      { id: 'SUMMARY', label: 'Summary' }
+    ];
+
+    function createInitialState() {
+      return {
+        screen: 'start', stageId: '1A', completed: {},
+        s1aVar: 'smoker', s1aSmokerAsFactor: false, s1aSelectedId: 'P19', s1aChoice: null, s1aStatus: null, s1aFeedback: '',
+        s1bGuessY26: 120, s1bGuessY71: 145, s1bSimpleChecked: false, s1bMultiChoice: null, s1bMultiStatus: null, s1bMultiFeedback: '',
+        s2aFamilyChoice: null, s2aFittedFamily: null, s2aStatus: null, s2aFeedback: '', s2aProbeAge: 50,
+        s2bFamilyChoice: null, s2bFamilyStatus: null, s2bFamilyFeedback: '', s2bCiChoice: null, s2bCiStatus: null, s2bCiFeedback: '',
+        s3aFormulaMode: 'additive', s3aChoice: null, s3aStatus: null, s3aFeedback: '',
+        s3bP24Sbp: 205, s3bDiagPlot: 'leverage', s3bDiagChoice: null, s3bDiagStatus: null, s3bDiagFeedback: '',
+        s3bDispChoice: null, s3bDispStatus: null, s3bDispFeedback: '', s3bPoissonMode: 'poisson'
+      };
+    }
+
+    let state = createInitialState();
+    let activeDrag = null;
+    let lastFocus = null;
+
+    const mainRoot = document.getElementById('mainRoot');
+    const stageNavWrap = document.getElementById('stageNavWrap');
+    const stageNav = document.getElementById('stageNav');
+    const headerProgress = document.getElementById('headerProgress');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+
+    // Global pointer drag handler so SVG handles drag smoothly across re-renders
+    document.addEventListener('pointermove', e => {
+      if (!activeDrag) return;
+      if (activeDrag.stage === '1B') {
+        const svgEl = document.getElementById('svg1B');
+        if (!svgEl) return;
+        const rect = svgEl.getBoundingClientRect(), H = 400, padT = 26, padB = 50, yMin = 100, yMax = 178;
+        const svgY = Math.max(padT, Math.min(H - padB, ((e.clientY - rect.top) / rect.height) * H));
+        const val = yMin + ((H - padB - svgY) / (H - padB - padT)) * (yMax - yMin);
+        if (activeDrag.target === 'y26') state.s1bGuessY26 = Math.max(100, Math.min(160, val));
+        else state.s1bGuessY71 = Math.max(110, Math.min(175, val));
+        updateStage1BLive();
+      } else if (activeDrag.stage === '3B') {
+        const svgEl = document.getElementById('svg3B');
+        if (!svgEl) return;
+        const rect = svgEl.getBoundingClientRect(), H = 370, ly0 = 315, ly1 = 34, syMin = 100, syMax = 220;
+        const svgY = Math.max(ly1, Math.min(ly0, ((e.clientY - rect.top) / rect.height) * H));
+        state.s3bP24Sbp = Math.max(130, Math.min(215, syMin + ((ly0 - svgY) / (ly0 - ly1)) * (syMax - syMin)));
+        updateStage3BLive();
+      }
+    });
+    document.addEventListener('pointerup', () => { activeDrag = null; });
+    document.addEventListener('pointercancel', () => { activeDrag = null; });
+
+    function openModal(type) {
+      lastFocus = document.activeElement;
+      if (type === 'help') {
+        modalTitle.textContent = 'How to Use This Module';
+        modalBody.innerHTML = `<p>Work through the three stages using the regional adult health cohort (<span class="mono-inline">mph_cohort.csv</span>, <em>n</em> = 24):</p>
+          <ol class="help-steps">
+            <li><strong>Explore the interactive plot first:</strong> Click participant points, switch variables, or drag handles directly on the SVG canvas.</li>
+            <li><strong>Predict before you see:</strong> Choose your prediction or R model call and click the check button before the true fit and confidence intervals unlock.</li>
+            <li><strong>Read the visual and written feedback:</strong> On an error, inspect the visual cue and explanation, then adjust and try again.</li>
+            <li><strong>Inspect live R output:</strong> Compare fitted coefficients, 95% confidence intervals, and diagnostic plots below the visual.</li>
+          </ol>`;
+      } else {
+        modalTitle.textContent = 'Biostatistics & R Glossary';
+        const terms = [
+          ['Factor', 'A categorical variable in R (such as smoking status). Numeric 0/1 columns should be converted with factor() so R computes group counts rather than a mean.'],
+          ['Generalised Linear Model (GLM)', 'An extension of linear regression (glm()) linking predictors to binary or count outcomes via a link function and an exponential-family distribution.'],
+          ['Link Function', 'Transforms the expected outcome onto the linear scale: identity for linear regression, logit for logistic regression, and log for Poisson regression.'],
+          ['Odds Ratio (OR)', 'Exponentiated logistic slope, exp(coef). An OR of 1.18 means each additional year of age multiplies the odds of hypertension by 1.18.'],
+          ['Incidence Rate Ratio (IRR)', 'Exponentiated Poisson slope, exp(coef). An IRR of 2.42 means smokers have 2.42 times the rate of ED visits compared with non-smokers of the same age.'],
+          ['Confidence Interval (95% CI)', 'Extracted in R via confint() and exponentiated via exp(confint()) for ORs and IRRs so bounds match the natural reporting scale.'],
+          ['Interaction Term (*)', 'Specified as age * smoker (expanding to age + smoker + age:smoker), allowing the age slope to differ by smoking status.'],
+          ['Cook’s Distance', 'Combines residual size and leverage; points exceeding 4/n (or 0.5) can disproportionately pull the fitted regression slope.'],
+          ['Overdispersion', 'In Poisson models, when Residual Deviance exceeds degrees of freedom (Deviance/df > 1.5), narrowing standard errors unless corrected with quasipoisson or negative binomial.']
+        ];
+        modalBody.innerHTML = terms.map(([t, d]) => `<div class="glossary-item"><div class="glossary-term">${t}</div><div>${d}</div></div>`).join('');
+      }
+      modalBackdrop.hidden = false;
+      btnCloseModal.focus();
+    }
+
+    function closeModal() {
+      modalBackdrop.hidden = true;
+      if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+    }
+
+    document.getElementById('btnHelp').addEventListener('click', () => openModal('help'));
+    document.getElementById('btnGlossary').addEventListener('click', () => openModal('glossary'));
+    btnCloseModal.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', e => { if (e.target === modalBackdrop) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modalBackdrop.hidden) closeModal(); });
+    document.getElementById('btnReset').addEventListener('click', () => { state = createInitialState(); render(); });
+
+    function goToStage(id) {
+      state.screen = id === 'SUMMARY' ? 'summary' : 'stage';
+      state.stageId = id;
+      render();
+      mainRoot.focus();
+    }
+
+    function renderTopProgress() {
+      if (state.screen === 'start') {
+        headerProgress.textContent = '';
+        stageNavWrap.hidden = true;
+        return;
+      }
+      stageNavWrap.hidden = false;
+      const doneCount = Object.keys(state.completed).length;
+      headerProgress.textContent = state.screen === 'summary' ? 'Module Summary' : `${doneCount} of 6 activities completed`;
+      stageNav.innerHTML = STAGES.map(st => {
+        const active = (state.screen === 'summary' && st.id === 'SUMMARY') || (state.screen === 'stage' && state.stageId === st.id);
+        const done = !!state.completed[st.id];
+        return `<button type="button" class="stage-tab ${active ? 'active' : ''} ${done ? 'done' : ''}" data-stage="${st.id}" aria-current="${active ? 'step' : 'false'}">${done ? '<span class="tab-check" aria-label="Completed">&#10003;</span>' : ''}<span>${st.label}</span></button>`;
+      }).join('');
+      stageNav.querySelectorAll('.stage-tab').forEach(btn => btn.addEventListener('click', () => goToStage(btn.dataset.stage)));
+    }
+
+    function render() {
+      renderTopProgress();
+      if (state.screen === 'start') renderStartScreen();
+      else if (state.screen === 'summary') renderSummaryScreen();
+      else renderStageWorkspace();
+    }
+
+    function renderStartScreen() {
+      mainRoot.innerHTML = `
+        <section class="hero-card" aria-labelledby="startTitle">
+          <h2 class="hero-title" id="startTitle">Week 1: Generalised Linear Models </h2>
+          <p class="hero-lead">Explore a regional adult health cohort dataset (<span class="mono-inline">mph_cohort.csv</span>, <em>n</em> = 24 adults aged 26–71 years) to practise importing and summarising data in R, fitting linear, logistic, and Poisson regression models, extracting confidence intervals, testing interactions, and checking model diagnostics. The dataset records each participant’s age, smoking status (non-smoker/smoker), body mass index (BMI), systolic blood pressure (SBP in mmHg), hypertension diagnosis (yes/no), and emergency department visits over the past 12 months.</p>
+          <div class="hero-visual-box" aria-hidden="true">
+            <svg viewBox="0 0 680 170" width="100%" height="auto">
+              <line x1="36" y1="142" x2="210" y2="142" stroke="#CBD5E1" stroke-width="1.5"/>
+              <line x1="36" y1="22" x2="36" y2="142" stroke="#CBD5E1" stroke-width="1.5"/>
+              <circle cx="62" cy="116" r="4" fill="#2563EB" opacity="0.8"/><circle cx="94" cy="98" r="4" fill="#2563EB" opacity="0.8"/>
+              <circle cx="128" cy="84" r="4" fill="#2563EB" opacity="0.8"/><circle cx="160" cy="64" r="4" fill="#2563EB" opacity="0.8"/>
+              <circle cx="192" cy="42" r="4" fill="#2563EB" opacity="0.8"/>
+              <line x1="48" y1="126" x2="202" y2="38" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="123" y="162" text-anchor="middle" font-size="12" fill="#475569" font-weight="600">Linear (lm)</text>
+              <line x1="254" y1="142" x2="428" y2="142" stroke="#CBD5E1" stroke-width="1.5"/>
+              <line x1="254" y1="22" x2="254" y2="142" stroke="#CBD5E1" stroke-width="1.5"/>
+              <line x1="254" y1="36" x2="428" y2="36" stroke="#E2E8F0" stroke-dasharray="4 3"/>
+              <path d="M 262 135 C 315 135, 330 40, 418 38" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="275" cy="134" r="3.5" fill="#2563EB"/><circle cx="305" cy="134" r="3.5" fill="#2563EB"/>
+              <circle cx="355" cy="39" r="3.5" fill="#D97706"/><circle cx="395" cy="39" r="3.5" fill="#D97706"/>
+              <text x="341" y="162" text-anchor="middle" font-size="12" fill="#475569" font-weight="600">Logistic (binomial)</text>
+              <line x1="472" y1="142" x2="646" y2="142" stroke="#CBD5E1" stroke-width="1.5"/>
+              <line x1="472" y1="22" x2="472" y2="142" stroke="#CBD5E1" stroke-width="1.5"/>
+              <path d="M 480 132 Q 565 124, 636 36" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round"/>
+              <polygon points="502,126 507,134 497,134" fill="#D97706"/><polygon points="545,112 550,120 540,120" fill="#D97706"/>
+              <polygon points="592,82 597,90 587,90" fill="#D97706"/><polygon points="628,44 633,52 623,52" fill="#D97706"/>
+              <text x="559" y="162" text-anchor="middle" font-size="12" fill="#475569" font-weight="600">Poisson (log counts)</text>
+            </svg>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="btnStartModule">Start Module</button>
+            <button type="button" class="btn" id="btnStartHelp">How It Works</button>
+          </div>
+        </section>`;
+      document.getElementById('btnStartModule').addEventListener('click', () => goToStage('1A'));
+      document.getElementById('btnStartHelp').addEventListener('click', () => openModal('help'));
+    }
+
+    function renderSummaryScreen() {
+      mainRoot.innerHTML = `
+        <section class="hero-card summary-card-wide" aria-labelledby="summaryTitle">
+          <h2 class="hero-title" id="summaryTitle">Module Summary: Choosing, Fitting, and Checking GLMs in R</h2>
+          <p class="hero-lead">Generalised linear models extend linear regression to binary and count public health outcomes using link functions, and their estimates must be interpreted on the appropriate natural scale alongside confidence intervals. Reliable inference depends on preparing factors and summaries first, testing meaningful interactions, and verifying residual, influence, and dispersion diagnostics.</p>
+          <div class="summary-grid">
+            <article class="summary-model-card">
+              <h3>Linear Regression (<span class="mono-inline">lm</span>)</h3>
+              <p><strong>Outcome:</strong> Continuous (e.g. SBP in mmHg)</p>
+              <p><strong>Link:</strong> Identity (additive mean)</p>
+              <p><strong>Extract in R:</strong> <span class="mono-inline">coef()</span> &amp; <span class="mono-inline">confint()</span></p>
+              <p><strong>Diagnostics:</strong> Residuals vs Fitted, Q-Q plot, Cook’s <em>D</em> &lt; 4/<em>n</em></p>
+            </article>
+            <article class="summary-model-card">
+              <h3>Logistic Regression (<span class="mono-inline">binomial</span>)</h3>
+              <p><strong>Outcome:</strong> Binary (e.g. Hypertension Yes/No)</p>
+              <p><strong>Link:</strong> Logit (bounds probabilities in [0, 1])</p>
+              <p><strong>Extract in R:</strong> <span class="mono-inline">exp(coef())</span> &amp; <span class="mono-inline">exp(confint())</span> for OR</p>
+              <p><strong>Diagnostics:</strong> Residual deviance, separation check, influence</p>
+            </article>
+            <article class="summary-model-card">
+              <h3>Poisson Regression (<span class="mono-inline">poisson</span>)</h3>
+              <p><strong>Outcome:</strong> Non-negative counts (e.g. ED visits)</p>
+              <p><strong>Link:</strong> Log (multiplicative rates &gt; 0)</p>
+              <p><strong>Extract in R:</strong> <span class="mono-inline">exp(coef())</span> &amp; <span class="mono-inline">exp(confint())</span> for IRR</p>
+              <p><strong>Diagnostics:</strong> Check Deviance/df &asymp; 1; use <span class="mono-inline">quasipoisson</span> if &gt; 1.5</p>
+            </article>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="btnReviewStage1">Review from Stage 1</button>
+            <button type="button" class="btn" id="btnSummaryReset">Reset Module</button>
+          </div>
+        </section>`;
+      document.getElementById('btnReviewStage1').addEventListener('click', () => goToStage('1A'));
+      document.getElementById('btnSummaryReset').addEventListener('click', () => { state = createInitialState(); render(); });
+    }
+
+    function renderStageWorkspace() {
+      const activeId = document.activeElement && document.activeElement.id ? document.activeElement.id : null;
+      mainRoot.innerHTML = `<div class="workspace-grid"><section class="panel" id="visualPanel" aria-label="Interactive statistical visual"></section><section class="panel" id="controlPanel" aria-label="Model controls and prediction check"></section></div>`;
+      const vp = document.getElementById('visualPanel'), cp = document.getElementById('controlPanel');
+      ({ '1A': renderStage1A, '1B': renderStage1B, '2A': renderStage2A, '2B': renderStage2B, '3A': renderStage3A, '3B': renderStage3B })[state.stageId](vp, cp);
+      if (activeId && ['handleY26', 'handleY71', 'dragP24'].includes(activeId)) {
+        const el = document.getElementById(activeId);
+        if (el) el.focus();
+      }
+    }
+
+    // STAGE 1A: IMPORT DATA & SUMMARY
+    function renderStage1A(vp, cp) {
+      const v = state.s1aVar, sel = BASE_COHORT.find(d => d.id === state.s1aSelectedId) || BASE_COHORT[0];
+      const W = 700, H = 370, padL = 62, padR = 28, padT = 34, padB = 56, plotW = W - padL - padR, plotH = H - padT - padB;
+      let svg = '';
+
+      if (v === 'smoker' && state.s1aSmokerAsFactor) {
+        svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94A3B8" stroke-width="1.5"/><line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#94A3B8" stroke-width="1.5"/>`;
+        [0, 4, 8, 12, 16].forEach(tk => {
+          const y = scaleLin(tk, 0, 16, padT + plotH, padT);
+          svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0"/><text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="12" fill="#475569">${tk}</text>`;
+        });
+        [{ label: 'Non-smoker (0)', n: 14, pct: '58.3%', col: '#2563EB' }, { label: 'Smoker (1)', n: 10, pct: '41.7%', col: '#D97706' }].forEach((c, idx) => {
+          const cx = padL + plotW * (idx === 0 ? 0.32 : 0.68), yTop = scaleLin(c.n, 0, 16, padT + plotH, padT);
+          svg += `<rect x="${cx - 55}" y="${yTop}" width="110" height="${padT + plotH - yTop}" rx="6" fill="${c.col}" opacity="0.86"/>`;
+          svg += `<text x="${cx}" y="${yTop - 10}" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">n = ${c.n} (${c.pct})</text>`;
+          svg += `<text x="${cx}" y="${padT + plotH + 22}" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">${c.label}</text>`;
+        });
+        svg += `<text x="${padL + plotW / 2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#0F766E">Factor summary: smoker converted with factor()</text>`;
+      } else if (v === 'ed') {
+        const freq = Array.from({ length: 9 }, (_, k) => ({ k, n: BASE_COHORT.filter(d => d.ed === k).length }));
+        const sx = k => scaleLin(k, 0, 8, padL + 38, W - padR - 38), sy = n => scaleLin(n, 0, 9, padT + plotH, padT);
+        svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94A3B8" stroke-width="1.5"/><line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#94A3B8" stroke-width="1.5"/>`;
+        [0, 3, 6, 9].forEach(tk => {
+          svg += `<line x1="${padL}" y1="${sy(tk)}" x2="${W - padR}" y2="${sy(tk)}" stroke="#E2E8F0"/><text x="${padL - 10}" y="${sy(tk) + 4}" text-anchor="end" font-size="12" fill="#475569">${tk}</text>`;
+        });
+        freq.forEach(f => {
+          const cx = sx(f.k), yTop = sy(f.n);
+          svg += `<rect x="${cx - 20}" y="${yTop}" width="40" height="${padT + plotH - yTop}" rx="4" fill="#0F766E" opacity="0.82"/>`;
+          if (f.n > 0) svg += `<text x="${cx}" y="${yTop - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="#0F172A">${f.n}</text>`;
+          svg += `<text x="${cx}" y="${padT + plotH + 20}" text-anchor="middle" font-size="12.5" fill="#475569">${f.k}</text>`;
+        });
+        const xMed = sx(1.0), xMean = sx(1.833);
+        svg += `<line x1="${xMed}" y1="${padT}" x2="${xMed}" y2="${padT + plotH}" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 4"/><text x="${xMed - 6}" y="${padT + 14}" text-anchor="end" font-size="12" font-weight="700" fill="#2563EB">Median = 1.0</text>`;
+        svg += `<line x1="${xMean}" y1="${padT + 20}" x2="${xMean}" y2="${padT + plotH}" stroke="#D97706" stroke-width="2"/><text x="${xMean + 6}" y="${padT + 34}" text-anchor="start" font-size="12" font-weight="700" fill="#B45309">Mean = 1.83 (right-skewed)</text>`;
+        svg += `<text x="${padL + plotW / 2}" y="${H - 12}" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">ED visits in past 12 months</text>`;
+      } else {
+        const sum = computeVarSummary(BASE_COHORT.map(d => d[v]));
+        const [dMin, dMax, xLabel] = {
+          age: [20, 75, 'Age (years)'], bmi: [20, 35, 'Body Mass Index (kg/m²)'],
+          sbp: [100, 175, 'Systolic Blood Pressure (mmHg)'], smoker: [-0.15, 1.15, 'Smoker (currently treated as numeric 0/1)']
+        }[v];
+        const sx = val => scaleLin(val, dMin, dMax, padL, W - padR), boxY = padT + 68, boxH = 54, step = v === 'smoker' ? 0.5 : v === 'bmi' ? 5 : 10;
+        svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94A3B8" stroke-width="1.5"/>`;
+        for (let tk = Math.ceil(dMin / step) * step; tk <= dMax; tk += step) {
+          svg += `<line x1="${sx(tk)}" y1="${padT}" x2="${sx(tk)}" y2="${padT + plotH}" stroke="#E2E8F0"/><text x="${sx(tk)}" y="${padT + plotH + 20}" text-anchor="middle" font-size="12" fill="#475569">${Number(tk.toFixed(1))}</text>`;
+        }
+        const xMin = sx(sum.min), xQ1 = sx(sum.q1), xMed = sx(sum.median), xQ3 = sx(sum.q3), xMax = sx(sum.max), xMean = sx(sum.mean);
+        svg += `<line x1="${xMin}" y1="${boxY + boxH / 2}" x2="${xMax}" y2="${boxY + boxH / 2}" stroke="#475569" stroke-width="2"/>`;
+        svg += `<line x1="${xMin}" y1="${boxY + 14}" x2="${xMin}" y2="${boxY + boxH - 14}" stroke="#475569" stroke-width="2"/>`;
+        svg += `<line x1="${xMax}" y1="${boxY + 14}" x2="${xMax}" y2="${boxY + boxH - 14}" stroke="#475569" stroke-width="2"/>`;
+        svg += `<rect x="${xQ1}" y="${boxY}" width="${Math.max(4, xQ3 - xQ1)}" height="${boxH}" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>`;
+        svg += `<line x1="${xMed}" y1="${boxY}" x2="${xMed}" y2="${boxY + boxH}" stroke="#0F766E" stroke-width="3"/>`;
+        svg += `<polygon points="${xMean},${boxY - 12} ${xMean - 6},${boxY - 22} ${xMean + 6},${boxY - 22}" fill="#D97706"/>`;
+        svg += `<text x="${xMean}" y="${boxY - 27}" text-anchor="middle" font-size="12" font-weight="700" fill="#B45309">Mean = ${sum.mean.toFixed(2)}</text>`;
+        if (v === 'smoker') svg += `<text x="${padL + plotW / 2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#BE123C">Numeric summary warning: R computes Mean = 0.42 on a 0/1 code</text>`;
+        BASE_COHORT.forEach((d, idx) => {
+          const cx = sx(d[v]), cy = padT + 195 + (((idx * 37) % 52) - 26);
+          if (d.id === state.s1aSelectedId) svg += `<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#0F172A" stroke-width="2"/>`;
+          svg += d.smoker
+            ? `<polygon class="svg-point" data-pid="${d.id}" points="${cx},${cy - 6} ${cx + 6},${cy + 5} ${cx - 6},${cy + 5}" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>`
+            : `<circle class="svg-point" data-pid="${d.id}" cx="${cx}" cy="${cy}" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>`;
+        });
+        svg += `<text x="${padL + plotW / 2}" y="${H - 12}" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">${xLabel}</text>`;
+      }
+
+      const curSum = computeVarSummary(BASE_COHORT.map(d => d[v]));
+      vp.innerHTML = `
+        <div class="visual-header">
+          <div>
+            <h2 class="visual-title">Imported Cohort Explorer (<span class="mono-inline">mph_cohort.csv</span>, <em>n</em> = 24)</h2>
+            <div class="visual-caption">Click any participant marker or switch variables to inspect R’s <span class="mono-inline">summary()</span> output.</div>
+          </div>
+          <div class="segmented" role="group" aria-label="Select variable to inspect">
+            ${[['smoker','smoker'],['ed','ed_visits'],['sbp','sbp'],['age','age'],['bmi','bmi']].map(([k,l]) => `<button type="button" class="seg-btn ${v===k?'active':''}" data-var="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="svg-frame"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Variable distribution plot for ${v}">${svg}</svg></div>
+        ${renderLegend('Non-smoker (0)', 'Current smoker (1)', v === 'smoker' ? `<button type="button" class="btn btn-sm" id="btnToggleFactor">${state.s1aSmokerAsFactor ? 'View raw numeric (0/1)' : 'Apply factor(smoker)'}</button>` : '')}
+        <div class="record-strip" aria-label="Selected participant record">
+          <span>Selected: <strong>${sel.id}</strong></span><span>Age: <strong>${sel.age}</strong> yrs</span>
+          <span>Smoker: <strong>${sel.smoker ? 'Yes (1)' : 'No (0)'}</strong></span><span>BMI: <strong>${sel.bmi}</strong></span>
+          <span>SBP: <strong>${sel.sbp}</strong> mmHg</span><span>Hypertension: <strong>${sel.htn ? 'Yes (1)' : 'No (0)'}</strong></span>
+          <span>ED visits: <strong>${sel.ed}</strong></span>
+        </div>
+        <div class="r-output-card">
+          <div class="r-output-head"><strong>Live R <span class="mono-inline">summary()</span> Output</strong><span class="r-call-formula">df &lt;- read_csv("mph_cohort.csv") · summary(df$${v === 'ed' ? 'ed_visits' : v})</span></div>
+          ${v === 'smoker' && state.s1aSmokerAsFactor
+            ? renderTable(['Factor Level', 'Count (n)', 'Proportion'], [['Non-smoker (0)', '14', '58.3%'], ['Smoker (1)', '10', '41.7%']])
+            : renderTable(['Min.', '1st Qu.', 'Median', 'Mean', '3rd Qu.', 'Max.'], [[curSum.min.toFixed(2), curSum.q1.toFixed(2), curSum.median.toFixed(2), curSum.mean.toFixed(2), curSum.q3.toFixed(2), curSum.max.toFixed(2)]])}
+        </div>`;
+
+      cp.innerHTML = `
+        <div class="stage-kicker">Stage 1A · Import &amp; Data Summary</div>
+        <h2 class="task-heading">Inspect the imported data before modelling</h2>
+        <p class="task-desc">You imported <span class="mono-inline">mph_cohort.csv</span> into R using <span class="mono-inline">read_csv()</span>. Explore <span class="mono-inline">smoker</span> and <span class="mono-inline">ed_visits</span> on the plot, then choose the correct data-preparation diagnosis.</p>
+        <div class="interactive-box">
+          <h3 class="interactive-box-title">Think before modelling: what does <span class="mono-inline">summary()</span> reveal?</h3>
+          ${renderChoices('s1a', state.s1aChoice, [
+            { id: 'a', text: 'Convert <span class="mono-inline">smoker</span> with <span class="mono-inline">factor()</span> so R reports counts (14 Non-smokers, 10 Smokers), and note <span class="mono-inline">ed_visits</span> is right-skewed (Median 1.0 &lt; Mean 1.83).' },
+            { id: 'b', text: 'Leave <span class="mono-inline">smoker</span> as numeric (Mean 0.42) and delete any <span class="mono-inline">ed_visits</span> above 3 because Mean &gt; Median proves data-entry errors.' },
+            { id: 'c', text: 'Skip <span class="mono-inline">summary()</span> and fit <span class="mono-inline">lm()</span> directly, because R automatically converts 0/1 numeric columns into labelled factors on import.' }
+          ], 'Data summary diagnosis options')}
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" id="btnCheck1A" ${!state.s1aChoice ? 'disabled' : ''}>Check Data Diagnosis</button>
+            ${state.s1aStatus === 'success' ? `<button type="button" class="btn btn-primary" id="btnNext1A">Next: Linear Models &rarr;</button>` : ''}
+          </div>
+        </div>
+        ${renderFeedback(state.s1aStatus, 'Correct diagnosis', 'Common import error', state.s1aFeedback)}`;
+
+      vp.querySelectorAll('[data-var]').forEach(b => b.addEventListener('click', () => { state.s1aVar = b.dataset.var; renderStageWorkspace(); }));
+      vp.querySelectorAll('[data-pid]').forEach(el => el.addEventListener('click', () => { state.s1aSelectedId = el.dataset.pid; renderStageWorkspace(); }));
+      const btnTF = document.getElementById('btnToggleFactor');
+      if (btnTF) btnTF.addEventListener('click', () => { state.s1aSmokerAsFactor = !state.s1aSmokerAsFactor; renderStageWorkspace(); });
+      cp.querySelectorAll('input[name="s1a"]').forEach(i => i.addEventListener('change', () => { state.s1aChoice = i.value; renderStageWorkspace(); }));
+      document.getElementById('btnCheck1A').addEventListener('click', () => {
+        if (state.s1aChoice === 'a') {
+          state.s1aSmokerAsFactor = true; state.s1aVar = 'smoker'; state.s1aStatus = 'success'; state.completed['1A'] = true;
+          state.s1aFeedback = 'Exactly right. R reads 0/1 columns as numeric by default; converting to a factor prevents treating categories as numbers, and seeing Mean (1.83) > Median (1.0) on ed_visits signals natural right-skewed count data rather than a Normal distribution.';
+        } else if (state.s1aChoice === 'b') {
+          state.s1aVar = 'ed'; state.s1aStatus = 'error';
+          state.s1aFeedback = 'Error: Confusing right-skewed counts with invalid outliers. Emergency department visits naturally cluster at 0–1 with a few high-utilising patients (up to 8), which makes the mean higher than the median.';
+        } else {
+          state.s1aVar = 'smoker'; state.s1aSmokerAsFactor = false; state.s1aStatus = 'error';
+          state.s1aFeedback = 'Error: Assuming automatic factor conversion. Numeric 0/1 columns stay numeric on import in R, so summary() computes a misleading mean (0.42) until you explicitly convert them with factor().';
+        }
+        render();
+      });
+      const next1A = document.getElementById('btnNext1A');
+      if (next1A) next1A.addEventListener('click', () => goToStage('1B'));
+    }
+
+    // STAGE 1B: SIMPLE & MULTIPLE LINEAR REGRESSION
+    function buildStage1BVisualHtml() {
+      const simpleFit = fitOLS(BASE_COHORT.map(d => [1, d.age]), BASE_COHORT.map(d => d.sbp));
+      const multiFit = fitOLS(BASE_COHORT.map(d => [1, d.age, d.smoker]), BASE_COHORT.map(d => d.sbp));
+      const showMulti = state.s1bMultiStatus === 'success';
+      const gSlope = (state.s1bGuessY71 - state.s1bGuessY26) / 45, gInt = state.s1bGuessY26 - gSlope * 26;
+      const guessRss = BASE_COHORT.reduce((s, d) => s + (d.sbp - (gInt + gSlope * d.age)) ** 2, 0);
+      const W = 700, H = 400, padL = 62, padR = 28, padT = 26, padB = 50, xMin = 22, xMax = 75, yMin = 100, yMax = 178;
+      const sx = v => scaleLin(v, xMin, xMax, padL, W - padR), sy = v => scaleLin(v, yMin, yMax, H - padB, padT);
+
+      let svg = svgAxes(W, H, padL, padR, padT, padB, xMin, xMax, yMin, yMax, [25, 35, 45, 55, 65, 75], [100, 120, 140, 160, 175], 'Age (years)', 'Systolic BP (mmHg)');
+      BASE_COHORT.forEach(d => {
+        const predY = showMulti ? multiFit.beta[0] + multiFit.beta[1] * d.age + multiFit.beta[2] * d.smoker
+          : state.s1bSimpleChecked ? simpleFit.beta[0] + simpleFit.beta[1] * d.age : gInt + gSlope * d.age;
+        const col = showMulti ? (d.smoker ? '#F59E0B' : '#60A5FA') : '#94A3B8';
+        svg += `<line x1="${sx(d.age)}" y1="${sy(d.sbp)}" x2="${sx(d.age)}" y2="${sy(predY)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.85"/>`;
+      });
+      if (!showMulti) {
+        svg += `<line x1="${sx(26)}" y1="${sy(state.s1bGuessY26)}" x2="${sx(71)}" y2="${sy(state.s1bGuessY71)}" stroke="#475569" stroke-width="2.5" ${state.s1bSimpleChecked ? 'stroke-dasharray="6 4" opacity="0.7"' : ''}/>`;
+        if (state.s1bSimpleChecked) svg += `<line class="svg-line-anim" x1="${sx(24)}" y1="${sy(simpleFit.beta[0] + simpleFit.beta[1] * 24)}" x2="${sx(73)}" y2="${sy(simpleFit.beta[0] + simpleFit.beta[1] * 73)}" stroke="#0F766E" stroke-width="3"/>`;
+      } else {
+        [0, 1].forEach(smk => {
+          svg += `<line class="svg-line-anim" x1="${sx(24)}" y1="${sy(multiFit.beta[0] + multiFit.beta[1] * 24 + multiFit.beta[2] * smk)}" x2="${sx(73)}" y2="${sy(multiFit.beta[0] + multiFit.beta[1] * 73 + multiFit.beta[2] * smk)}" stroke="${smk ? '#D97706' : '#2563EB'}" stroke-width="3"/>`;
+        });
+      }
+      svg += svgPoints(BASE_COHORT, d => d.age, d => d.sbp, d => d.smoker, sx, sy);
+      if (!showMulti && !state.s1bSimpleChecked) {
+        svg += `<circle class="svg-handle" id="handleY26" cx="${sx(26)}" cy="${sy(state.s1bGuessY26)}" r="8" fill="#0F766E" stroke="#FFFFFF" stroke-width="2.5" tabindex="0" role="slider" aria-label="Predicted SBP at age 26" aria-valuemin="100" aria-valuemax="160" aria-valuenow="${Math.round(state.s1bGuessY26)}"/>`;
+        svg += `<circle class="svg-handle" id="handleY71" cx="${sx(71)}" cy="${sy(state.s1bGuessY71)}" r="8" fill="#0F766E" stroke="#FFFFFF" stroke-width="2.5" tabindex="0" role="slider" aria-label="Predicted SBP at age 71" aria-valuemin="110" aria-valuemax="175" aria-valuenow="${Math.round(state.s1bGuessY71)}"/>`;
+      }
+
+      const activeFit = showMulti ? multiFit : simpleFit;
+      const activeNames = showMulti ? ['(Intercept)', 'age', 'smoker (Yes)'] : ['(Intercept)', 'age'];
+      const rRows = activeFit.beta.map((b, i) => [activeNames[i], b.toFixed(3), activeFit.se[i].toFixed(3), activeFit.tstat[i].toFixed(2), fmtP(normalPValue(activeFit.tstat[i])), `[${activeFit.ci[i][0].toFixed(3)}, ${activeFit.ci[i][1].toFixed(3)}]`]);
+
+      return {
+        simpleFit, guessRss,
+        html: `
+          <div class="visual-header"><div>
+            <h2 class="visual-title">${showMulti ? 'Multiple Linear Regression: sbp ~ age + smoker' : 'Simple Linear Regression: sbp ~ age'}</h2>
+            <div class="visual-caption">${!state.s1bSimpleChecked ? 'Drag the two teal handles on the line to minimise the dashed residuals before fitting.' : 'Dashed vertical lines show residuals between observed SBP and fitted values.'}</div>
+          </div></div>
+          <div class="svg-frame"><svg id="svg1B" viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter plot of systolic blood pressure against age">${svg}</svg></div>
+          ${renderLegend('Non-smoker', 'Current smoker', !showMulti ? `<span>Your line: <strong>${gInt.toFixed(1)} + ${gSlope.toFixed(2)} &times; age</strong> · RSS: <strong>${Math.round(guessRss)}</strong></span>` : '')}
+          <div class="r-output-card">
+            <div class="r-output-head"><strong>R Model Summary &amp; 95% Confidence Intervals</strong><span class="r-call-formula">${showMulti ? 'lm(sbp ~ age + smoker, data = df)' : 'lm(sbp ~ age, data = df)'}</span></div>
+            ${!state.s1bSimpleChecked
+              ? `<div class="masked-box">Position your predicted line above and click <strong>Fit Simple Linear Model</strong> to reveal the R summary output.</div>`
+              : `${renderTable(['Term', 'Estimate', 'Std. Error', 't value', 'p-value', '95% CI (confint)'], rRows)}
+                 <div class="r-gof-strip"><span>R² = <strong>${activeFit.r2.toFixed(3)}</strong></span><span>Residual SE = <strong>${activeFit.sigma.toFixed(2)}</strong> mmHg (${activeFit.df} df)</span><span>RSS = <strong>${activeFit.rss.toFixed(1)}</strong></span></div>`}
+          </div>`
+      };
+    }
+
+    function bindStage1BHandles() {
+      const bindHandle = (id, key, minV, maxV) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('pointerdown', e => { e.preventDefault(); activeDrag = { stage: '1B', target: key }; });
+        el.addEventListener('keydown', e => {
+          const prop = key === 'y26' ? 's1bGuessY26' : 's1bGuessY71';
+          if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); state[prop] = Math.min(maxV, state[prop] + 2); updateStage1BLive(id); }
+          if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); state[prop] = Math.max(minV, state[prop] - 2); updateStage1BLive(id); }
+        });
+      };
+      bindHandle('handleY26', 'y26', 100, 160);
+      bindHandle('handleY71', 'y71', 110, 175);
+    }
+
+    function updateStage1BLive(focusHandleId) {
+      const vp = document.getElementById('visualPanel');
+      if (vp) vp.innerHTML = buildStage1BVisualHtml().html;
+      const r26 = document.getElementById('rngY26'), r71 = document.getElementById('rngY71'), l26 = document.getElementById('lblY26'), l71 = document.getElementById('lblY71');
+      if (r26) r26.value = String(Math.round(state.s1bGuessY26));
+      if (r71) r71.value = String(Math.round(state.s1bGuessY71));
+      if (l26) l26.textContent = `${Math.round(state.s1bGuessY26)} mmHg`;
+      if (l71) l71.textContent = `${Math.round(state.s1bGuessY71)} mmHg`;
+      bindStage1BHandles();
+      if (focusHandleId) { const el = document.getElementById(focusHandleId); if (el) el.focus(); }
+    }
+
+    function renderStage1B(vp, cp) {
+      const vis = buildStage1BVisualHtml();
+      vp.innerHTML = vis.html;
+      cp.innerHTML = `
+        <div class="stage-kicker">Stage 1B · Simple &amp; Multiple Linear Regression</div>
+        <h2 class="task-heading">${!state.s1bSimpleChecked ? 'Step 1: Fit a simple linear model by eye first' : 'Step 2: Predict what changes in multiple regression'}</h2>
+        <p class="task-desc">${!state.s1bSimpleChecked
+          ? 'Drag the two teal handles on the scatter plot (or adjust below) to minimise the vertical residuals, then compare your line with R’s Ordinary Least Squares fit.'
+          : 'Notice the orange triangles (smokers) sit systematically higher at older ages. Before adding <span class="mono-inline">smoker</span> to fit <span class="mono-inline">sbp ~ age + smoker</span>, predict what happens to the <span class="mono-inline">age</span> slope.'}</p>
+        ${!state.s1bSimpleChecked ? `
+          <div class="interactive-box">
+            <h3 class="interactive-box-title">Adjust your predicted line</h3>
+            <div class="slider-row"><div class="slider-label-line"><label for="rngY26">SBP at age 26</label><span id="lblY26">${Math.round(state.s1bGuessY26)} mmHg</span></div><input type="range" id="rngY26" min="100" max="160" step="1" value="${Math.round(state.s1bGuessY26)}"/></div>
+            <div class="slider-row"><div class="slider-label-line"><label for="rngY71">SBP at age 71</label><span id="lblY71">${Math.round(state.s1bGuessY71)} mmHg</span></div><input type="range" id="rngY71" min="110" max="175" step="1" value="${Math.round(state.s1bGuessY71)}"/></div>
+            <div class="action-row"><button type="button" class="btn btn-primary" id="btnFitSimple1B">Fit Simple Linear Model</button></div>
+          </div>` : `
+          <div class="feedback-box info compact">
+            <div class="feedback-status"><span>Simple OLS fitted: 86.72 + 0.934 &times; age</span></div>
+            <div>Your guess had RSS = ${Math.round(vis.guessRss)} compared with the OLS minimum RSS = ${Math.round(vis.simpleFit.rss)}.</div>
+          </div>
+          <div class="interactive-box">
+            <h3 class="interactive-box-title">Predict the adjusted <span class="mono-inline">age</span> coefficient in <span class="mono-inline">lm(sbp ~ age + smoker)</span></h3>
+            ${renderChoices('s1bM', state.s1bMultiChoice, [
+              { id: 'a', text: 'It changes slightly (to ~0.87 mmHg/yr) to represent the age effect <strong>holding smoking status constant</strong>, while smokers sit on a parallel higher line.' },
+              { id: 'b', text: 'It stays identical at 0.934 mmHg/yr because adding a binary variable only shifts the intercept and never alters another predictor’s slope.' },
+              { id: 'c', text: 'It becomes the difference in blood pressure between smokers and non-smokers at age 0.' }
+            ], 'Multiple regression prediction')}
+            <div class="action-row">
+              <button type="button" class="btn btn-primary" id="btnFitMulti1B" ${!state.s1bMultiChoice ? 'disabled' : ''}>Fit Multiple Model</button>
+              ${state.s1bMultiStatus === 'success' ? `<button type="button" class="btn btn-primary" id="btnNext1B">Next: Logistic GLM &rarr;</button>` : ''}
+            </div>
+          </div>`}
+        ${renderFeedback(state.s1bMultiStatus, 'Adjusted effect understood', 'Regression interpretation error', state.s1bMultiFeedback)}`;
+
+      if (!state.s1bSimpleChecked) {
+        bindStage1BHandles();
+        document.getElementById('rngY26').addEventListener('input', e => { state.s1bGuessY26 = Number(e.target.value); updateStage1BLive(); });
+        document.getElementById('rngY71').addEventListener('input', e => { state.s1bGuessY71 = Number(e.target.value); updateStage1BLive(); });
+        document.getElementById('btnFitSimple1B').addEventListener('click', () => { state.s1bSimpleChecked = true; renderStageWorkspace(); });
+      } else {
+        cp.querySelectorAll('input[name="s1bM"]').forEach(i => i.addEventListener('change', () => { state.s1bMultiChoice = i.value; renderStageWorkspace(); }));
+        document.getElementById('btnFitMulti1B').addEventListener('click', () => {
+          if (state.s1bMultiChoice === 'a') {
+            state.s1bMultiStatus = 'success'; state.completed['1B'] = true;
+            state.s1bMultiFeedback = 'Correct. Adjusting for smoking status shifts the age slope from 0.934 to 0.867 mmHg/year (95% CI: 0.705 to 1.030) and estimates smokers average +14.38 mmHg higher SBP (95% CI: 9.78 to 18.98) at any given age. R² improves from 0.697 to 0.899.';
+          } else if (state.s1bMultiChoice === 'b') {
+            state.s1bMultiStatus = 'error';
+            state.s1bMultiFeedback = 'Error: Ignoring confounding between covariates. Because smokers in this cohort are slightly older on average, part of smoking’s effect was absorbed into the unadjusted age slope (0.934 vs 0.867).';
+          } else {
+            state.s1bMultiStatus = 'error';
+            state.s1bMultiFeedback = 'Error: Swapping predictor roles. The age coefficient remains the change in SBP per 1-year increase in age (now adjusted for smoking); the smoker coefficient (+14.38) gives the vertical shift between groups.';
+          }
+          render();
+        });
+        const next1B = document.getElementById('btnNext1B');
+        if (next1B) next1B.addEventListener('click', () => goToStage('2A'));
+      }
+    }
+
+    // STAGE 2A: LOGISTIC REGRESSION
+    function buildStage2AVisualHtml() {
+      const logFit = fitGLM(BASE_COHORT.map(d => [1, d.age]), BASE_COHORT.map(d => d.htn), 'binomial');
+      const olsHtn = fitOLS(BASE_COHORT.map(d => [1, d.age]), BASE_COHORT.map(d => d.htn));
+      const poisHtn = fitGLM(BASE_COHORT.map(d => [1, d.age]), BASE_COHORT.map(d => d.htn), 'poisson');
+      const W = 700, H = 400, padL = 62, padR = 28, padT = 34, padB = 50, xMin = 22, xMax = 75, yMin = -0.25, yMax = 1.35;
+      const sx = v => scaleLin(v, xMin, xMax, padL, W - padR), sy = v => scaleLin(v, yMin, yMax, H - padB, padT);
+      const yOne = sy(1), yZero = sy(0);
+
+      let svg = `<rect x="${padL}" y="${padT}" width="${W - padL - padR}" height="${yOne - padT}" fill="#FFF1F2"/>
+                 <rect x="${padL}" y="${yZero}" width="${W - padL - padR}" height="${H - padB - yZero}" fill="#FFF1F2"/>
+                 <text x="${padL + 10}" y="${padT + 18}" font-size="11.5" font-weight="600" fill="#BE123C">Impossible probability (&gt; 1.0)</text>
+                 <text x="${padL + 10}" y="${H - padB - 10}" font-size="11.5" font-weight="600" fill="#BE123C">Impossible probability (&lt; 0.0)</text>`;
+      svg += svgAxes(W, H, padL, padR, padT, padB, xMin, xMax, yMin, yMax, [25, 35, 45, 55, 65, 75], [0, 0.25, 0.5, 0.75, 1.0], 'Age (years)', 'P(Hypertension = 1)', v => v.toFixed(2));
+
+      if (state.s2aFittedFamily === 'lm') {
+        svg += `<line x1="${sx(24)}" y1="${sy(olsHtn.beta[0] + olsHtn.beta[1] * 24)}" x2="${sx(73)}" y2="${sy(olsHtn.beta[0] + olsHtn.beta[1] * 73)}" stroke="#BE123C" stroke-width="3"/>`;
+      } else if (state.s2aFittedFamily === 'poisson') {
+        const pts = [];
+        for (let a = 24; a <= 73; a++) pts.push(`${sx(a).toFixed(1)},${sy(Math.min(1.34, Math.exp(poisHtn.beta[0] + poisHtn.beta[1] * a))).toFixed(1)}`);
+        svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="#BE123C" stroke-width="3"/>`;
+      } else if (state.s2aFittedFamily === 'binomial') {
+        const pts = [];
+        for (let a = 24; a <= 73; a++) pts.push(`${sx(a).toFixed(1)},${sy(1 / (1 + Math.exp(-(logFit.beta[0] + logFit.beta[1] * a)))).toFixed(1)}`);
+        svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="#0F766E" stroke-width="3.2"/>`;
+        const pP = 1 / (1 + Math.exp(-(logFit.beta[0] + logFit.beta[1] * state.s2aProbeAge))), px = sx(state.s2aProbeAge), py = sy(pP);
+        svg += `<line x1="${px}" y1="${yOne}" x2="${px}" y2="${yZero}" stroke="#0F766E" stroke-dasharray="4 3" stroke-width="1.5"/>`;
+        svg += `<circle cx="${px}" cy="${py}" r="6.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2"/>`;
+        svg += `<text x="${px + (state.s2aProbeAge > 56 ? -10 : 10)}" y="${py - 10}" text-anchor="${state.s2aProbeAge > 56 ? 'end' : 'start'}" font-size="12.5" font-weight="700" fill="#0F766E">Age ${state.s2aProbeAge}: p̂ = ${(pP * 100).toFixed(1)}%</text>`;
+      }
+      svg += svgPoints(BASE_COHORT, d => d.age, (d, i) => d.htn + ((i % 3) - 1) * 0.015, d => d.htn, sx, sy);
+
+      const orAge = Math.exp(logFit.beta[1]), orLo = Math.exp(logFit.ci[1][0]), orHi = Math.exp(logFit.ci[1][1]);
+      const probeP = 1 / (1 + Math.exp(-(logFit.beta[0] + logFit.beta[1] * state.s2aProbeAge)));
+      const rows = [
+        ['(Intercept)', logFit.beta[0].toFixed(3), logFit.se[0].toFixed(3), logFit.zstat[0].toFixed(2), Math.exp(logFit.beta[0]).toFixed(4), `[${Math.exp(logFit.ci[0][0]).toFixed(4)}, ${Math.exp(logFit.ci[0][1]).toFixed(3)}]`],
+        ['age (per year)', logFit.beta[1].toFixed(4), logFit.se[1].toFixed(4), logFit.zstat[1].toFixed(2), `<strong>${orAge.toFixed(3)}</strong>`, `<strong>[${orLo.toFixed(3)}, ${orHi.toFixed(3)}]</strong>`]
+      ];
+      return {
+        orAge, probeP,
+        html: `
+          <div class="visual-header"><div>
+            <h2 class="visual-title">Binary Outcome: Hypertension (0/1) vs Age</h2>
+            <div class="visual-caption">Probabilities must stay bounded between 0 and 1. Choose a model specification on the right to see its fitted curve.</div>
+          </div></div>
+          <div class="svg-frame"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hypertension status against age with probability bounds">${svg}</svg></div>
+          ${renderLegend('No hypertension (0)', 'Hypertension diagnosed (1)')}
+          <div class="r-output-card">
+            <div class="r-output-head"><strong>R Logistic Model Output (<span class="mono-inline">exp(coef)</span> &amp; <span class="mono-inline">exp(confint)</span>)</strong><span class="r-call-formula">glm(hypertension ~ age, family = binomial, data = df)</span></div>
+            ${state.s2aStatus !== 'success'
+              ? `<div class="masked-box">Fit the appropriate binomial GLM to unlock the Odds Ratio and 95% confidence interval output.</div>`
+              : `${renderTable(['Term', 'Log-Odds (coef)', 'Std. Error', 'z value', 'Odds Ratio (exp)', '95% CI (OR scale)'], rows)}
+                 <div class="r-gof-strip"><span>Residual Deviance = <strong>${logFit.dev.toFixed(2)}</strong> (${logFit.df} df)</span><span>AIC = <strong>${logFit.aic.toFixed(2)}</strong></span></div>`}
+          </div>`
+      };
+    }
+
+    function renderStage2A(vp, cp) {
+      const vis = buildStage2AVisualHtml();
+      vp.innerHTML = vis.html;
+      cp.innerHTML = `
+        <div class="stage-kicker">Stage 2A · Logistic Regression</div>
+        <h2 class="task-heading">Model a binary public health outcome</h2>
+        <p class="task-desc"><span class="mono-inline">hypertension</span> is recorded as 0 (No) or 1 (Yes). Choose the R model specification that appropriately estimates the probability of hypertension across age.</p>
+        <div class="interactive-box">
+          <h3 class="interactive-box-title">Select the R model call</h3>
+          ${renderChoices('s2a', state.s2aFamilyChoice, [
+            { id: 'lm', text: '<span class="mono-inline">lm(hypertension ~ age, data = df)</span>' },
+            { id: 'poisson', text: '<span class="mono-inline">glm(hypertension ~ age, family = poisson, data = df)</span>' },
+            { id: 'binomial', text: '<span class="mono-inline">glm(hypertension ~ age, family = binomial, data = df)</span>' }
+          ], 'Model family selection for binary hypertension')}
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" id="btnFit2A" ${!state.s2aFamilyChoice ? 'disabled' : ''}>Fit Selected Model</button>
+            ${state.s2aStatus === 'success' ? `<button type="button" class="btn btn-primary" id="btnNext2A">Next: Poisson &amp; CIs &rarr;</button>` : ''}
+          </div>
+        </div>
+        ${state.s2aStatus === 'success' ? `
+          <div class="interactive-box">
+            <h3 class="interactive-box-title">Explore the fitted logistic curve</h3>
+            <div class="slider-row"><div class="slider-label-line"><label for="rngProbeAge">Probe Age</label><span id="lblProbeAge">${state.s2aProbeAge} years</span></div><input type="range" id="rngProbeAge" min="26" max="71" step="1" value="${state.s2aProbeAge}"/></div>
+            <div class="record-strip mt-10" id="probeStrip"><span>Predicted prob: <strong>${(vis.probeP * 100).toFixed(1)}%</strong></span><span>Odds: <strong>${(vis.probeP / (1 - vis.probeP)).toFixed(2)}</strong></span><span>OR per year: <strong>${vis.orAge.toFixed(3)}</strong></span></div>
+          </div>` : ''}
+        ${renderFeedback(state.s2aStatus, 'Binomial logistic GLM fitted', 'Model specification error', state.s2aFeedback)}`;
+
+      cp.querySelectorAll('input[name="s2a"]').forEach(i => i.addEventListener('change', () => { state.s2aFamilyChoice = i.value; renderStageWorkspace(); }));
+      document.getElementById('btnFit2A').addEventListener('click', () => {
+        state.s2aFittedFamily = state.s2aFamilyChoice;
+        if (state.s2aFamilyChoice === 'binomial') {
+          state.s2aStatus = 'success'; state.completed['2A'] = true;
+          state.s2aFeedback = 'Correct. Binomial logistic regression uses the logit link so predicted probabilities follow a smooth S-curve bounded strictly in [0, 1]. Exponentiating the slope (exp(0.1620)) gives an Odds Ratio of 1.176 (95% CI: 1.045 to 1.323) per year of age.';
+        } else if (state.s2aFamilyChoice === 'lm') {
+          state.s2aStatus = 'error';
+          state.s2aFeedback = 'Linear Probability Model error: Look at the crimson bands on the plot. Ordinary linear regression predicts impossible negative probabilities below age 30 and probabilities above 1.0 past age 68, and violates constant-variance assumptions.';
+        } else {
+          state.s2aStatus = 'error';
+          state.s2aFeedback = 'Wrong GLM family error: Poisson regression uses a log link for unbounded count outcomes, so its exponential curve climbs past 1.0 (impossible for a binary probability).';
+        }
+        render();
+      });
+      const rng = document.getElementById('rngProbeAge');
+      if (rng) rng.addEventListener('input', e => {
+        state.s2aProbeAge = Number(e.target.value);
+        const v2 = buildStage2AVisualHtml();
+        vp.innerHTML = v2.html;
+        document.getElementById('lblProbeAge').textContent = `${state.s2aProbeAge} years`;
+        document.getElementById('probeStrip').innerHTML = `<span>Predicted prob: <strong>${(v2.probeP * 100).toFixed(1)}%</strong></span><span>Odds: <strong>${(v2.probeP / (1 - v2.probeP)).toFixed(2)}</strong></span><span>OR per year: <strong>${v2.orAge.toFixed(3)}</strong></span>`;
+      });
+      const next2A = document.getElementById('btnNext2A');
+      if (next2A) next2A.addEventListener('click', () => goToStage('2B'));
+    }
+
+    // STAGE 2B: POISSON REGRESSION & EXTRACTING OUTPUT / CIs
+    function renderStage2B(vp, cp) {
+      const poisFit = fitGLM(BASE_COHORT.map(d => [1, d.age, d.smoker]), BASE_COHORT.map(d => d.ed), 'poisson');
+      const olsEd = fitOLS(BASE_COHORT.map(d => [1, d.age, d.smoker]), BASE_COHORT.map(d => d.ed));
+      const irrSmk = Math.exp(poisFit.beta[2]), irrLo = Math.exp(poisFit.ci[2][0]), irrHi = Math.exp(poisFit.ci[2][1]);
+      const rawLo = poisFit.ci[2][0], rawHi = poisFit.ci[2][1];
+      const W = 700, H = 370, padL = 62, padR = 28, padT = 26, padB = 48, xMin = 22, xMax = 75, yMin = -1.2, yMax = 9.0;
+      const sx = v => scaleLin(v, xMin, xMax, padL, W - padR), sy = v => scaleLin(v, yMin, yMax, H - padB, padT);
+
+      let svg = `<rect x="${padL}" y="${sy(0)}" width="${W - padL - padR}" height="${H - padB - sy(0)}" fill="#FFF1F2"/><text x="${padL + 10}" y="${H - padB - 8}" font-size="11.5" font-weight="600" fill="#BE123C">Impossible negative count (&lt; 0)</text>`;
+      svg += svgAxes(W, H, padL, padR, padT, padB, xMin, xMax, yMin, yMax, [25, 35, 45, 55, 65, 75], [0, 2, 4, 6, 8], 'Age (years)', 'ED visits (count)');
+      if (state.s2bFamilyChoice === 'lm' && state.s2bFamilyStatus === 'error') {
+        [0, 1].forEach(smk => { svg += `<line x1="${sx(24)}" y1="${sy(olsEd.beta[0] + olsEd.beta[1] * 24 + olsEd.beta[2] * smk)}" x2="${sx(73)}" y2="${sy(olsEd.beta[0] + olsEd.beta[1] * 73 + olsEd.beta[2] * smk)}" stroke="#BE123C" stroke-width="2.6"/>`; });
+      } else if (state.s2bFamilyStatus === 'success') {
+        [0, 1].forEach(smk => {
+          const pts = [];
+          for (let a = 24; a <= 73; a++) pts.push(`${sx(a).toFixed(1)},${sy(Math.exp(poisFit.beta[0] + poisFit.beta[1] * a + poisFit.beta[2] * smk)).toFixed(1)}`);
+          svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="${smk ? '#D97706' : '#2563EB'}" stroke-width="3"/>`;
+        });
+      }
+      svg += svgPoints(BASE_COHORT, d => d.age, d => d.ed, d => d.smoker, sx, sy);
+
+      let ciScaleSvg = '';
+      if (state.s2bFamilyStatus === 'success') {
+        const sSx = v => scaleLin(v, 0, 5.2, 50, 650), xNull = sSx(1), xEst = sSx(irrSmk), xRL = sSx(rawLo), xRH = sSx(rawHi), xEL = sSx(irrLo), xEH = sSx(irrHi);
+        ciScaleSvg = `
+          <div class="scale-check-wrap">
+            <div class="scale-check-label">Scale Check for <span class="mono-inline">smoker</span> IRR &amp; 95% CI</div>
+            <div class="svg-frame"><svg viewBox="0 0 700 92" role="img" aria-label="Log-scale CI versus exponentiated IRR CI">
+              <line x1="50" y1="62" x2="650" y2="62" stroke="#94A3B8" stroke-width="1.5"/>
+              ${[0, 1, 2, 3, 4, 5].map(t => `<line x1="${sSx(t)}" y1="57" x2="${sSx(t)}" y2="67" stroke="#64748B"/><text x="${sSx(t)}" y="82" text-anchor="middle" font-size="11.5" fill="#475569">${t.toFixed(1)}</text>`).join('')}
+              <line x1="${xNull}" y1="14" x2="${xNull}" y2="62" stroke="#64748B" stroke-dasharray="4 3"/>
+              <text x="${xNull}" y="12" text-anchor="middle" font-size="11" fill="#475569">Null IRR = 1.0</text>
+              ${state.s2bCiChoice === 'mixed' && state.s2bCiStatus === 'error' ? `<line x1="${xRL}" y1="36" x2="${xRH}" y2="36" stroke="#BE123C" stroke-width="4"/><circle cx="${xEst}" cy="36" r="6" fill="#0F766E"/><text x="${(xRL + xRH) / 2}" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#BE123C">Log CI [0.26, 1.51] misses IRR = 2.42!</text>` : ''}
+              ${state.s2bCiStatus === 'success' ? `<line x1="${xEL}" y1="36" x2="${xEH}" y2="36" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/><circle cx="${xEst}" cy="36" r="6" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.5"/><text x="${xEst}" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#0F766E">IRR = 2.42 [1.29, 4.52]</text>` : `<circle cx="${xEst}" cy="36" r="5" fill="#94A3B8"/>`}
+            </svg></div>
+          </div>`;
+      }
+
+      const showExp = state.s2bCiStatus === 'success';
+      const headers = ['Term', 'coef (log)', 'Std. Error', 'confint (log)', ...(showExp ? ['IRR = exp(coef)', '95% CI = exp(confint)'] : [])];
+      const rows = [
+        ['(Intercept)', poisFit.beta[0].toFixed(3), poisFit.se[0].toFixed(3), `[${poisFit.ci[0][0].toFixed(3)}, ${poisFit.ci[0][1].toFixed(3)}]`, ...(showExp ? [Math.exp(poisFit.beta[0]).toFixed(3), `[${Math.exp(poisFit.ci[0][0]).toFixed(3)}, ${Math.exp(poisFit.ci[0][1]).toFixed(3)}]`] : [])],
+        ['age', poisFit.beta[1].toFixed(4), poisFit.se[1].toFixed(4), `[${poisFit.ci[1][0].toFixed(4)}, ${poisFit.ci[1][1].toFixed(4)}]`, ...(showExp ? [Math.exp(poisFit.beta[1]).toFixed(3), `[${Math.exp(poisFit.ci[1][0]).toFixed(3)}, ${Math.exp(poisFit.ci[1][1]).toFixed(3)}]`] : [])],
+        ['smoker (Yes)', poisFit.beta[2].toFixed(3), poisFit.se[2].toFixed(3), `[${rawLo.toFixed(3)}, ${rawHi.toFixed(3)}]`, ...(showExp ? [`<strong>${irrSmk.toFixed(2)}</strong>`, `<strong>[${irrLo.toFixed(2)}, ${irrHi.toFixed(2)}]</strong>`] : [])]
+      ];
+
+      vp.innerHTML = `
+        <div class="visual-header"><div>
+          <h2 class="visual-title">Count Outcome: ED Visits vs Age &amp; Smoking</h2>
+          <div class="visual-caption">Poisson regression models log-expected counts so fitted means remain strictly positive.</div>
+        </div></div>
+        <div class="svg-frame"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter plot of ED visit counts by age and smoking status">${svg}</svg></div>
+        ${renderLegend('Non-smoker', 'Current smoker')}
+        ${ciScaleSvg}
+        <div class="r-output-card">
+          <div class="r-output-head"><strong>R Poisson Model Output (Log-Rate Scale)</strong><span class="r-call-formula">glm(ed_visits ~ age + smoker, family = poisson, data = df)</span></div>
+          ${state.s2bFamilyStatus !== 'success'
+            ? `<div class="masked-box">Fit the Poisson GLM first to inspect the log-rate coefficients and extract confidence intervals.</div>`
+            : `${renderTable(headers, rows)}<div class="r-gof-strip"><span>Residual Deviance = <strong>${poisFit.dev.toFixed(2)}</strong> (${poisFit.df} df)</span><span>AIC = <strong>${poisFit.aic.toFixed(2)}</strong></span></div>`}
+        </div>`;
+
+      cp.innerHTML = `
+        <div class="stage-kicker">Stage 2B · Poisson Regression &amp; Confidence Intervals</div>
+        <h2 class="task-heading">${state.s2bFamilyStatus !== 'success' ? 'Step 1: Fit a model for ED visit counts' : 'Step 2: Extract the IRR and 95% CI'}</h2>
+        <p class="task-desc">${state.s2bFamilyStatus !== 'success'
+          ? '<span class="mono-inline">ed_visits</span> is a non-negative count (0 to 8 visits). Select the right R model call.'
+          : 'Look at the raw log-scale output for <span class="mono-inline">smoker</span>: Estimate = 0.883, 95% CI = [0.257, 1.509]. Choose how to extract and report the Incidence Rate Ratio (IRR) for a public health report.'}</p>
+        ${state.s2bFamilyStatus !== 'success' ? `
+          <div class="interactive-box">
+            <h3 class="interactive-box-title">Choose the R model specification</h3>
+            ${renderChoices('s2bF', state.s2bFamilyChoice, [
+              { id: 'lm', text: '<span class="mono-inline">lm(ed_visits ~ age + smoker)</span>' },
+              { id: 'binomial', text: '<span class="mono-inline">glm(ed_visits ~ age + smoker, family = binomial)</span>' },
+              { id: 'poisson', text: '<span class="mono-inline">glm(ed_visits ~ age + smoker, family = poisson)</span>' }
+            ], 'Count model selection')}
+            <div class="action-row"><button type="button" class="btn btn-primary" id="btnFit2B" ${!state.s2bFamilyChoice ? 'disabled' : ''}>Fit Count Model</button></div>
+          </div>
+          ${renderFeedback(state.s2bFamilyStatus, '', 'Wrong model family', state.s2bFamilyFeedback)}` : `
+          <div class="interactive-box">
+            <h3 class="interactive-box-title">Extract the <span class="mono-inline">smoker</span> IRR and 95% CI</h3>
+            ${renderChoices('s2bC', state.s2bCiChoice, [
+              { id: 'exp', text: 'Use <span class="mono-inline">exp(coef(fit))</span> and <span class="mono-inline">exp(confint(fit))</span> &rarr; <strong>IRR = 2.42 (95% CI: 1.29 to 4.52)</strong>' },
+              { id: 'mixed', text: 'Use <span class="mono-inline">exp(coef(fit))</span> and <span class="mono-inline">confint(fit)</span> &rarr; <strong>IRR = 2.42 (95% CI: 0.26 to 1.51)</strong>' },
+              { id: 'raw', text: 'Report <span class="mono-inline">coef(fit)</span> directly &rarr; <strong>0.88 additional visits (95% CI: 0.26 to 1.51)</strong>' }
+            ], 'Confidence interval extraction method')}
+            <div class="action-row">
+              <button type="button" class="btn btn-primary" id="btnCheck2BCi" ${!state.s2bCiChoice ? 'disabled' : ''}>Extract Output</button>
+              ${state.s2bCiStatus === 'success' ? `<button type="button" class="btn btn-primary" id="btnNext2B">Next: Interactions &rarr;</button>` : ''}
+            </div>
+          </div>
+          ${renderFeedback(state.s2bCiStatus, 'Correctly transformed', 'Scale extraction error', state.s2bCiFeedback)}`}
+        `;
+
+      if (state.s2bFamilyStatus !== 'success') {
+        cp.querySelectorAll('input[name="s2bF"]').forEach(i => i.addEventListener('change', () => { state.s2bFamilyChoice = i.value; renderStageWorkspace(); }));
+        document.getElementById('btnFit2B').addEventListener('click', () => {
+          if (state.s2bFamilyChoice === 'poisson') { state.s2bFamilyStatus = 'success'; state.s2bFamilyFeedback = ''; }
+          else if (state.s2bFamilyChoice === 'lm') { state.s2bFamilyStatus = 'error'; state.s2bFamilyFeedback = 'Linear regression error: Straight OLS lines predict negative ED visits below age 28 and ignore that count variance grows with the mean.'; }
+          else { state.s2bFamilyStatus = 'error'; state.s2bFamilyFeedback = 'Binomial family error: Binomial models expect binary 0/1 or proportions bounded by 1, whereas ED visits range from 0 up to 8 counts.'; }
+          render();
+        });
+      } else {
+        cp.querySelectorAll('input[name="s2bC"]').forEach(i => i.addEventListener('change', () => { state.s2bCiChoice = i.value; renderStageWorkspace(); }));
+        document.getElementById('btnCheck2BCi').addEventListener('click', () => {
+          if (state.s2bCiChoice === 'exp') {
+            state.s2bCiStatus = 'success'; state.completed['2B'] = true;
+            state.s2bCiFeedback = 'Correct. Both coef() and confint() sit on the log scale, so you must exponentiate both (exp(coef()) and exp(confint())) to report an IRR of 2.42 (95% CI: 1.29 to 4.52).';
+          } else if (state.s2bCiChoice === 'mixed') {
+            state.s2bCiStatus = 'error';
+            state.s2bCiFeedback = 'Un-exponentiated CI error: Look at the scale bar—you exponentiated the point estimate (2.42) but left the confidence interval on the log scale ([0.26, 1.51]), so the point estimate does not even lie inside its own interval!';
+          } else {
+            state.s2bCiStatus = 'error';
+            state.s2bCiFeedback = 'Log-scale interpretation error: Because Poisson regression uses a log link, 0.883 is the log rate ratio, not an additive number of extra visits. Use exp() to obtain the multiplicative Incidence Rate Ratio.';
+          }
+          render();
+        });
+        const next2B = document.getElementById('btnNext2B');
+        if (next2B) next2B.addEventListener('click', () => goToStage('3A'));
+      }
+    }
+
+    // STAGE 3A: INTERACTION TERMS
+    function renderStage3A(vp, cp) {
+      const addFit = fitOLS(BASE_COHORT.map(d => [1, d.age, d.smoker]), BASE_COHORT.map(d => d.sbp));
+      const intFit = fitOLS(BASE_COHORT.map(d => [1, d.age, d.smoker, d.age * d.smoker]), BASE_COHORT.map(d => d.sbp));
+      const isInt = state.s3aFormulaMode === 'interaction', activeFit = isInt ? intFit : addFit;
+      const activeNames = isInt ? ['(Intercept)', 'age', 'smoker (Yes)', 'age:smoker'] : ['(Intercept)', 'age', 'smoker (Yes)'];
+      const W = 700, H = 400, padL = 62, padR = 28, padT = 26, padB = 50, xMin = 22, xMax = 75, yMin = 100, yMax = 178;
+      const sx = v => scaleLin(v, xMin, xMax, padL, W - padR), sy = v => scaleLin(v, yMin, yMax, H - padB, padT);
+
+      let svg = svgAxes(W, H, padL, padR, padT, padB, xMin, xMax, yMin, yMax, [25, 35, 45, 55, 65, 75], [100, 120, 140, 160, 175], 'Age (years)', 'Systolic BP (mmHg)');
+      [0, 1].forEach(smk => {
+        const pred = a => isInt ? intFit.beta[0] + intFit.beta[1] * a + intFit.beta[2] * smk + intFit.beta[3] * a * smk : addFit.beta[0] + addFit.beta[1] * a + addFit.beta[2] * smk;
+        svg += `<line class="svg-line-anim" x1="${sx(24)}" y1="${sy(pred(24))}" x2="${sx(73)}" y2="${sy(pred(73))}" stroke="${smk ? '#D97706' : '#2563EB'}" stroke-width="3"/>`;
+      });
+      if (isInt) {
+        [30, 70].forEach(a => {
+          const y0 = intFit.beta[0] + intFit.beta[1] * a, y1 = y0 + intFit.beta[2] + intFit.beta[3] * a;
+          svg += `<line x1="${sx(a)}" y1="${sy(y0)}" x2="${sx(a)}" y2="${sy(y1)}" stroke="#0F766E" stroke-width="2" stroke-dasharray="4 3"/>`;
+          svg += `<text x="${sx(a) + (a === 70 ? -8 : 8)}" y="${(sy(y0) + sy(y1)) / 2}" text-anchor="${a === 70 ? 'end' : 'start'}" font-size="12" font-weight="700" fill="#0F766E">+${(y1 - y0).toFixed(1)} mmHg</text>`;
+        });
+      }
+      svg += svgPoints(BASE_COHORT, d => d.age, d => d.sbp, d => d.smoker, sx, sy);
+
+      const rows = activeFit.beta.map((b, i) => [activeNames[i], b.toFixed(3), activeFit.se[i].toFixed(3), activeFit.tstat[i].toFixed(2), fmtP(normalPValue(activeFit.tstat[i])), `[${activeFit.ci[i][0].toFixed(3)}, ${activeFit.ci[i][1].toFixed(3)}]`]);
+
+      vp.innerHTML = `
+        <div class="visual-header">
+          <div>
+            <h2 class="visual-title">Effect Modification: ${isInt ? 'sbp ~ age * smoker (Interaction)' : 'sbp ~ age + smoker (Additive)'}</h2>
+            <div class="visual-caption">Compare parallel lines (<span class="mono-inline">+</span>) against diverging slopes (<span class="mono-inline">*</span>).</div>
+          </div>
+          <div class="segmented" role="group" aria-label="Formula operator toggle">
+            <button type="button" class="seg-btn ${!isInt ? 'active' : ''}" data-fmode="additive" aria-pressed="${!isInt}">age + smoker</button>
+            <button type="button" class="seg-btn ${isInt ? 'active' : ''}" data-fmode="interaction" aria-pressed="${isInt}">age * smoker</button>
+          </div>
+        </div>
+        <div class="svg-frame"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter plot comparing additive and interaction models">${svg}</svg></div>
+        ${renderLegend(`Non-smoker slope: <strong>${isInt ? '0.637' : '0.867'} mmHg/yr</strong>`, `Smoker slope: <strong>${isInt ? '1.223' : '0.867'} mmHg/yr</strong>`)}
+        <div class="r-output-card">
+          <div class="r-output-head"><strong>Live R Output</strong><span class="r-call-formula">lm(${isInt ? 'sbp ~ age * smoker' : 'sbp ~ age + smoker'}, data = df)</span></div>
+          ${state.s3aStatus !== 'success' && isInt
+            ? `<div class="masked-box">Commit your interpretation of the interaction coefficients on the right to inspect the <span class="mono-inline">age:smoker</span> R output table.</div>`
+            : `${renderTable(['Term', 'Estimate', 'Std. Error', 't value', 'p-value', '95% CI'], rows)}
+               <div class="r-gof-strip"><span>R² = <strong>${activeFit.r2.toFixed(3)}</strong></span><span>Residual SE = <strong>${activeFit.sigma.toFixed(2)}</strong> mmHg</span><span>AIC = <strong>${activeFit.aic.toFixed(1)}</strong></span></div>`}
+        </div>`;
+
+      cp.innerHTML = `
+        <div class="stage-kicker">Stage 3A · Interaction Terms</div>
+        <h2 class="task-heading">Test whether smoking modifies the effect of age</h2>
+        <p class="task-desc">In the additive plot (<span class="mono-inline">age + smoker</span>), older smokers sit above the orange line while younger smokers sit below it. Toggle <span class="mono-inline">age * smoker</span> above, then predict what the main-effect terms mean when an interaction is present.</p>
+        <div class="interactive-box">
+          <h3 class="interactive-box-title">How are the coefficients in <span class="mono-inline">sbp ~ age * smoker</span> interpreted?</h3>
+          ${renderChoices('s3a', state.s3aChoice, [
+            { id: 'a', text: '<span class="mono-inline">age</span> (0.637) is the slope specifically for <strong>non-smokers (smoker = 0)</strong>; smokers’ slope is 0.637 + 0.586 = 1.223 mmHg/yr, and <span class="mono-inline">smoker</span> (-14.81) is the group difference extrapolated to age 0.' },
+            { id: 'b', text: '<span class="mono-inline">age</span> (0.637) is the overall average slope across everyone, and <span class="mono-inline">smoker</span> (-14.81) proves smoking lowers blood pressure by 14.8 mmHg.' },
+            { id: 'c', text: 'Using <span class="mono-inline">*</span> keeps both groups parallel but curves the lines quadratically.' }
+          ], 'Interaction coefficient interpretation')}
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" id="btnCheck3A" ${!state.s3aChoice ? 'disabled' : ''}>Check Interaction Model</button>
+            ${state.s3aStatus === 'success' ? `<button type="button" class="btn btn-primary" id="btnNext3A">Next: Diagnostics &rarr;</button>` : ''}
+          </div>
+        </div>
+        ${renderFeedback(state.s3aStatus, 'Interaction interpreted correctly', 'Interaction interpretation error', state.s3aFeedback)}`;
+
+      vp.querySelectorAll('[data-fmode]').forEach(b => b.addEventListener('click', () => { state.s3aFormulaMode = b.dataset.fmode; renderStageWorkspace(); }));
+      cp.querySelectorAll('input[name="s3a"]').forEach(i => i.addEventListener('change', () => { state.s3aChoice = i.value; renderStageWorkspace(); }));
+      document.getElementById('btnCheck3A').addEventListener('click', () => {
+        state.s3aFormulaMode = 'interaction';
+        if (state.s3aChoice === 'a') {
+          state.s3aStatus = 'success'; state.completed['3A'] = true;
+          state.s3aFeedback = 'Spot on. With an interaction present, main effects become conditional on the other variable equalling zero. Because age = 0 is outside the adult range, -14.81 is just the extrapolated y-intercept gap; by age 70, smokers average +26.2 mmHg higher SBP (vs +2.8 mmHg at age 30).';
+        } else if (state.s3aChoice === 'b') {
+          state.s3aStatus = 'error';
+          state.s3aFeedback = 'Conditional main-effect trap: In an interaction model, -14.81 is only the difference when age = 0 (not an average effect across adults!). Always evaluate the combined gap: -14.81 + 0.586 × age.';
+        } else {
+          state.s3aStatus = 'error';
+          state.s3aFeedback = 'Formula syntax error: The * operator in R expands to age + smoker + age:smoker (different linear slopes for each group), not a quadratic polynomial (I(age^2)).';
+        }
+        render();
+      });
+      const next3A = document.getElementById('btnNext3A');
+      if (next3A) next3A.addEventListener('click', () => goToStage('3B'));
+    }
+
+    // STAGE 3B: DIAGNOSTICS & GOODNESS-OF-FIT
+    function buildStage3BVisualHtml() {
+      const diagCohort = BASE_COHORT.map(d => (d.id === 'P24' ? { ...d, sbp: state.s3bP24Sbp } : d));
+      const diagFit = fitOLS(diagCohort.map(d => [1, d.age]), diagCohort.map(d => d.sbp));
+      const p24Idx = diagCohort.length - 1, p24Cooks = diagFit.cooksD[p24Idx], p24Lev = diagFit.h[p24Idx], cooksThresh = 4 / diagCohort.length;
+      const poisBase = fitGLM(BASE_COHORT.map(d => [1, d.age, d.smoker]), BASE_COHORT.map(d => d.ed), 'poisson');
+      const qPois = fitGLM(BASE_COHORT.map(d => [1, d.age, d.smoker]), BASE_COHORT.map(d => d.ed), 'quasipoisson');
+      const activePois = state.s3bPoissonMode === 'quasipoisson' ? qPois : poisBase;
+
+      const W = 720, H = 370, lx0 = 52, lx1 = 336, ly0 = 315, ly1 = 34, axMin = 22, axMax = 75, syMin = 100, syMax = 220;
+      const sxL = v => scaleLin(v, axMin, axMax, lx0, lx1), syL = v => scaleLin(v, syMin, syMax, ly0, ly1);
+
+      let svg = `<text x="${(lx0 + lx1) / 2}" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">1. Drag P24 to test influence (lm(sbp ~ age))</text>`;
+      [100, 140, 180, 220].forEach(tk => { svg += `<line x1="${lx0}" y1="${syL(tk)}" x2="${lx1}" y2="${syL(tk)}" stroke="#E2E8F0"/><text x="${lx0 - 6}" y="${syL(tk) + 4}" text-anchor="end" font-size="11" fill="#475569">${tk}</text>`; });
+      [30, 50, 70].forEach(tk => { svg += `<text x="${sxL(tk)}" y="${ly0 + 16}" text-anchor="middle" font-size="11" fill="#475569">${tk}</text>`; });
+      svg += `<line x1="${lx0}" y1="${ly0}" x2="${lx1}" y2="${ly0}" stroke="#94A3B8"/><line x1="${lx0}" y1="${ly1}" x2="${lx0}" y2="${ly0}" stroke="#94A3B8"/>`;
+      svg += `<text x="${(lx0 + lx1) / 2}" y="${H - 14}" text-anchor="middle" font-size="12" fill="#475569">Age (years) · Slope = ${diagFit.beta[1].toFixed(3)}</text>`;
+      svg += `<line x1="${sxL(24)}" y1="${syL(86.72 + 0.934 * 24)}" x2="${sxL(73)}" y2="${syL(86.72 + 0.934 * 73)}" stroke="#94A3B8" stroke-dasharray="4 3" stroke-width="1.5"/>`;
+      svg += `<line x1="${sxL(24)}" y1="${syL(diagFit.beta[0] + diagFit.beta[1] * 24)}" x2="${sxL(73)}" y2="${syL(diagFit.beta[0] + diagFit.beta[1] * 73)}" stroke="#0F766E" stroke-width="2.6"/>`;
+
+      diagCohort.forEach((d, idx) => {
+        const px = sxL(d.age), py = syL(d.sbp);
+        if (idx === p24Idx) {
+          const col = p24Cooks > 0.5 ? '#BE123C' : '#0F766E';
+          svg += `<circle id="dragP24" class="svg-handle" cx="${px}" cy="${py}" r="8" fill="${col}" stroke="#FFFFFF" stroke-width="2.2" tabindex="0" role="slider" aria-label="Drag P24 systolic blood pressure" aria-valuemin="130" aria-valuemax="215" aria-valuenow="${Math.round(state.s3bP24Sbp)}"/>`;
+          svg += `<text x="${px - 10}" y="${py - 10}" text-anchor="end" font-size="11.5" font-weight="700" fill="${col}">P24 (${Math.round(d.sbp)})</text>`;
+        } else svg += `<circle cx="${px}" cy="${py}" r="4" fill="#2563EB" opacity="0.78"/>`;
+      });
+
+      const rx0 = 405, rx1 = 695, ry0 = 315, ry1 = 34;
+      svg += `<line x1="${rx0}" y1="${ry0}" x2="${rx1}" y2="${ry0}" stroke="#94A3B8"/><line x1="${rx0}" y1="${ry1}" x2="${rx0}" y2="${ry0}" stroke="#94A3B8"/>`;
+      if (state.s3bDiagPlot === 'leverage') {
+        const hMax = 0.16, rMin = -3.0, rMax = 4.5, sxR = v => scaleLin(v, 0, hMax, rx0, rx1), syR = v => scaleLin(v, rMin, rMax, ry0, ry1);
+        svg += `<text x="${(rx0 + rx1) / 2}" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">2. Residuals vs Leverage (Cook's D)</text>`;
+        svg += `<text x="${(rx0 + rx1) / 2}" y="${H - 14}" text-anchor="middle" font-size="12" fill="#475569">Leverage hᵢ (P24 D = ${p24Cooks.toFixed(2)})</text>`;
+        svg += `<line x1="${rx0}" y1="${syR(0)}" x2="${rx1}" y2="${syR(0)}" stroke="#CBD5E1" stroke-dasharray="4 3"/>`;
+        const cPos = [], cNeg = [];
+        for (let h = 0.045; h <= hMax; h += 0.005) {
+          const sr = Math.sqrt((0.5 * 2 * (1 - h)) / h);
+          if (sr <= rMax) cPos.push(`${sxR(h).toFixed(1)},${syR(sr).toFixed(1)}`);
+          if (-sr >= rMin) cNeg.push(`${sxR(h).toFixed(1)},${syR(-sr).toFixed(1)}`);
+        }
+        if (cPos.length > 1) svg += `<polyline points="${cPos.join(' ')}" fill="none" stroke="#BE123C" stroke-dasharray="4 3" stroke-width="1.6"/><text x="${rx1 - 4}" y="${syR(2.55)}" text-anchor="end" font-size="11" font-weight="600" fill="#BE123C">Cook's D = 0.5</text>`;
+        if (cNeg.length > 1) svg += `<polyline points="${cNeg.join(' ')}" fill="none" stroke="#BE123C" stroke-dasharray="4 3" stroke-width="1.6"/>`;
+        diagCohort.forEach((d, idx) => {
+          const px = sxR(diagFit.h[idx]), py = syR(Math.max(rMin, Math.min(rMax, diagFit.stdRes[idx]))), hi = diagFit.cooksD[idx] > 0.5;
+          svg += `<circle cx="${px}" cy="${py}" r="${idx === p24Idx ? 6.5 : 4}" fill="${hi ? '#BE123C' : idx === p24Idx ? '#0F766E' : '#2563EB'}"/>`;
+          if (idx === p24Idx) svg += `<text x="${px - 8}" y="${py + 4}" text-anchor="end" font-size="11.5" font-weight="700" fill="${hi ? '#BE123C' : '#0F766E'}">P24</text>`;
+        });
+      } else if (state.s3bDiagPlot === 'resid') {
+        const sxR = v => scaleLin(v, 105, 168, rx0, rx1), syR = v => scaleLin(v, -25, 55, ry0, ry1);
+        svg += `<text x="${(rx0 + rx1) / 2}" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">2. Residuals vs Fitted</text><text x="${(rx0 + rx1) / 2}" y="${H - 14}" text-anchor="middle" font-size="12" fill="#475569">Fitted SBP (mmHg)</text>`;
+        svg += `<line x1="${rx0}" y1="${syR(0)}" x2="${rx1}" y2="${syR(0)}" stroke="#CBD5E1" stroke-dasharray="4 3"/>`;
+        diagCohort.forEach((d, idx) => {
+          const px = sxR(diagFit.fitted[idx]), py = syR(Math.max(-25, Math.min(55, diagFit.resid[idx])));
+          svg += `<circle cx="${px}" cy="${py}" r="${idx === p24Idx ? 6.5 : 4}" fill="${idx === p24Idx && p24Cooks > 0.5 ? '#BE123C' : '#2563EB'}"/>`;
+          if (idx === p24Idx) svg += `<text x="${px - 8}" y="${py + 4}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0F172A">P24</text>`;
+        });
+      } else {
+        const sxR = v => scaleLin(v, -2.4, 2.4, rx0, rx1), syR = v => scaleLin(v, -2.8, 4.2, ry0, ry1);
+        svg += `<text x="${(rx0 + rx1) / 2}" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">2. Normal Q-Q Plot</text><text x="${(rx0 + rx1) / 2}" y="${H - 14}" text-anchor="middle" font-size="12" fill="#475569">Theoretical Quantiles</text>`;
+        const sorted = diagFit.stdRes.map((val, idx) => ({ val, isP24: idx === p24Idx })).sort((a, b) => a.val - b.val);
+        svg += `<line x1="${sxR(-2.2)}" y1="${syR(-2.2)}" x2="${sxR(2.2)}" y2="${syR(2.2)}" stroke="#94A3B8" stroke-dasharray="4 3"/>`;
+        sorted.forEach((item, rank) => { svg += `<circle cx="${sxR(invNorm((rank + 0.5) / sorted.length))}" cy="${syR(Math.max(-2.8, Math.min(4.2, item.val)))}" r="${item.isP24 ? 6.5 : 4}" fill="${item.isP24 && p24Cooks > 0.5 ? '#BE123C' : '#2563EB'}"/>`; });
+      }
+
+      const poisRows = [
+        ['age', activePois.beta[1].toFixed(4), activePois.se[1].toFixed(4), Math.exp(activePois.beta[1]).toFixed(3), `[${Math.exp(activePois.ci[1][0]).toFixed(3)}, ${Math.exp(activePois.ci[1][1]).toFixed(3)}]`],
+        ['smoker (Yes)', activePois.beta[2].toFixed(3), activePois.se[2].toFixed(3), Math.exp(activePois.beta[2]).toFixed(2), `<strong>[${Math.exp(activePois.ci[2][0]).toFixed(2)}, ${Math.exp(activePois.ci[2][1]).toFixed(2)}]</strong>`]
+      ];
+
+      return `
+        <div class="visual-header">
+          <div>
+            <h2 class="visual-title">Model Diagnostics &amp; Goodness-of-Fit Lab</h2>
+            <div class="visual-caption">Drag P24 on the left plot and switch R’s diagnostic plots on the right (<span class="mono-inline">plot(model)</span>).</div>
+          </div>
+          <div class="segmented" role="group" aria-label="Diagnostic plot view">
+            <button type="button" class="seg-btn ${state.s3bDiagPlot === 'leverage' ? 'active' : ''}" data-dplot="leverage" aria-pressed="${state.s3bDiagPlot === 'leverage'}">Leverage / Cook's D</button>
+            <button type="button" class="seg-btn ${state.s3bDiagPlot === 'resid' ? 'active' : ''}" data-dplot="resid" aria-pressed="${state.s3bDiagPlot === 'resid'}">Residuals vs Fitted</button>
+            <button type="button" class="seg-btn ${state.s3bDiagPlot === 'qq' ? 'active' : ''}" data-dplot="qq" aria-pressed="${state.s3bDiagPlot === 'qq'}">Normal Q-Q</button>
+          </div>
+        </div>
+        <div class="svg-frame"><svg id="svg3B" viewBox="0 0 ${W} ${H}" role="img" aria-label="Linear regression diagnostic plots">${svg}</svg></div>
+        <div class="record-strip">
+          <span>P24 SBP: <strong>${Math.round(state.s3bP24Sbp)} mmHg</strong></span>
+          <span>Leverage <em>h</em><sub>24</sub>: <strong>${p24Lev.toFixed(3)}</strong></span>
+          <span>Cook’s <em>D</em><sub>24</sub>: <strong class="${p24Cooks > cooksThresh ? 'val-crimson' : 'val-green'}">${p24Cooks.toFixed(3)}</strong> (4/<em>n</em> = ${cooksThresh.toFixed(3)})</span>
+          <button type="button" class="btn btn-sm" id="btnSnapP24">${Math.round(state.s3bP24Sbp) > 175 ? 'Correct P24 to 169 mmHg' : 'Restore Outlier (205 mmHg)'}</button>
+        </div>
+        <div class="r-output-card">
+          <div class="r-output-head"><strong>Poisson GLM Goodness-of-Fit &amp; Overdispersion Check</strong><span class="r-call-formula">glm(ed_visits ~ age + smoker, family = ${state.s3bPoissonMode})</span></div>
+          ${renderTable(['Term', 'coef (log)', 'Std. Error', 'IRR = exp(coef)', '95% CI (IRR scale)'], poisRows)}
+          <div class="r-gof-strip"><span>Residual Deviance = <strong>${poisBase.dev.toFixed(2)}</strong> on <strong>${poisBase.df}</strong> df</span><span>Dispersion (&phi; = Deviance/df) = <strong class="val-amber">${poisBase.disp.toFixed(2)}</strong></span><span>Model family: <strong>${state.s3bPoissonMode}</strong></span></div>
+        </div>`;
+    }
+
+    function bindStage3BControls() {
+      const vp = document.getElementById('visualPanel'), dragP24 = document.getElementById('dragP24');
+      if (dragP24) {
+        dragP24.addEventListener('pointerdown', e => { e.preventDefault(); activeDrag = { stage: '3B', target: 'p24' }; });
+        dragP24.addEventListener('keydown', e => {
+          if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); state.s3bP24Sbp = Math.min(215, state.s3bP24Sbp + 2); updateStage3BLive(true); }
+          if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); state.s3bP24Sbp = Math.max(130, state.s3bP24Sbp - 2); updateStage3BLive(true); }
+        });
+      }
+      const snap = document.getElementById('btnSnapP24');
+      if (snap) snap.addEventListener('click', () => { state.s3bP24Sbp = Math.round(state.s3bP24Sbp) > 175 ? 169 : 205; updateStage3BLive(false); });
+      if (vp) vp.querySelectorAll('[data-dplot]').forEach(b => b.addEventListener('click', () => { state.s3bDiagPlot = b.dataset.dplot; updateStage3BLive(false); }));
+    }
+
+    function updateStage3BLive(refocusDrag) {
+      const vp = document.getElementById('visualPanel');
+      if (vp) vp.innerHTML = buildStage3BVisualHtml();
+      bindStage3BControls();
+      if (refocusDrag) { const el = document.getElementById('dragP24'); if (el) el.focus(); }
+    }
+
+    function renderStage3B(vp, cp) {
+      vp.innerHTML = buildStage3BVisualHtml();
+      cp.innerHTML = `
+        <div class="stage-kicker">Stage 3B · Diagnostics &amp; Goodness-of-Fit</div>
+        <h2 class="task-heading">Check influence and GLM overdispersion</h2>
+        <p class="task-desc">Inspect both diagnostic tasks below before finishing the module.</p>
+        <div class="interactive-box">
+          <h3 class="interactive-box-title">Part 1: Linear Influence (P24 at 205 mmHg)</h3>
+          ${renderChoices('s3bD', state.s3bDiagChoice, [
+            { id: 'a', text: '<strong>Residuals vs Leverage (Cook’s <em>D</em>)</strong> flags P24 (<em>D</em> = 1.11 &gt; 4/<em>n</em>), showing it pulls the age slope upward from 0.934 to 1.095.' },
+            { id: 'b', text: 'Checking <strong>R² alone</strong> tells us whether P24 is an influential leverage point.' },
+            { id: 'c', text: 'A <strong>Normal Q-Q plot</strong> measures leverage and proves P24 has no effect on the slope.' }
+          ], 'Linear diagnostic question')}
+          <div class="action-row"><button type="button" class="btn btn-primary btn-sm" id="btnCheck3BDiag" ${!state.s3bDiagChoice ? 'disabled' : ''}>Check Influence Diagnostic</button></div>
+          ${renderFeedback(state.s3bDiagStatus, 'Influence identified', 'Diagnostic error', state.s3bDiagFeedback)}
+        </div>
+        <div class="interactive-box">
+          <h3 class="interactive-box-title">Part 2: Poisson Deviance = 37.82 on 21 df</h3>
+          ${renderChoices('s3bP', state.s3bDispChoice, [
+            { id: 'a', text: '<strong>Overdispersion</strong> is present (&phi; = 1.80 &gt; 1.5), so standard Poisson SEs are too narrow; refit with <span class="mono-inline">family = quasipoisson</span> (or Negative Binomial).' },
+            { id: 'b', text: 'Because both p-values are &lt; 0.01, the Poisson fit is ideal and Deviance/df can be ignored.' },
+            { id: 'c', text: 'Deviance = 37.82 means R² = 37.8%, so dropping <span class="mono-inline">age</span> will reduce deviance.' }
+          ], 'Poisson dispersion question')}
+          <div class="action-row">
+            <button type="button" class="btn btn-primary btn-sm" id="btnCheck3BDisp" ${!state.s3bDispChoice ? 'disabled' : ''}>Check Goodness-of-Fit</button>
+            ${state.s3bDiagStatus === 'success' && state.s3bDispStatus === 'success' ? `<button type="button" class="btn btn-primary" id="btnFinishModule">View Summary &rarr;</button>` : ''}
+          </div>
+          ${renderFeedback(state.s3bDispStatus, 'Overdispersion corrected', 'Goodness-of-fit error', state.s3bDispFeedback)}
+        </div>`;
+
+      bindStage3BControls();
+      cp.querySelectorAll('input[name="s3bD"]').forEach(i => i.addEventListener('change', () => { state.s3bDiagChoice = i.value; renderStageWorkspace(); }));
+      cp.querySelectorAll('input[name="s3bP"]').forEach(i => i.addEventListener('change', () => { state.s3bDispChoice = i.value; renderStageWorkspace(); }));
+
+      document.getElementById('btnCheck3BDiag').addEventListener('click', () => {
+        state.s3bDiagPlot = 'leverage';
+        if (state.s3bDiagChoice === 'a') {
+          state.s3bDiagStatus = 'success';
+          state.s3bDiagFeedback = 'Correct. When P24 sits at 205 mmHg at the edge of the age range, Cook’s D reaches 1.113 (well above 4/n = 0.167). Try clicking “Correct P24 to 169 mmHg” to watch Cook’s D drop below 0.5 (to 0.318) and the slope normalise.';
+          if (state.s3bDispStatus === 'success') state.completed['3B'] = true;
+        } else if (state.s3bDiagChoice === 'b') {
+          state.s3bDiagStatus = 'error';
+          state.s3bDiagFeedback = 'Error: R² measures overall variance explained, not whether a single high-leverage observation is distorting the fitted slope.';
+        } else {
+          state.s3bDiagStatus = 'error';
+          state.s3bDiagFeedback = 'Error: A Normal Q-Q plot checks whether residuals follow a Normal distribution; it does not measure predictor leverage (hᵢ) or Cook’s distance.';
+        }
+        render();
+      });
+
+      document.getElementById('btnCheck3BDisp').addEventListener('click', () => {
+        if (state.s3bDispChoice === 'a') {
+          state.s3bPoissonMode = 'quasipoisson'; state.s3bDispStatus = 'success';
+          state.s3bDispFeedback = 'Correct. With Residual Deviance / df = 1.80, standard Poisson underestimates uncertainty. Refitting with quasipoisson scales SEs by √1.80 = 1.34× and widens the smoker IRR 95% CI from [1.29, 4.52] to [0.99, 5.90] (t-interval on 21 df).';
+          if (state.s3bDiagStatus === 'success') state.completed['3B'] = true;
+        } else if (state.s3bDispChoice === 'b') {
+          state.s3bPoissonMode = 'poisson'; state.s3bDispStatus = 'error';
+          state.s3bDispFeedback = 'Overdispersion error: Small p-values can actually be false positives caused by overdispersion shrinking the standard errors. Always check Residual Deviance against df.';
+        } else {
+          state.s3bPoissonMode = 'poisson'; state.s3bDispStatus = 'error';
+          state.s3bDispFeedback = 'Deviance misconception: Residual deviance is not an R² percentage, and removing a useful predictor like age increases unexplained deviance rather than reducing it.';
+        }
+        render();
+      });
+      const btnFinish = document.getElementById('btnFinishModule');
+      if (btnFinish) btnFinish.addEventListener('click', () => goToStage('SUMMARY'));
+    }
+
+    render();
+  })();
+  </script>
+</body>
+</html>
